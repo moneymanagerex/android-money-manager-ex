@@ -58,15 +58,6 @@ import timber.log.Timber;
 
 public class FreeCurrencyExchangeRateAPIService extends PriceUpdaterBase implements IExchangeRateUpdater {
 
-    private final IFreeCurrencyExchangeRateAPIService service;
-    private final UIHelper uiHelper;
-
-    public FreeCurrencyExchangeRateAPIService(Context context) {
-        super(context);
-        this.service = createService();
-        this.uiHelper = new UIHelper(context);
-    }
-
     /**
      * Tried in order when the jsDelivr request fails or returns no table for the base currency.
      * Both return the same JSON shape. The second one covers only the ECB reference currencies.
@@ -75,6 +66,15 @@ public class FreeCurrencyExchangeRateAPIService extends PriceUpdaterBase impleme
             "https://latest.currency-api.pages.dev/v1/currencies/%s.json",
             "https://allratestoday.com/api/compat/currency-api/latest/v1/currencies/%s.json",
     };
+
+    private final IFreeCurrencyExchangeRateAPIService service;
+    private final UIHelper uiHelper;
+
+    public FreeCurrencyExchangeRateAPIService(Context context) {
+        super(context);
+        this.service = createService();
+        this.uiHelper = new UIHelper(context);
+    }
 
     @Override
     public void downloadPrices(String baseCurrency, List<String> symbols) {
