@@ -29,6 +29,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
+import java.util.Calendar;
 import java.util.Date;
 
 import static org.junit.Assert.assertEquals;
@@ -49,6 +50,34 @@ public class MmxDateTimeTests {
     public void basicTests() {
         String current = _util.getCalendar().toString();
         Log.d("test", current);
+    }
+
+    @Test
+    public void testChangingDatePreservesTime() {
+        MmxDate date = new MmxDate(2026, Calendar.NOVEMBER, 17)
+                .setHour(18).setMinute(0).setSecond(15);
+        date.setYearMonthDay(2026, Calendar.NOVEMBER, 18);
+        assertEquals(2026, date.getYear());
+        assertEquals(Calendar.NOVEMBER, date.getMonth());
+        assertEquals(18, date.getDayOfMonth());
+        assertEquals(18, date.getHour());
+        assertEquals(0, date.getMinute());
+        assertEquals(15, date.getCalendar().get(Calendar.SECOND));
+
+        MmxDate midnight = new MmxDate(2026, Calendar.NOVEMBER, 18);
+        assertEquals(0, midnight.getHour());
+        assertEquals(0, midnight.getMinute());
+    }
+
+    @Test
+    public void testChangingDateToShorterMonthPreservesTime() {
+        MmxDate date = new MmxDate(2026, Calendar.JANUARY, 31).setHour(18).setMinute(30);
+        date.setYearMonthDay(2026, Calendar.FEBRUARY, 18);
+        assertEquals(2026, date.getYear());
+        assertEquals(Calendar.FEBRUARY, date.getMonth());
+        assertEquals(18, date.getDayOfMonth());
+        assertEquals(18, date.getHour());
+        assertEquals(30, date.getMinute());
     }
 
     @Test

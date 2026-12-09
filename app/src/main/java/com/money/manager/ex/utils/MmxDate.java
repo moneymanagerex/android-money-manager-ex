@@ -335,6 +335,11 @@ public class MmxDate {
         return this;
     }
 
+    public MmxDate setYearMonthDay(int year, int month, int dayOfMonth) {
+        mCalendar.set(year, month, dayOfMonth);
+        return this;
+    }
+
     public MmxDate setHour(int hour) {
         mCalendar.set(Calendar.HOUR_OF_DAY, hour);
         return this;
