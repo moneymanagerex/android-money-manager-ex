@@ -166,6 +166,7 @@ public class EditTransactionCommonFunctions {
 
         transactionEntity.setDate(normalizedDate);
         showDate(normalizedDate);
+        showTime(normalizedDate);
         setDirty(true);
     }
 
@@ -590,8 +591,8 @@ public class EditTransactionCommonFunctions {
             MmxDate dateTime = new MmxDate(transactionEntity.getDate());
 
             DatePickerDialog.OnDateSetListener listener = (view, year, month, dayOfMonth) -> {
-                Date selectedDate = dateTimeUtilsLazy.get().from(year, month, dayOfMonth);
-                setDate(selectedDate);
+                dateTime.setYearMonthDay(year, month, dayOfMonth);
+                setDate(dateTime.toDate());
             };
 
             DatePickerDialog datePicker = new DatePickerDialog(
