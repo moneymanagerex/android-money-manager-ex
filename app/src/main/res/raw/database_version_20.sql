@@ -7,7 +7,7 @@ REINDEX;
 UPDATE CATEGORY_V1
   SET ACTIVE = 0,
       PARENTID = -1,
-      CATEGNAME = CATEGNAME || " [recovered]"
+      CATEGNAME = CATEGNAME || ' [recovered]'
   WHERE CATEGID = PARENTID;
 
 -- To alleviate future issues we are normalizing the TRANSDATE column

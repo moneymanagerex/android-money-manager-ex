@@ -1,7 +1,7 @@
 WITH RECURSIVE categories(categid, categname, parentid, fullcatid) AS
-    (SELECT a.categid, a.categname, a.parentid, ":" || a.categid || ":" FROM category_v1 a WHERE parentid = '-1'
+    (SELECT a.categid, a.categname, a.parentid, ':' || a.categid || ':' FROM category_v1 a WHERE parentid = '-1'
         UNION ALL
-     SELECT c.categid, r.categname || ':' || c.categname, c.parentid, r.fullcatid || c.categid || ":"
+     SELECT c.categid, r.categname || ':' || c.categname, c.parentid, r.fullcatid || c.categid || ':'
      FROM categories r, category_v1 c
 	 WHERE r.categid = c.parentid
 	 )
@@ -50,7 +50,7 @@ FROM BILLSDEPOSITS_V1
                group_concat(TAGNAME) AS Tags
         FROM (SELECT TAGLINK_V1.REFID as TRANSACTIONID, TAG_V1.TAGNAME
               FROM TAGLINK_V1 inner join TAG_V1 on TAGLINK_V1.TAGID = TAG_V1.TAGID
-              where REFTYPE = "RecurringTransaction" and ACTIVE = 1
+              where REFTYPE = 'RecurringTransaction' and ACTIVE = 1
               ORDER BY REFID, TAGNAME)
         GROUP BY TRANSACTIONID)
     ) as TAGS on BILLSDEPOSITS_V1.BDID = TAGS.Transid
