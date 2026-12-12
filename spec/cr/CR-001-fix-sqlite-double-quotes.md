@@ -7,7 +7,7 @@
 ## Metadata
 - **CR ID**: CR-001-fix-sqlite-double-quotes
 - **Title**: Fix SQLite double-quoted string literals warning
-- **Status**: Draft
+- **Status**: DONE
 - **Author**: AI Agent
 
 ---
