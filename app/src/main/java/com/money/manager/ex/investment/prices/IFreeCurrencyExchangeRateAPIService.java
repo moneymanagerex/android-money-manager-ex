@@ -22,6 +22,7 @@ import com.google.gson.JsonObject;
 import retrofit2.Call;
 import retrofit2.http.GET;
 import retrofit2.http.Path;
+import retrofit2.http.Url;
 
 /**
  * Free Currency Exchange Rates API
@@ -30,4 +31,10 @@ import retrofit2.http.Path;
 public interface IFreeCurrencyExchangeRateAPIService {
     @GET("currency-api@latest/v1/currencies/{base}.json")
     Call<JsonObject> getExchangeRates(@Path("base") String baseCurrency);
+
+    /**
+     * Same response shape, from an absolute URL. Used for the fallback hosts.
+     */
+    @GET
+    Call<JsonObject> getExchangeRatesFromUrl(@Url String url);
 }

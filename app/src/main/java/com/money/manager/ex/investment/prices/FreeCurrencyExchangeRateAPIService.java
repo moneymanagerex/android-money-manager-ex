@@ -58,6 +58,15 @@ import timber.log.Timber;
 
 public class FreeCurrencyExchangeRateAPIService extends PriceUpdaterBase implements IExchangeRateUpdater {
 
+    /**
+     * Tried in order when the jsDelivr request fails or returns no table for the base currency.
+     * Both return the same JSON shape. The second one covers only the ECB reference currencies.
+     */
+    private static final String[] FALLBACK_URLS = {
+            "https://latest.currency-api.pages.dev/v1/currencies/%s.json",
+            "https://allratestoday.com/api/compat/currency-api/latest/v1/currencies/%s.json",
+    };
+
     private final IFreeCurrencyExchangeRateAPIService service;
     private final UIHelper uiHelper;
 
@@ -73,23 +82,40 @@ public class FreeCurrencyExchangeRateAPIService extends PriceUpdaterBase impleme
 
         showProgressDialog(symbols.size());
 
-        service.getExchangeRates(baseCurrency).enqueue(new Callback<JsonObject>() {
+        fetchRates(baseCurrency, symbols, 0);
+    }
+
+    private void fetchRates(String baseCurrency, List<String> symbols, int attempt) {
+        Call<JsonObject> call = attempt == 0
+                ? service.getExchangeRates(baseCurrency)
+                : service.getExchangeRatesFromUrl(String.format(FALLBACK_URLS[attempt - 1], baseCurrency));
+
+        call.enqueue(new Callback<JsonObject>() {
             @Override
             public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
-                if (response.isSuccessful()) {
-                    handleContentDownloaded(baseCurrency, response.body(), symbols);
+                JsonObject body = response.body();
+                if (response.isSuccessful() && body != null && body.has(baseCurrency)) {
+                    handleContentDownloaded(baseCurrency, body, symbols);
                 } else {
                     Timber.d(String.valueOf(response.code()));
-                    closeProgressDialog();
+                    tryNextOrClose(baseCurrency, symbols, attempt);
                 }
             }
 
             @Override
             public void onFailure(Call<JsonObject> call, Throwable t) {
-                closeProgressDialog();
                 Timber.e(t, "fetching price");
+                tryNextOrClose(baseCurrency, symbols, attempt);
             }
         });
+    }
+
+    private void tryNextOrClose(String baseCurrency, List<String> symbols, int attempt) {
+        if (attempt < FALLBACK_URLS.length) {
+            fetchRates(baseCurrency, symbols, attempt + 1);
+        } else {
+            closeProgressDialog();
+        }
     }
 
     private void handleContentDownloaded(String baseCurrency, JsonObject response, List<String> symbols) {
