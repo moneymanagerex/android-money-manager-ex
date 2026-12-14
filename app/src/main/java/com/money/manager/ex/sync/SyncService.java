@@ -230,8 +230,20 @@ public class SyncService
         if (SyncManager.isCloudSyncEnabled()) {
             Timber.d("Starting PocketBase Synchronization");
             PocketBaseSyncEngine engine = new PocketBaseSyncEngine(getApplicationContext());
-            engine.synchronize();
-            sendMessage(outMessenger, SyncServiceMessage.SYNC_COMPLETE);
+            boolean success = engine.synchronize();
+            if (success) {
+                sendMessage(outMessenger, SyncServiceMessage.SYNC_COMPLETE);
+            } else {
+                PocketBaseClient pbClient = PocketBaseClient.getInstance(getApplicationContext());
+                if (!pbClient.isAuthenticated()) {
+                    // Start the login activity
+                    Intent loginIntent = new Intent(getApplicationContext(), PocketBaseSetupActivity.class);
+                    loginIntent.putExtra(PocketBaseSetupActivity.EXTRA_RE_LOGIN, true);
+                    loginIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getApplicationContext().startActivity(loginIntent);
+                }
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            }
             return;
         }
 

@@ -11,6 +11,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.money.manager.ex.MmexApplication;
+import com.money.manager.ex.R;
 import com.money.manager.ex.database.MmxOpenHelper;
 import com.money.manager.ex.settings.AppSettings;
 import com.money.manager.ex.settings.SyncPreferences;
@@ -72,7 +73,8 @@ public class PocketBaseSyncEngine {
 
     private void loadConfig() {
         try {
-            int resId = mContext.getResources().getIdentifier("table_config", "raw", mContext.getPackageName());
+            //int resId = mContext.getResources().getIdentifier("table_config", "raw", mContext.getPackageName());
+            int resId = R.raw.table_config;
             String json = MmxFileUtils.getRawAsString(mContext, resId);
             mConfig = mGson.fromJson(json, SyncConfig.class);
         } catch (Exception e) {
@@ -82,24 +84,39 @@ public class PocketBaseSyncEngine {
 
     /**
      * Orchestrates the sync cycle: Push followed by Pull.
+     * @return true if synchronization was successful, false if an error occurred.
      */
-    public void synchronize() {
-        synchronize(null);
+    public boolean synchronize() {
+        return synchronize(null);
     }
 
     /**
      * Orchestrates the sync cycle: Push followed by Pull with progress reporting.
+     * @return true if synchronization was successful, false if an error occurred.
      */
-    public void synchronize(SyncProgressListener listener) {
-        if (!SyncManager.isCloudSyncEnabled() || mConfig == null) return;
+    public boolean synchronize(SyncProgressListener listener) {
+        if (!SyncManager.isCloudSyncEnabled() || mConfig == null) return false;
+
+        PocketBaseClient client = PocketBaseClient.getInstance(mContext);
+        if (!client.isAuthenticated()) {
+            Timber.w("[SYNC_CLOUD] Not authenticated. Cannot synchronize.");
+            return false;
+        }
+        
+        // Attempt token refresh before syncing to ensure valid session
+        if (!client.refreshToken() && !client.isAuthenticated()) {
+            Timber.w("[SYNC_CLOUD] Token refresh failed and session is invalid. Cannot synchronize.");
+            return false;
+        }
 
         Timber.d("[SYNC_CLOUD] start sync");
         SupportSQLiteDatabase db = openHelper.get().getWritableDatabase();
 
         if (db == null || !db.isOpen()) {
-            return;
+            return false;
         }
 
+        boolean overallSuccess = true;
         try {
             // Use exclusive transaction for the whole sync cycle
             db.beginTransaction();
@@ -129,12 +146,20 @@ public class PocketBaseSyncEngine {
                 hasError = hasError || !pullTableChanges(db, tableName, lastSync);
             }
             db.setTransactionSuccessful();
-            if (!hasError) prefs.setPocketBaseSyncLastSyncTime(syncStartTime);
+            
+            if (!hasError) {
+                prefs.setPocketBaseSyncLastSyncTime(syncStartTime);
+            } else {
+                overallSuccess = false;
+            }
         } catch (Exception e) {
             Timber.e(e, "[SYNC_CLOUD] Error during synchronization");
+            overallSuccess = false;
         } finally {
             db.endTransaction();
         }
+        
+        return overallSuccess;
     }
 
     private void pushTableChanges(SupportSQLiteDatabase db, String tableName) throws IOException {
