@@ -3,7 +3,7 @@
 ## Metadata
 - **CR ID**: CR-005-pocketbase-ui-strings
 - **Title**: Extract hardcoded strings in PocketBase Setup UI
-- **Status**: Implemented
+- **Status**: COMPLETED
 - **Author**: Agent
 
 ---

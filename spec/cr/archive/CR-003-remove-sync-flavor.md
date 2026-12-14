@@ -3,7 +3,7 @@
 ## Metadata
 - **CR ID**: CR-003-remove-sync-flavor
 - **Title**: Remove Sync Variant and Enable Cloud Sync Globally
-- **Status**: Implemented
+- **Status**: COMPLETED
 - **Author**: Agent
 
 ---
