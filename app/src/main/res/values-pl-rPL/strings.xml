@@ -694,6 +694,7 @@
     <string name="intro_text">Aby zacząć używać Money Manager Ex musisz mieć plik bazy danych do przechowywania swoich danych. Wybierz jedną z dostępnych opcji poniżej.</string>
     <string name="intro_create_db">Możesz tworzyć nowy plik i ustawić wstępne ustawienia.</string>
     <string name="intro_open_db">Lub możesz wybrać istniejący plik z twojego urządzenia.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Aby korzystać z usług w chmurze, otwórz plik od preferowanego dostawcy dokumentów.</string>
     <!-- Create Database screen -->
     <string name="select_language">Wybierz język</string>

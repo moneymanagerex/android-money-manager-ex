@@ -697,6 +697,7 @@
     <string name="intro_text">Money Manager Ex kullanmaya başlamak için, verilerinizi depolamak üzere bir veritabanına ihtiyacınız var. Lütfen aşağıdaki uygun seçeneklerden birini seçin.</string>
     <string name="intro_create_db">Yeni bir dosya oluşturup ilk tercihlerinizi ayarlayabilirsiniz.</string>
     <string name="intro_open_db">Veya cihazınızdan var olan bir dosyayı seçebilirsiniz.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Bulut hizmetlerini kullanmak için dosyayı tercih edilen bir belge sağlayıcısından açın.</string>
     <!-- Create Database screen -->
     <string name="select_language">Dil seç</string>

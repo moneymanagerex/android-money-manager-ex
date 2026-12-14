@@ -657,6 +657,7 @@
     <string name="intro_text">要開始使用 Money Manager Ex，您需要有一個資料庫檔案來儲存您的資料。請選擇以下一個可用選項。</string>
     <string name="intro_create_db">您可以開新檔案並設定初始喜好設定。</string>
     <string name="intro_open_db">又或選取裝置上現存的檔案。</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">選擇語言</string>
     <string name="run">啟動 Money Manager Ex</string>

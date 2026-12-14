@@ -657,6 +657,7 @@
     <string name="intro_text">Upang simulan ang paggamit ng Money Manager Ex, kailangan mong magkaroon ng database file upang iimbak ang iyong data. Mangyaring pumili ng isa sa mga magagamit na opsyon sa ibaba.</string>
     <string name="intro_create_db">Maaari kang lumikha ng isang bagong file at i-set up ang mga unang kagustuhan.</string>
     <string name="intro_open_db">O maaari kang pumili ng umiiral nang file mula sa iyong device.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Piliin ang wika</string>
     <string name="run">Patakbuhin ang Pera Manager Ex</string>

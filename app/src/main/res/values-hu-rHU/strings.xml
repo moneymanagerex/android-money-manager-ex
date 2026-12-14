@@ -742,6 +742,7 @@
     <string name="intro_text">Az MMEX használatának megkezdéséhez rendelkeznie kell egy adatbázisfájllal az adatok tárolására. Kérjük, jelölje meg az alábbi lehetőségek egyikét.</string>
     <string name="intro_create_db">Új fájl létrehozása és a kezdeti beállítások beállítása.</string>
     <string name="intro_open_db">Vagy kijelölhet egy meglévő fájlt az eszközről.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">A felhőszolgáltatások használatához nyissa meg a fájlt egy előnyben részesített dokumentumszolgáltatótól.</string>
     <!-- Create Database screen -->
     <string name="select_language">Nyelv kiválasztása</string>

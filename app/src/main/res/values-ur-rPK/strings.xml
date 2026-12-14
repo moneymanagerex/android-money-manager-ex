@@ -657,6 +657,7 @@
     <string name="intro_text">مونیمنیجر ایکس کا استعمال شروع کرنے کے لیے، آپکے پاس ڈاٹا سٹور کرنے کے لیے ڈاٹا بیس فائل ہونی چاہیے.</string>
     <string name="intro_create_db">آپ ایک نیی فایل بنا سکتے ہیں اور بنیادی ترجیحات سیٹ کر سکتے ہیں.</string>
     <string name="intro_open_db">یا آپ اپنی ڈیوایس میں موجود فائل کو بھی منتخب کر سکتے ہیں.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">زبان منتخب کریں</string>
     <string name="run">مونیمنیجر کو چلائیں</string>
