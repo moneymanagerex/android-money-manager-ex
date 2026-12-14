@@ -675,6 +675,7 @@
     <!-- Select database screen -->
     <string name="intro_text">Để bắt đầu sử dụng ứng dụng Money Manager Ex, bạn cần có 1 tệp tin cơ sở dữ liệu để chứa dữ liệu của bạn. Vui lòng chọn một trong các lựa chọn co sẵn dưới đây.</string>
     <string name="intro_open_db">Hoặc bạn có thể lựa chọn tệp tin sẵn có từ thiết bị của bạn.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Lựa chọn ngôn ngữ</string>
     <string name="run">Khởi động ứng dụng Money Manager Ex</string>

@@ -786,6 +786,7 @@
     <string name="intro_text">Om te starten met Money Manager ex heeft u een database bestand nodig om uw data in te stockeren. Selecteer een van de onderstaande beschikbare opties.</string>
     <string name="intro_create_db">U kunt een nieuw bestand maken en de eerste voorkeuren instellen.</string>
     <string name="intro_open_db">Of u kunt een bestaand bestand van uw apparaat selecteren.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Om cloudservices te gebruiken, opent u het bestand via een voorkeur documentprovider.</string>
     <!-- Create Database screen -->
     <string name="select_language">Taal selecteren</string>

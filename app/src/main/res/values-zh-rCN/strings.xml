@@ -783,6 +783,7 @@
     <string name="intro_text">在开始使用 Money Manager Ex 之前，您需要有一个数据库来存放您的数据。请从下列选项中任选一个。</string>
     <string name="intro_create_db">您可以创建一个新文件，并使用默认设置。</string>
     <string name="intro_open_db">或者您也可以选择设备中已有的数据库。</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">要使用云服务，请在打开数据库中选择所需的服务商并打开文件。</string>
     <!-- Create Database screen -->
     <string name="select_language">请选择语言</string>

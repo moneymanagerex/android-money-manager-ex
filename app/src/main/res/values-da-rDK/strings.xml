@@ -686,6 +686,7 @@
     <string name="intro_text">For at begynde at bruge Money Manager Ex skal der bruges en databasefil til at gemme dataene. Vælg en af de viste muligheder nedenfor.</string>
     <string name="intro_create_db">Der kan oprettes en ny fil og opsættes de indledende præferencer.</string>
     <string name="intro_open_db">Eller du kan vælge en eksisterende fil fra din enhed.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">For brug af cloud-tjenester, åbn filen fra en foretrukken dokumentudbyder.</string>
     <!-- Create Database screen -->
     <string name="select_language">Vælg sprog</string>

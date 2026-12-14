@@ -657,6 +657,7 @@
     <string name="intro_text">Money Manager Ex を使用するには、データベース ファイルにデータを格納する必要があります。以下の利用可能なオプションのいずれかを選択してください。</string>
     <string name="intro_create_db">新しいファイルを作成し、初期設定を行うことができます。</string>
     <string name="intro_open_db">または、お使いのデバイスから既存のファイルを選択できます。</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">言語を選択</string>
     <string name="run">Money Manager Ex を実行</string>

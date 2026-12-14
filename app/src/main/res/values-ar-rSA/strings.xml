@@ -663,6 +663,7 @@
     <string name="intro_text">لبدء استخدام Money Manager Ex، تحتاج إلى ملف قاعدة بيانات لتخزين بياناتك. الرجاء تحديد أحد الخيارات المتاحة أدناه.</string>
     <string name="intro_create_db">يمكنك إنشاء ملف جديد وإعداد التفضيلات الأولية.</string>
     <string name="intro_open_db">أو يمكنك تحديد ملف موجود من جهازك.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">لاستخدام الخدمات السحابية، افتح الملف من موفر المستندات المفضل.</string>
     <!-- Create Database screen -->
     <string name="select_language">اختر اللغة</string>
