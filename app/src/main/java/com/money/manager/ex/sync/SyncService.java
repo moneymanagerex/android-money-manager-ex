@@ -28,6 +28,7 @@ import android.os.Message;
 import android.os.Messenger;
 import android.text.TextUtils;
 
+import androidx.annotation.NonNull;
 import androidx.core.app.JobIntentService;
 import androidx.core.app.NotificationCompat;
 
@@ -47,7 +48,6 @@ import com.money.manager.ex.utils.NotificationUtils;
 import org.greenrobot.eventbus.EventBus;
 
 import java.io.File;
-import java.util.HashMap;
 
 import javax.inject.Inject;
 
@@ -93,7 +93,7 @@ public class SyncService
     }
 
     @Override
-    protected void onHandleWork(Intent intent) {
+    protected void onHandleWork(@NonNull Intent intent) {
         String action = intent != null
                 ? intent.getAction()
                 : "null";
@@ -230,19 +230,34 @@ public class SyncService
         if (SyncManager.isCloudSyncEnabled()) {
             Timber.d("Starting PocketBase Synchronization");
             PocketBaseSyncEngine engine = new PocketBaseSyncEngine(getApplicationContext());
-            engine.synchronize();
-            sendMessage(outMessenger, SyncServiceMessage.SYNC_COMPLETE);
+            boolean success = engine.synchronize();
+            if (success) {
+                sendMessage(outMessenger, SyncServiceMessage.SYNC_COMPLETE);
+            } else {
+                PocketBaseClient pbClient = PocketBaseClient.getInstance(getApplicationContext());
+                if (!pbClient.isAuthenticated()) {
+                    // Start the login activity
+                    Intent loginIntent = new Intent(getApplicationContext(), PocketBaseSetupActivity.class);
+                    loginIntent.putExtra(PocketBaseSetupActivity.EXTRA_RE_LOGIN, true);
+                    loginIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getApplicationContext().startActivity(loginIntent);
+                }
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            }
             return;
         }
 
         DatabaseMetadata currentDb = this.recentDatabasesProvider.get(localFile.getAbsolutePath());
         FileStorageHelper storage = new FileStorageHelper(getApplicationContext());
         // download remote file into tmp (this forces also a refresh of the meta data)
-        storage.pullDatabaseToTmpFile(currentDb);
+        if (!storage.pullDatabaseToTmpFile(currentDb)) {
+            Timber.w("Failed to pull remote database to temporary file. Aborting sync.");
+            sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            return;
+        }
         boolean isLocalModified = currentDb.isLocalFileChanged();
         boolean isRemoteModified = currentDb.isRemoteFileChanged(getApplicationContext());
         Timber.d("Local file has changed: %b, Remote file has changed: %b", isLocalModified, isRemoteModified);
-        Uri uri = Uri.parse(currentDb.remotePath);
 
         // for debug
 //         if (true) {
@@ -254,10 +269,6 @@ public class SyncService
         if (!isLocalModified && !isRemoteModified) {
             sendMessage(outMessenger, SyncServiceMessage.FILE_NOT_CHANGED);
 //            sendStopEvent();
-            MmexApplication.getAmplitude().track("synchronize", new HashMap<String, String>() {{
-                put("authority", uri.getAuthority());
-                put("result", "no change");
-            }});
             return;
         }
 
@@ -283,10 +294,6 @@ public class SyncService
                         Timber.e(e, "Could not complete sync");
                         sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
                         //           sendStopEvent();
-                        MmexApplication.getAmplitude().track("synchronize", new HashMap<String, String>() {{
-                            put("authority", uri.getAuthority());
-                            put("result", "Conflict");
-                        }});
                         showNotificationForConflict();
                     }
                 } else {
@@ -310,7 +317,6 @@ public class SyncService
             } catch (Exception e) {
                 sendMessage(outMessenger, SyncServiceMessage.ERROR);
             }
-            return;
         }
     }
 

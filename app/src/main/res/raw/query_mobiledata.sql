@@ -2,9 +2,9 @@
     Query mobiledata. This is the base for most other queries.
 */
 WITH RECURSIVE categories(categid, categname, catshortname, parentid, parentcategname, fullcatid ) AS
-    (SELECT a.categid, a.categname, a.categname AS catshortname, a.parentid, NULL AS parentcategname, ":" || a.categid || ":" FROM category_v1 a WHERE parentid = '-1'
+    (SELECT a.categid, a.categname, a.categname AS catshortname, a.parentid, NULL AS parentcategname, ':' || a.categid || ':' FROM category_v1 a WHERE parentid = '-1'
         UNION ALL
-     SELECT c.categid, r.categname || ':' || c.categname, c.CATEGNAME AS catshortname, c.parentid, r.categname AS parentcategname, r.fullcatid || c.categid || ":"
+     SELECT c.categid, r.categname || ':' || c.categname, c.CATEGNAME AS catshortname, c.parentid, r.categname AS parentcategname, r.fullcatid || c.categid || ':'
      FROM categories r, category_v1 c
 	 WHERE r.categid = c.parentid
 	 )
@@ -12,9 +12,9 @@ SELECT
     TX.TransID AS ID,
     TX.TransCode AS TransactionType,
     TX.TransDate AS Date,
-    COALESCE( SCAT.categname, CAT.categname, "" ) AS Category,
+    COALESCE( SCAT.categname, CAT.categname, '' ) AS Category,
 	coalesce( st.CategId, TX.CategId, -1 ) AS CategID,
-    COALESCE( SCAT.fullcatid, CAT.fullcatid, "" ) AS FullCatID,
+    COALESCE( SCAT.fullcatid, CAT.fullcatid, '' ) AS FullCatID,
     TX.Status AS Status,
     CASE
         WHEN ST.NOTES = TX.NOTES THEN TX.NOTES

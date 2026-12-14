@@ -89,6 +89,7 @@
     <string name="account_empty_list">Nessun conto è stato trovato. Per crearne uno, toccare il pulsante più verde.</string>
     <string name="account_balance">Saldo</string>
     <string name="account_reconciled_balance">Saldo Riconciliato</string>
+    <string name="market_value">Valore Di Mercato</string>
     <string name="pie_other">Altro</string>
     <string name="delete_account">Elimina Conto</string>
     <string name="account_name">Nome del conto</string>
@@ -149,6 +150,8 @@
     <string name="amount">Importo</string>
     <string name="total_amount">Importo totale</string>
     <string name="deposit">Deposito</string>
+    <string name="buy">Acquista</string>
+    <string name="sell">Vendi</string>
     <string name="status">Stato</string>
     <string name="status_reconciled">Riconciliata</string>
     <string name="status_void">Nulla</string>
@@ -598,12 +601,14 @@
     <string name="symbol">Simbolo</string>
     <string name="number_of_shares">Numero di azioni</string>
     <string name="purchase_price">Prezzo d\'acquisto</string>
+    <string name="share_price">Prezzo Azione</string>
     <string name="current_price">Prezzo attuale</string>
     <string name="price_date">Data del prezzo</string>
     <string name="commission">Commissione</string>
     <string name="value">Valore</string>
     <string name="view_transactions">Visualizza transazioni</string>
     <string name="view_transactions_sub">Visualizza transazioni con sottocategorie</string>
+    <string name="open_yahoo_finance">Apri Yahoo Finance</string>
     <string name="switch_active">Attiva/Disattiva</string>
     <string name="error_downloading_symbol">Errore nell\'aggiornamento del prezzo per il simbolo</string>
     <string name="error_updating_rates">Errore nell\'aggiornamento dei tassi</string>

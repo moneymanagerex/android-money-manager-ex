@@ -186,6 +186,7 @@
     <string name="confirmDelete">Êtes-vous sûr de vouloir supprimer l’enregistrement ?</string>
     <string name="confirm_delete_stock_investment">Voulez-vous supprimer cet investissement en actions ?</string>
     <string name="date">Date</string>
+    <string name="time">Temps</string>
     <string name="delete">Supprimer</string>
     <string name="download">Télécharger</string>
     <string name="edit">Modifier</string>
@@ -407,6 +408,9 @@
     <string name="menu_report_where_money_comes_from">D\'où vient l\'argent</string>
     <string name="title_check_repeating_transaction">Heure de notification</string>
     <string name="summary_check_repeating_transaction">À quelle heure souhaitez-vous vérifier si des opérations planifiées sont en retard ? (par défaut : 08:00)</string>
+    <string name="pref_use_time_in_transaction">utiliser_temps_dans_transaction</string>
+    <string name="title_use_time_in_transaction">Utiliser le temps dans la transaction</string>
+    <string name="summary_use_time_in_transaction">Utiliser le temps lors de la création et de la modification des transactions</string>
     <string name="credits">Crédits</string>
     <string name="libraries">Bibliothèques</string>
     <string name="top_withdrawals_last_30_days">Principaux retraits : 30 derniers jours</string>
@@ -865,19 +869,30 @@
     <string name="changelog_title">Important : nouveautés !</string>
     <string name="changelog_1086">Nouvelle version 5.4\n- Ajout d’une nouvelle fonctionnalité bêta pour le moteur de fusion. Essayez de fusionner le fichier lorsque les deux versions ont été modifiées. Activez-la dans Paramètres &gt; Synchronisation &gt; Fusion</string>
     <string name="changelog_1104">Nouvelle version 5.5\n- Compatibilité complète avec Android 16 et l’affichage bord à bord</string>
+    <string name="changelog_1119">Nouvelle version 5.5\n- Les bénéficiaires inactifs sont maintenant masqués par défaut et désactivés pour les transactions. Vous pouvez les afficher et les réactiver dans les paramètres du bénéficiaire.\n- Ajout de la prise en charge de l\'heure pour les transactions. Cette option peut être activée dans les paramètres de comportement.</string>
     <string name="currency_save_error">Erreur lors de l’ajout de la devise. La devise %s est probablement déjà définie.</string>
     <string name="menu_cashflow_24_months">Vue sur 24 mois</string>
     <!-- PocketBse Sync -->
     <string name="pref_sync_url">URL du serveur PocketBase</string>
     <string name="pref_pocketbase_email">Adresse e-mail PocketBase</string>
+    <string name="confirm_cloud_import_title">Effacer toutes les données et les recharger depuis le cloud ?</string>
+    <string name="confirm_cloud_import_message">Attention : cette opération effacera votre configuration actuelle et ouvrira l’assistant de configuration initiale pour vous connecter au cloud. Continuer ?</string>
     <string name="menu_open_from_cloud">Ouvrir depuis le cloud</string>
+    <string name="checking_session">Vérification de la session&#8230;</string>
+    <string name="session_restored_initializing_database">Session restaurée. Initialisation de la base de données&#8230;</string>
     <string name="please_enter_your_password_to_continue">Veuillez saisir votre mot de passe pour continuer.</string>
     <string name="session_expired_please_login_again">Session expirée. Veuillez vous reconnecter.</string>
+    <string name="authenticating">En cours d\'authentification...</string>
+    <string name="authentication_successful_initializing_database">Authentification réussie. Initialisation de la base de données&#8230;</string>
     <string name="authentication_failed_check_credentials_and_url">Échec de l’authentification. Vérifiez vos identifiants et l’URL.</string>
     <string name="error_two_dots">"Erreur :"</string>
+    <string name="performing_initial_pull_this_may_take_a_while">Récupération initiale des données en cours (cela peut prendre un certain temps)&#8230;</string>
     <string name="sync_setup_complete">Configuration de la synchronisation terminée !</string>
     <string name="sync_failed">"Échec de la synchronisation :"</string>
     <string name="sync_your_data_with_pocketbase_cloud">Synchronisez vos données avec PocketBase Cloud</string>
+    <string name="database_alias">Alias de la base de données</string>
+    <string name="confirm_overwrite_title">La base de données existe déjà</string>
+    <string name="confirm_overwrite_message">Une base de données locale nommée \'%1$s\' existe déjà. Voulez-vous la supprimer et la recharger du cloud ?</string>
     <!-- Show & Hide Balance -->
     <string name="show_balances">Afficher les soldes</string>
     <string name="hide_balances">Masquer les soldes</string>

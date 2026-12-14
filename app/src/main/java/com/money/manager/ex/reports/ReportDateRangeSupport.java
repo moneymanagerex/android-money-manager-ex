@@ -120,8 +120,10 @@ public final class ReportDateRangeSupport {
             return null;
         }
 
-        return dateColumn + " >= '" + new MmxDate(fromDate).toIsoDateString()
-                + "' AND " + dateColumn + " <= '" + new MmxDate(toDate).toIsoDateString() + "'";
+        String fromDateStr = new MmxDate(fromDate).toIsoDateString();
+        String nextDayStr = new MmxDate(toDate).addDays(1).toIsoDateString();
+
+        return dateColumn + " >= '" + fromDateStr + "' AND " + dateColumn + " < '" + nextDayStr + "'";
     }
 
     public static void showCustomDateDialog(Context context, Date fromDate, Date toDate,

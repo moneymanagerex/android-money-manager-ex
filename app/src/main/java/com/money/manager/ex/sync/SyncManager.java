@@ -54,7 +54,6 @@ import com.money.manager.ex.utils.NetworkUtils;
 import com.money.manager.ex.utils.NotificationUtils;
 
 import java.io.InputStream;
-import java.util.HashMap;
 
 import javax.inject.Inject;
 
@@ -139,21 +138,23 @@ public class SyncManager {
             return true;
         }
 
-        if (isPhoneStorage()) return true;
+        if (!isPhoneStorage()) {
+            // check if online
+            if (!isActive()) return false;
 
-        // check if online
-        if (!isActive()) return false;
+            // should we sync only on wifi?
+            if (getPreferences().shouldSyncOnlyOnWifi()) {
+                Timber.d("Preferences set to sync on WiFi only.");
 
-        // should we sync only on wifi?
-        if (getPreferences().shouldSyncOnlyOnWifi()) {
-            Timber.d("Preferences set to sync on WiFi only.");
-
-            // check if we are on WiFi connection.
-            NetworkUtils network = new NetworkUtils(getContext());
-            if (!network.isOnWiFi()) {
-                Timber.i("Not on WiFi connection. Not synchronizing.");
-                return false;
+                // check if we are on WiFi connection.
+                NetworkUtils network = new NetworkUtils(getContext());
+                if (!network.isOnWiFi()) {
+                    Timber.i("Not on WiFi connection. Not synchronizing.");
+                    return false;
+                }
             }
+        } else {
+            if (TextUtils.isEmpty(getRemotePath())) return false;
         }
 
         // Try to catch error if Remote provider does not support read.
@@ -363,11 +364,6 @@ public class SyncManager {
         }
 
         invokeSyncService(SyncConstants.INTENT_ACTION_SYNC);
-        Uri uri = Uri.parse(remotePath);
-        MmexApplication.getAmplitude().track("synchronize", new HashMap() {{
-            put("authority", uri.getAuthority());
-            put("result", "triggerSynchronization");
-        }});
     }
 
     private void triggerCloudSync() {
@@ -407,25 +403,38 @@ public class SyncManager {
 
         Observable.fromCallable(() -> {
             PocketBaseSyncEngine engine = new PocketBaseSyncEngine(mContext);
-            engine.synchronize((tableName, action) -> {
+            return engine.synchronize((tableName, action) -> {
                 if (finalProgressMessage != null && mContext instanceof AppCompatActivity) {
                     ((AppCompatActivity) mContext).runOnUiThread(() -> {
                         finalProgressMessage.setText(action + " " + tableName + "...");
                     });
                 }
             });
-            return true;
         })
         .subscribeOn(Schedulers.io())
         .observeOn(AndroidSchedulers.mainThread())
         .subscribe(success -> {
             if (finalProgressDialog != null) finalProgressDialog.dismiss();
-            Timber.i("PocketBase sync completed");
-            // Toast.makeText(mContext, "Sync Complete", Toast.LENGTH_SHORT).show();
-            
-            // Refresh MainActivity if we are currently there
-            if (mContext instanceof MainActivity) {
-                ((MainActivity) mContext).refreshData();
+            if (success) {
+                Timber.i("PocketBase sync completed");
+                // Toast.makeText(mContext, "Sync Complete", Toast.LENGTH_SHORT).show();
+                
+                // Refresh MainActivity if we are currently there
+                if (mContext instanceof MainActivity) {
+                    ((MainActivity) mContext).refreshData();
+                }
+            } else {
+                Timber.e("PocketBase sync failed");
+                PocketBaseClient pbClient = PocketBaseClient.getInstance(mContext);
+                if (!pbClient.isAuthenticated()) {
+                    Toast.makeText(mContext, R.string.session_expired_please_login_again, Toast.LENGTH_LONG).show();
+                    Intent loginIntent = new Intent(mContext, PocketBaseSetupActivity.class);
+                    loginIntent.putExtra(PocketBaseSetupActivity.EXTRA_RE_LOGIN, true);
+                    loginIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    mContext.startActivity(loginIntent);
+                } else {
+                    Toast.makeText(mContext, R.string.error, Toast.LENGTH_LONG).show();
+                }
             }
         }, throwable -> {
             if (finalProgressDialog != null) finalProgressDialog.dismiss();
