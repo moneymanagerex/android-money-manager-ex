@@ -6,7 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.ParcelFileDescriptor;
+
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
@@ -236,25 +236,32 @@ public class FileStorageHelper {
 
         File localFile = new File(metadata.localPath);
 
-        try (ParcelFileDescriptor pfd = resolver.openFileDescriptor(remoteUri, "w")) {
-            if (pfd == null) {
-                throw new FileNotFoundException("Failed to obtain ParcelFileDescriptor for URI: " + remoteUri);
+        try (OutputStream outputStream = resolver.openOutputStream(remoteUri, "wt")) {
+            if (outputStream == null) {
+                throw new FileNotFoundException("Failed to obtain OutputStream for URI: " + remoteUri);
             }
 
             // Use Files.copy() for direct file-to-stream copy
-            try (OutputStream outputStream = new FileOutputStream(pfd.getFileDescriptor())) {
-                long bytesCopied = Files.copy(localFile.toPath(), outputStream);
-                // Notify resolver to ensure synchronization
-                resolver.notifyChange(remoteUri, null);
-                Timber.d("Database stored %d bytes to %s",bytesCopied, remoteUri);
-                successfullySynced = true;
+            long bytesCopied = Files.copy(localFile.toPath(), outputStream);
+            outputStream.flush();
+            
+            if (bytesCopied != localFile.length()) {
+                throw new IOException("Partial copy detected. Expected " + localFile.length() + " bytes, but copied " + bytesCopied);
             }
+            
+            // Output stream is closed automatically here by try-with-resources.
+            // Notify resolver only after successful closure to ensure synchronization.
+            resolver.notifyChange(remoteUri, null);
+            Timber.d("Database stored %d bytes to %s", bytesCopied, remoteUri);
+            successfullySynced = true;
         } catch (FileNotFoundException e) {
-            Timber.e(e, "File not found during upload: %s, URI: %s", metadata.localPath, remoteUri);
+            Timber.e(e, "File not found or OutputStream unavailable during upload: %s, URI: %s", metadata.localPath, remoteUri);
+        } catch (SecurityException e) {
+            Timber.e(e, "SecurityException: Missing or revoked permissions for URI: %s", remoteUri);
         } catch (IOException e) {
             Timber.e(e, "IO error during upload: %s", metadata.localPath);
         } catch (Exception e) {
-            Timber.e(e, "Error during upload: %s", remoteUri);
+            Timber.e(e, "Unexpected error during upload: %s", remoteUri);
         } finally {
             if (!successfullySynced && lastSyncDateBackup != null) {
                 try {
