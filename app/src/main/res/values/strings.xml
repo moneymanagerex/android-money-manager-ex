@@ -876,7 +876,6 @@
     <string name="intro_open_db">Or you can select an existing file from your device.</string>
 
     <!-- PocketBase setup -->
-    <string name="pocketbase_more_info_button">More info about mmex-sync Server</string>
     <string name="intro_sync">To use cloud services, open the file from a preferred document provider.</string>
     <!-- Create Database screen -->
     <string name="select_language">Select language</string>
@@ -1013,4 +1012,9 @@
 	<string name="pref_hide_balances_title">Hide Balances by default</string>
     <string name="pref_hide_balances_summary">Show/Hide account balances on the main screens by default.</string>
     <string name="pocketbase_more_info_button">More info about mmex-sync Server</string>
+    <string name="pocketbase_sync_setup_title">PocketBase Sync Setup</string>
+    <string name="pocketbase_server_url_hint">Server URL</string>
+    <string name="pocketbase_email_hint">Email</string>
+    <string name="pocketbase_password_hint">Password</string>
+    <string name="pocketbase_connect_and_sync_btn">Connect and Sync</string>
 </resources>

@@ -760,6 +760,11 @@
 
     <!-- PocketBase setup -->
     <string name="pocketbase_more_info_button">Maggiori info sul server mmex-sync</string>
+    <string name="pocketbase_sync_setup_title">Configurazione Sync PocketBase</string>
+    <string name="pocketbase_server_url_hint">URL Server</string>
+    <string name="pocketbase_email_hint">Email</string>
+    <string name="pocketbase_password_hint">Password</string>
+    <string name="pocketbase_connect_and_sync_btn">Connetti e Sincronizza</string>
     <string name="intro_sync">Per utilizzare i servizi cloud, apri il file da un provider preferito di documenti.</string>
     <!-- Create Database screen -->
     <string name="select_language">Seleziona lingua</string>
