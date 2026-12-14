@@ -20,7 +20,6 @@ import com.money.manager.ex.utils.MmxDate;
 
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -139,7 +138,6 @@ public class FileStorageHelper {
             try {
                 Toast.makeText(getContext(), "Unable to open DB. Not a .mmb file.", Toast.LENGTH_SHORT).show();
             } catch (Exception ignored) {}
-            return;
         }
     }
 
@@ -236,7 +234,7 @@ public class FileStorageHelper {
 
         File localFile = new File(metadata.localPath);
 
-        try (OutputStream outputStream = resolver.openOutputStream(remoteUri, "wt")) {
+        try (OutputStream outputStream = resolver.openOutputStream(remoteUri, "rwt")) {
             if (outputStream == null) {
                 throw new FileNotFoundException("Failed to obtain OutputStream for URI: " + remoteUri);
             }
