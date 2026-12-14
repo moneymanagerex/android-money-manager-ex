@@ -124,9 +124,6 @@ jobs:
             # 2. GPLAY ==> RESTRICT
             cp app/build/outputs/bundle/gplayRelease/*.aab dist-release/ammx-${VERSION_NAME}-restrict.aab
             
-            # 3. SYNC: 
-            cp app/build/outputs/apk/sync/release/*.apk dist-release/ammx-${VERSION_NAME}-sync.apk
-            
             echo "=== RELEASE FILES PREPARED ==="
             ls -lh dist-release/
 

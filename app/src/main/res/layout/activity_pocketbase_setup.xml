@@ -73,6 +73,14 @@
         android:layout_height="wrap_content"
         android:text="Connect and Sync" />
 
+    <com.google.android.material.button.MaterialButton
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:id="@+id/buttonMoreInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/pocketbase_more_info_button" />
+
     <ProgressBar
         android:id="@+id/progressBar"
         android:layout_width="wrap_content"

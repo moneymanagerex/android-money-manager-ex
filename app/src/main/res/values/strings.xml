@@ -874,6 +874,9 @@
     <string name="intro_text">To start using Money Manager Ex, you need to have a database file to store your data. Please select one of the available options below.</string>
     <string name="intro_create_db">You can create a new file and set up the initial preferences.</string>
     <string name="intro_open_db">Or you can select an existing file from your device.</string>
+
+    <!-- PocketBase setup -->
+    <string name="pocketbase_more_info_button">More info about mmex-sync Server</string>
     <string name="intro_sync">To use cloud services, open the file from a preferred document provider.</string>
     <!-- Create Database screen -->
     <string name="select_language">Select language</string>
@@ -973,6 +976,7 @@
     <!-- changelog -->
     <string name="changelog">Changelog</string>
     <string name="changelog_title">Important What\'s new!!</string>
+    <string name="changelog_2002">New Version 5.5\n- Cloud Sync via PocketBase is now enabled globally!\n- Learn how to setup your server at moneymanagerex.org/mmex-sync</string>
     <string name="changelog_1086">New version 5.4\n- Added new Beta feature for Merge engine. Try to merge file when both are changed. Enable it in setting->Sync->Merge</string>
     <string name="changelog_1104">New version 5.5\n- Enable Android 16 Full Compatibility with Edge-To-Edge</string>
     <string name="changelog_1119">New Version 5.5\n- Inactive payees are now hidden by default and disabled for transactions. You can unhide and reactivate them in the payee settings.\n- Added time support for transactions. This option can be enabled in Behavior Settings.</string>
@@ -1008,4 +1012,5 @@
     <string name="hide_balances">Hide Balances</string>
 	<string name="pref_hide_balances_title">Hide Balances by default</string>
     <string name="pref_hide_balances_summary">Show/Hide account balances on the main screens by default.</string>
+    <string name="pocketbase_more_info_button">More info about mmex-sync Server</string>
 </resources>

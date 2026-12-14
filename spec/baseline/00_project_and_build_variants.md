@@ -7,6 +7,7 @@ The main module `:app` manages different build variants and flavors, orchestrate
 - **`app/src/main/`**: The core of the MMEX application containing most of the Java code, UI resources, and the main Manifest configuration.
 - **`app/src/fdroid/`**: Specific variant for F-Droid release, without proprietary Google Play Services dependencies (e.g., removal of proprietary tracking or Google Drive sync).
 - **`app/src/beta/`**: No longer used.
+- *Note*: The `sync` flavor has been deprecated and its features (PocketBase sync) are now integrated globally across standard variants (`fdroid` and `gplay`).
 
 ### 1.2 Test Variants
 - **`app/src/test/`**: Unit tests executed on the local JVM (JUnit 4). Focus on business calculations and Android-decoupled logic.
