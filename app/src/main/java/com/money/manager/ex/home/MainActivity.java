@@ -74,7 +74,6 @@ import com.money.manager.ex.reports.cashflow.CashFlowReportActivity;
 import com.money.manager.ex.scheduled.ScheduledTransactionForecastListServices;
 import com.money.manager.ex.settings.DatabaseSettingsFragment;
 import com.money.manager.ex.settings.SecuritySettingsFragment;
-import com.money.manager.ex.sync.PocketBaseClient;
 import com.money.manager.ex.sync.PocketBaseSyncEngine;
 import com.money.manager.ex.tag.TagListFragment;
 import com.money.manager.ex.nestedcategory.NestedCategoryListFragment;
