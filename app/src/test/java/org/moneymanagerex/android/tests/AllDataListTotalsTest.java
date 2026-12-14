@@ -89,8 +89,8 @@ public class AllDataListTotalsTest {
         CurrencyService issueCurrencyService = createMockCurrencyService(786.12 / 853.50, 0.025);
 
         MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -500.00, 500.00, 0L, Constants.NOT_SET, "", 10L);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -353.50, 353.50, 0L, Constants.NOT_SET, "", 10L);
+        AllDataRow.withdrawal(USD_ID, -500.00, 10L).addTo(cursor);
+        AllDataRow.withdrawal(USD_ID, -353.50, 10L).addTo(cursor);
 
         TotalsSummary totals = AllDataListFragment.calculateTotalsFromCursor(
                 cursor, Constants.NOT_SET, issueCurrencyService);
@@ -105,8 +105,8 @@ public class AllDataListTotalsTest {
     @Test
     public void baseCurrencyOnlyKeepsSingleLineFormat() {
         MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
-        addAllDataRow(cursor, "Withdrawal", EUR_ID, EUR_ID, -40.00, 40.00, 0L, Constants.NOT_SET, "", 20L);
-        addAllDataRow(cursor, "Withdrawal", EUR_ID, EUR_ID, -60.00, 60.00, 0L, Constants.NOT_SET, "", 20L);
+        AllDataRow.withdrawal(EUR_ID, -40.00, 20L).addTo(cursor);
+        AllDataRow.withdrawal(EUR_ID, -60.00, 20L).addTo(cursor);
 
         TotalsSummary totals = AllDataListFragment.calculateTotalsFromCursor(
                 cursor, Constants.NOT_SET, currencyService);
@@ -120,9 +120,9 @@ public class AllDataListTotalsTest {
     @Test
     public void mixedBaseAndSecondaryCurrenciesOrdersBaseFirstThenByCurrencyId() {
         MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -100.00, 100.00, 0L, Constants.NOT_SET, "", 10L);
-        addAllDataRow(cursor, "Withdrawal", EUR_ID, EUR_ID, -50.00, 50.00, 0L, Constants.NOT_SET, "", 20L);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -50.00, 50.00, 0L, Constants.NOT_SET, "", 10L);
+        AllDataRow.withdrawal(USD_ID, -100.00, 10L).addTo(cursor);
+        AllDataRow.withdrawal(EUR_ID, -50.00, 20L).addTo(cursor);
+        AllDataRow.withdrawal(USD_ID, -50.00, 10L).addTo(cursor);
 
         TotalsSummary totals = AllDataListFragment.calculateTotalsFromCursor(
                 cursor, Constants.NOT_SET, currencyService);
@@ -139,8 +139,8 @@ public class AllDataListTotalsTest {
     public void multipleSecondaryCurrenciesAreSortedByCurrencyId() {
         MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
         // Add THB (ID 5) before USD (ID 1) to verify deterministic currency ID ordering.
-        addAllDataRow(cursor, "Withdrawal", THB_ID, THB_ID, -1000.00, 1000.00, 0L, Constants.NOT_SET, "", 30L);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -100.00, 100.00, 0L, Constants.NOT_SET, "", 10L);
+        AllDataRow.withdrawal(THB_ID, -1000.00, 30L).addTo(cursor);
+        AllDataRow.withdrawal(USD_ID, -100.00, 10L).addTo(cursor);
 
         TotalsSummary totals = AllDataListFragment.calculateTotalsFromCursor(
                 cursor, Constants.NOT_SET, currencyService);
@@ -154,11 +154,11 @@ public class AllDataListTotalsTest {
     @Test
     public void excludesVoidAndStockLinkedTransfersAndKeepsNonTransferStockRows() {
         MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
-        addAllDataRow(cursor, "Withdrawal", EUR_ID, EUR_ID, -40.00, 40.00, 0L, Constants.NOT_SET, "", 20L);
-        addAllDataRow(cursor, "Withdrawal", EUR_ID, EUR_ID, -99.00, 99.00, 0L, Constants.NOT_SET, "V", 20L);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -50.00, 50.00, 0L, Constants.NOT_SET, "v", 10L);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -200.00, 200.00, 1L, 20L, "", 10L);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -100.00, 100.00, 1L, Constants.NOT_SET, "", 10L);
+        AllDataRow.withdrawal(EUR_ID, -40.00, 20L).addTo(cursor);
+        AllDataRow.withdrawal(EUR_ID, -99.00, 20L).status("V").addTo(cursor);
+        AllDataRow.withdrawal(USD_ID, -50.00, 10L).status("v").addTo(cursor);
+        AllDataRow.withdrawal(USD_ID, -200.00, 10L).stockLinked(20L).addTo(cursor);
+        AllDataRow.withdrawal(USD_ID, -100.00, 10L).stockLinked(Constants.NOT_SET).addTo(cursor);
 
         TotalsSummary totals = AllDataListFragment.calculateTotalsFromCursor(
                 cursor, Constants.NOT_SET, currencyService);
@@ -204,9 +204,9 @@ public class AllDataListTotalsTest {
     @Test
     public void restoresOriginalCursorPositionAfterCalculation() {
         MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
-        addAllDataRow(cursor, "Withdrawal", EUR_ID, EUR_ID, -10.00, 10.00, 0L, Constants.NOT_SET, "", 20L);
-        addAllDataRow(cursor, "Withdrawal", USD_ID, USD_ID, -20.00, 20.00, 0L, Constants.NOT_SET, "", 10L);
-        addAllDataRow(cursor, "Deposit", EUR_ID, EUR_ID, 30.00, 30.00, 0L, Constants.NOT_SET, "", 20L);
+        AllDataRow.withdrawal(EUR_ID, -10.00, 20L).addTo(cursor);
+        AllDataRow.withdrawal(USD_ID, -20.00, 10L).addTo(cursor);
+        AllDataRow.deposit(EUR_ID, 30.00, 20L).addTo(cursor);
         cursor.moveToPosition(1);
 
         AllDataListFragment.calculateTotalsFromCursor(cursor, Constants.NOT_SET, currencyService);
@@ -217,8 +217,8 @@ public class AllDataListTotalsTest {
     @Test
     public void transfersIgnoredWhenSearchingAllAccounts() {
         MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
-        addAllDataRow(cursor, "Transfer", USD_ID, EUR_ID, -100.00, 90.00, 0L, 20L, "", 10L);
-        addAllDataRow(cursor, "Deposit", EUR_ID, EUR_ID, 50.00, 50.00, 0L, Constants.NOT_SET, "", 20L);
+        AllDataRow.transfer(USD_ID, -100.00, 10L).to(EUR_ID, 90.00, 20L).addTo(cursor);
+        AllDataRow.deposit(EUR_ID, 50.00, 20L).addTo(cursor);
 
         TotalsSummary totals = AllDataListFragment.calculateTotalsFromCursor(
                 cursor, Constants.NOT_SET, currencyService);
@@ -235,9 +235,9 @@ public class AllDataListTotalsTest {
     public void crossCurrencyTransfersUseSourceCurrencyForOutgoingAndDestCurrencyForIncoming() {
         MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
         // Outgoing from account 10 (USD) to account 20 (EUR): -100 USD -> +90 EUR
-        addAllDataRow(cursor, "Transfer", USD_ID, EUR_ID, -100.00, 90.00, 0L, 20L, "", 10L);
+        AllDataRow.transfer(USD_ID, -100.00, 10L).to(EUR_ID, 90.00, 20L).addTo(cursor);
         // Incoming from account 20 (EUR) to account 10 (USD): -45 EUR -> +50 USD
-        addAllDataRow(cursor, "Transfer", EUR_ID, USD_ID, -45.00, 50.00, 0L, 10L, "", 20L);
+        AllDataRow.transfer(EUR_ID, -45.00, 20L).to(USD_ID, 50.00, 10L).addTo(cursor);
 
         // Perspective of USD account (10): -100 USD outgoing + 50 USD incoming = -50 USD (-45 EUR)
         TotalsSummary usdAccountTotals = AllDataListFragment.calculateTotalsFromCursor(
@@ -262,21 +262,69 @@ public class AllDataListTotalsTest {
         assertEquals("2 records, 45,00 €", eurFormatted);
     }
 
-    private static void addAllDataRow(MatrixCursor cursor, String transactionType, long currencyId,
-                                      long toCurrencyId, double amount, double toAmount,
-                                      long isStockLinked, long txToAccountId, String status,
-                                      long accountId) {
-        cursor.addRow(new Object[] {
-                transactionType,
-                currencyId,
-                toCurrencyId,
-                amount,
-                toAmount,
-                isStockLinked,
-                txToAccountId,
-                status,
-                accountId
-        });
+    private static final class AllDataRow {
+        private final String transactionType;
+        private final long currencyId;
+        private long toCurrencyId;
+        private final double amount;
+        private double toAmount;
+        private long isStockLinked;
+        private long txToAccountId = Constants.NOT_SET;
+        private String status = "";
+        private final long accountId;
+
+        private AllDataRow(String transactionType, long currencyId, double amount, long accountId) {
+            this.transactionType = transactionType;
+            this.currencyId = currencyId;
+            this.toCurrencyId = currencyId;
+            this.amount = amount;
+            this.toAmount = Math.abs(amount);
+            this.accountId = accountId;
+        }
+
+        static AllDataRow withdrawal(long currencyId, double amount, long accountId) {
+            return new AllDataRow("Withdrawal", currencyId, amount, accountId);
+        }
+
+        static AllDataRow deposit(long currencyId, double amount, long accountId) {
+            return new AllDataRow("Deposit", currencyId, amount, accountId);
+        }
+
+        static AllDataRow transfer(long fromCurrencyId, double fromAmount, long fromAccountId) {
+            return new AllDataRow("Transfer", fromCurrencyId, fromAmount, fromAccountId);
+        }
+
+        AllDataRow to(long toCurrencyId, double toAmount, long toAccountId) {
+            this.toCurrencyId = toCurrencyId;
+            this.toAmount = toAmount;
+            this.txToAccountId = toAccountId;
+            return this;
+        }
+
+        AllDataRow status(String status) {
+            this.status = status;
+            return this;
+        }
+
+        AllDataRow stockLinked(long txToAccountId) {
+            this.isStockLinked = 1L;
+            this.txToAccountId = txToAccountId;
+            return this;
+        }
+
+        void addTo(MatrixCursor cursor) {
+            cursor.addRow(new Object[] {
+                    transactionType,
+                    currencyId,
+                    toCurrencyId,
+                    amount,
+                    toAmount,
+                    isStockLinked,
+                    txToAccountId,
+                    status,
+                    accountId
+            });
+        }
     }
 
     private static CurrencyService createMockCurrencyService(double usdToEurRate, double thbToEurRate) {
