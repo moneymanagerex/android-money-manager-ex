@@ -1,0 +1,3 @@
+New Version 5.6
+- Cloud Sync (PocketBase) is now fully mature and enabled by default on all versions of the app!
+- Visit https://moneymanagerex.org/mmex-sync/ to learn how to set up your own server or use pocketbasecloud.
