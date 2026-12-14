@@ -1,17 +1,18 @@
 -- Account Transactions list
-WITH RECURSIVE categories(categid, categname, parentid) AS
-    (SELECT a.categid, a.categname, a.parentid FROM category_v1 a WHERE parentid = '-1'
+WITH RECURSIVE categories(categid, categname, parentid, fullcatid) AS
+    (SELECT a.categid, a.categname, a.parentid, ':' || a.categid || ':' FROM category_v1 a WHERE parentid = '-1'
         UNION ALL
-     SELECT c.categid, r.categname || ':' || c.categname, c.parentid
+     SELECT c.categid, r.categname || ':' || c.categname, c.parentid, r.fullcatid || c.categid || ':'
      FROM categories r, category_v1 c
 	 WHERE r.categid = c.parentid
 	 )
 SELECT
     TX.TransID AS ID,
     TX.TransCode AS TransactionType,
-    date( TX.TransDate ) AS Date,
+    TX.TransDate AS Date,
     CAT.categName AS Category,
     TX.CATEGID AS CategID,
+    CAT.fullcatid AS FullCatID,
     TX.Status AS Status,
     TX.NOTES AS Notes,
     ifnull(cf.BaseConvRate, cfTo.BaseConvRate) AS BaseConvRate,
@@ -22,6 +23,7 @@ SELECT
     FromAcc.AccountID AS AccountID,
     FromAcc.AccountName AS AccountName,
     ifnull(ToAcc.AccountId, FromAcc.AccountId) AS ToAccountID,
+    ifnull(TX.TOACCOUNTID, -1) AS TXToAccountID,
     ifnull(ToAcc.AccountName, FromAcc.AccountName) AS ToAccountName,
     TX.ToTransAmount AS ToAmount,
     ifnull(ToAcc.CurrencyId, FromAcc.CurrencyID) AS ToCurrencyID,
@@ -35,6 +37,18 @@ SELECT
     ATT.ATTACHMENTCOUNT AS ATTACHMENTCOUNT,
 	Tags.Tags as TAGS,
 	TX.Color AS COLOR,
+    CASE
+        WHEN SHAREINFO.CHECKINGACCOUNTID IS NOT NULL THEN 1
+        WHEN STOCKTRANS.CHECKINGACCOUNTID IS NOT NULL THEN 1
+        ELSE 0
+    END AS ISSTOCKLINKED,
+    ifnull(SHAREINFO.SHARENUMBER, 0) AS SHARENUMBER,
+    ifnull(SHAREINFO.SHAREPRICE, 0) AS SHAREPRICE,
+    ifnull(SHAREINFO.SHARECOMMISSION, 0) AS SHARECOMMISSION,
+    ifnull(SHAREINFO.SHARELOT, '') AS SHARELOT,
+    ifnull(STOCK.STOCKNAME, '') AS STOCKNAME,
+    ifnull(STOCK.STOCKID, -1) AS STOCKID,
+    ifnull(STOCK.HELDAT, -1) AS STOCKACCOUNTID,
     ROUND( ( CASE TX.TRANSCODE WHEN 'Deposit' THEN 1 ELSE -1 END ) *
 	  ( TX.TRANSAMOUNT ) , 2 )
         * ifnull(cf.BaseConvRate, 1) As AmountBaseConvRate
@@ -52,12 +66,20 @@ FROM CHECKINGACCOUNT_V1 TX
         group by REFID
     ) AS ATT on TX.TransID = ATT.REFID
     LEFT JOIN (
+        select CHECKINGACCOUNTID, min(LINKRECORDID) as LINKRECORDID
+        from TRANSLINK_V1
+        where lower(LINKTYPE) = 'stock'
+        group by CHECKINGACCOUNTID
+    ) as STOCKTRANS on STOCKTRANS.CHECKINGACCOUNTID = TX.TransID
+    LEFT JOIN SHAREINFO_V1 SHAREINFO ON SHAREINFO.CHECKINGACCOUNTID = TX.TransID
+    LEFT JOIN STOCK_V1 STOCK ON STOCK.STOCKID = STOCKTRANS.LINKRECORDID
+    LEFT JOIN (
         select Transid, Tags from (
         SELECT TRANSACTIONID as Transid,
                group_concat(TAGNAME) AS Tags
         FROM (SELECT TAGLINK_V1.REFID as TRANSACTIONID, TAG_V1.TAGNAME
               FROM TAGLINK_V1 inner join TAG_V1 on TAGLINK_V1.TAGID = TAG_V1.TAGID
-              where REFTYPE = "Transaction" and ACTIVE = 1
+              where REFTYPE = 'Transaction' and ACTIVE = 1
               ORDER BY REFID, TAGNAME)
         GROUP BY TRANSACTIONID)
     ) as TAGS on TX.TransID = TAGS.Transid

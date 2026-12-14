@@ -41,12 +41,10 @@ import timber.log.Timber;
 public class BudgetEditActivity extends MmxBaseFragmentActivity {
 
     public static final String KEY_BUDGET_ID = "budgetId";
+    public static final String SOURCE_KEY_BUDGET_ID = "sourceBudgetId";
 
     private BudgetViewModel mModel;
     private BudgetEditViewHolder viewHolder;
-
-    private TextView budgetYearTextView;
-    private TextView budgetMonthTextView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,8 +52,8 @@ public class BudgetEditActivity extends MmxBaseFragmentActivity {
         setContentView(R.layout.activity_budget_edit);
 
         // Initialize views using findViewById()
-        budgetYearTextView = findViewById(R.id.budgetYearTextView);
-        budgetMonthTextView = findViewById(R.id.budgetMonthTextView);
+        TextView budgetYearTextView = findViewById(R.id.budgetYearTextView);
+        TextView budgetMonthTextView = findViewById(R.id.budgetMonthTextView);
 
         initializeToolbar();
 
@@ -89,13 +87,12 @@ public class BudgetEditActivity extends MmxBaseFragmentActivity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                // Cancel clicked. Prompt to confirm?
-                Timber.d("going back");
-                break;
-            case MenuHelper.save:
-                return onActionDoneClick();
+        int itemId = item.getItemId();
+        if (itemId == android.R.id.home) {
+            // Cancel clicked. Prompt to confirm?
+            Timber.d("going back");
+        } else if (itemId == MenuHelper.save) {
+            return onActionDoneClick();
         }
         return super.onOptionsItemSelected(item);
     }
@@ -112,13 +109,13 @@ public class BudgetEditActivity extends MmxBaseFragmentActivity {
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.year))
                 .setView(numberPicker)
-                .setPositiveButton("OK", (dialog, which) -> {
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     int selectedYear = numberPicker.getValue();
                     mModel.setYear(selectedYear);
                     viewHolder.refreshYear();
                     viewHolder.refreshName();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
@@ -133,13 +130,13 @@ public class BudgetEditActivity extends MmxBaseFragmentActivity {
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.month))
                 .setView(numberPicker)
-                .setPositiveButton("OK", (dialog, which) -> {
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     int selectedMonth = numberPicker.getValue();
                     mModel.setMonth(selectedMonth);
                     viewHolder.refreshMonth();
                     viewHolder.refreshName();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
@@ -150,6 +147,11 @@ public class BudgetEditActivity extends MmxBaseFragmentActivity {
     private long getBudgetId() {
         return getIntent().getLongExtra(KEY_BUDGET_ID, Constants.NOT_SET);
     }
+
+    private long getSourceBudgetId() {
+        return getIntent().getLongExtra(SOURCE_KEY_BUDGET_ID, Constants.NOT_SET);
+    }
+
 
     private void initializeModel() {
         Budget budget = null;
@@ -187,7 +189,13 @@ public class BudgetEditActivity extends MmxBaseFragmentActivity {
         mModel.saveTo(budget);
 
         BudgetRepository repo = new BudgetRepository(this);
-        return repo.save(budget);
+        if ( !repo.save(budget)) return false;
+
+        if ( getSourceBudgetId() != Constants.NOT_SET ) {
+            BudgetService service = new BudgetService(this);
+            service.copy(getSourceBudgetId(), budget.getId());
+        }
+        return true;
     }
 
     private void showModel() {

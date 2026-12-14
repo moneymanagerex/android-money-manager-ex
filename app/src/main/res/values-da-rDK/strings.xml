@@ -47,7 +47,6 @@
     <!-- preferences -->
     <string name="preferences_general">Generelt</string>
     <string name="preferences_perdatabase">Pr. database</string>
-    <string name="preferences_dispaly">Udseende og tilpasning</string>
     <string name="preferences_behaviour">Adfærd</string>
     <string name="base_currency">Standardvaluta</string>
     <string name="base_currency_changed">Standard valuta ændret</string>
@@ -85,6 +84,7 @@
     <string name="account_empty_list">Ingen konti fundet. Tryk på den grønne plus-knap for at oprette én.</string>
     <string name="account_balance">Kontosaldo</string>
     <string name="account_reconciled_balance">Afstemt saldo</string>
+    <string name="pie_other">Andet</string>
     <string name="delete_account">Slet konto</string>
     <string name="account_name">Kontonavn</string>
     <string name="account_type">Kontotype</string>
@@ -210,7 +210,6 @@
     <string name="current_year">Aktuelle år</string>
     <string name="future_transactions">Fremtidige transaktioner</string>
     <string name="show_transaction">Vis transaktion</string>
-    <string name="changelog">Ændringsoversigt</string>
     <string name="transaction_number">Transaktionsnummer</string>
     <string name="widget_summary">Oversigt</string>
     <string name="widget_all_accounts">Alle konti</string>
@@ -223,7 +222,6 @@
     <string name="bi_weekly">2 gange om ugen</string>
     <string name="monthly">Månedlig</string>
     <string name="bi_monthly">To gange om måneden</string>
-    <string name="quaterly">Hvert kvartal</string>
     <string name="half_year">Hvert halve år</string>
     <string name="yearly">Hvert år</string>
     <string name="four_months">Hver fjerde måned</string>
@@ -281,8 +279,8 @@
     <string name="no_stock_data">Ingen aktie data tilgængelig er tilgængelig for denne konto.</string>
     <string name="month">Måned</string>
     <string name="year">År</string>
-    <string name="menu_reports">Rapporter</string>
     <string name="menu_report_income_vs_expenses">Indtægter og udgifter</string>
+    <string name="asset_current_value">Aktuel værdi</string>
     <string name="total">I alt</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">For altid</string>
@@ -425,7 +423,6 @@
     <string name="montly_last_bussines_day">Månedligt (sidste hverdag)</string>
     <!-- languages -->
     <string name="locale_application">Programsprog</string>
-    <string name="locale_ar">Arabisk</string>
     <string name="transaction_cancel_confirm">Er du sikker på du vil fortryde ændringerne?</string>
     <string name="keep_editing">Fortsæt redigering</string>
     <string name="discard">Kassér</string>
@@ -463,7 +460,6 @@
     <string name="update_prices">Opdatér priser</string>
     <string name="update_price">Opdatér pris</string>
     <string name="download_price">Hent pris</string>
-    <string name="edit_price">Rediger pris</string>
     <string name="price_updated">Pris opdateret</string>
     <string name="all_prices_updated">Alle priser er blevet opdateret.</string>
     <string name="download_complete">Download fuldført.</string>
@@ -542,7 +538,6 @@
     <string name="watchlist">Overvågningsliste</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Købsdato</string>
-    <string name="stock_name">Aktienavn</string>
     <string name="symbol">Symbol</string>
     <string name="number_of_shares">Antal aktier</string>
     <string name="purchase_price">Købspris</string>
@@ -595,7 +590,6 @@
     <string name="budget_name">Budgetnavn</string>
     <string name="budget_year">Budgetår</string>
     <string name="budget_month">Budgetmåned</string>
-    <string name="copy">Kopiér</string>
     <string name="app_restart">Programmet vil nu lukke for at anvende ændringerne. Genstart.</string>
     <string name="print">Udskriv</string>
     <string name="min_19">Minimum Android 4.4 kræves for at kunne udskrive dokumentet.</string>
@@ -692,6 +686,7 @@
     <string name="intro_text">For at begynde at bruge Money Manager Ex skal der bruges en databasefil til at gemme dataene. Vælg en af de viste muligheder nedenfor.</string>
     <string name="intro_create_db">Der kan oprettes en ny fil og opsættes de indledende præferencer.</string>
     <string name="intro_open_db">Eller du kan vælge en eksisterende fil fra din enhed.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">For brug af cloud-tjenester, åbn filen fra en foretrukken dokumentudbyder.</string>
     <!-- Create Database screen -->
     <string name="select_language">Vælg sprog</string>
@@ -709,10 +704,8 @@
     <string name="currency">Valuta</string>
     <string name="menu_create_database">Opret database</string>
     <string name="create_database">Opret database</string>
-    <string name="pref_anonymous_usage">præf_ano_brug</string>
     <string name="summary_anonymous_usage">Aktivér for at hjælpe os med at sende anonyme data om brug af MMEX</string>
     <string name="title_anonymous_usage">Send anonyme brugsdata</string>
-    <string name="pref_auto_transaction_number">præf_autotransaktionsnummer</string>
     <string name="title_auto_transaction_number">Autoudfyld transaktionsnummer</string>
     <!-- Notification Setting -->
     <string name="title_notifications_repeating_transaction">Forfalden planlagt transaktion-notifikation </string>
@@ -724,4 +717,13 @@
     <string name="notification_channel_fileoperation_complete">Mmex-upload fuldført</string>
     <string name="notification_channel_fileoperation_conflict">Mmex-synkkonflikt</string>
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Alle konti</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Ændringsoversigt</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

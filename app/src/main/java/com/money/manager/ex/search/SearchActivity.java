@@ -19,6 +19,7 @@ package com.money.manager.ex.search;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -30,13 +31,11 @@ import com.money.manager.ex.R;
 import com.money.manager.ex.common.AllDataListFragment;
 import com.money.manager.ex.common.MmxBaseFragmentActivity;
 import com.money.manager.ex.core.UIHelper;
-import com.money.manager.ex.database.QueryAllData;
+import com.money.manager.ex.settings.AppSettings;
 
 import org.parceler.Parcels;
 
 import androidx.fragment.app.FragmentTransaction;
-
-import timber.log.Timber;
 
 public class SearchActivity
     extends MmxBaseFragmentActivity {
@@ -54,6 +53,8 @@ public class SearchActivity
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setTitle(R.string.search);
+
         setContentView(R.layout.search_activity);
 
         SearchParametersFragment searchParametersFragment = getSearchFragment();
@@ -81,13 +82,6 @@ public class SearchActivity
 	}
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        // handled in the search fragment
-    }
-
-    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         super.onCreateOptionsMenu(menu);
 
@@ -105,17 +99,22 @@ public class SearchActivity
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                finish();
-                return true;
-
-            case R.id.searchMenuItem:
+        int itemId = item.getItemId();
+        if (itemId == android.R.id.home) {
+            finish();
+            return true;
+        } else if (itemId == R.id.searchMenuItem) {
+            // In single-panel mode, report drill-down opens directly on results.
+            // If parameters are not visible, bring the form back instead of reloading the same query.
+            if (!mIsDualPanel && !isSearchParametersVisible() &&
+                    getSupportFragmentManager().getBackStackEntryCount() > 0) {
+                getSupportFragmentManager().popBackStackImmediate();
+            } else {
                 performSearch();
-                return true;
-
-            default:
-                return super.onOptionsItemSelected(item);
+            }
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
         }
     }
 
@@ -157,7 +156,7 @@ public class SearchActivity
         SearchParameters searchParameters = Parcels.unwrap(searchParcel);
 
         if (searchParameters != null) {
-            Timber.d("-------\n\n\n\n\n\n\n\n\n\n\n\n\nPayeeName: " + searchParameters.payeeName + "\nPayeeId: " + searchParameters.payeeId);
+//            Timber.d("-------\n\n\n\n\n\n\n\n\n\n\n\n\nPayeeName: " + searchParameters.payeeName + "\nPayeeId: " + searchParameters.payeeId);
             getSearchFragment().setSearchParameters(searchParameters);
             performSearch();
         }
@@ -169,7 +168,14 @@ public class SearchActivity
         showSearchResultsFragment(where);
     }
 
+    private boolean isSearchParametersVisible() {
+        SearchParametersFragment searchParametersFragment = getSearchFragment();
+        return searchParametersFragment != null && searchParametersFragment.isVisible();
+    }
+
     private void showSearchResultsFragment(String where) {
+        AppSettings settings = new AppSettings(this);
+
         //create a fragment for search results.
         AllDataListFragment searchResultsFragment = (AllDataListFragment) this.getSupportFragmentManager()
             .findFragmentByTag(AllDataListFragment.class.getSimpleName());
@@ -182,13 +188,24 @@ public class SearchActivity
 
         //search parameters
         SearchParameters searchParameters = getSearchFragment().getSearchParameters();
+        boolean useMobileData = false;
+        if (searchParameters != null) {
+            boolean hasNotes = !TextUtils.isEmpty(searchParameters.notes);
+            boolean hasCategory = searchParameters.category != null;
+            boolean hasAmount = searchParameters.amountFrom != null || searchParameters.amountTo != null;
+            boolean hasTag = searchParameters.tagId != null || !TextUtils.isEmpty(searchParameters.tagName);
+
+            useMobileData = hasNotes || hasCategory || hasAmount || hasTag;
+        }
+
         if (searchParameters != null && searchParameters.accountId != null )
-            searchResultsFragment = AllDataListFragment.newInstance(searchParameters.accountId, false);
+            searchResultsFragment = AllDataListFragment.newInstance(searchParameters.accountId, false, useMobileData);
         else
-            searchResultsFragment = AllDataListFragment.newInstance(Constants.NOT_SET, false);
+            searchResultsFragment = AllDataListFragment.newInstance(Constants.NOT_SET, false, useMobileData);
 
 
         searchResultsFragment.showTotalsFooter();
+        this.ShowAccountHeaders = settings.getSearchResultsGroupByAccount();
 
         //create parameter bundle
         Bundle args = new Bundle();
@@ -196,12 +213,9 @@ public class SearchActivity
 
         // Sorting
         args.putString(AllDataListFragment.KEY_ARGUMENTS_SORT,
-                QueryAllData.TOACCOUNTID + ", " + QueryAllData.Date + ", " +
-                        QueryAllData.TransactionType + ", " + QueryAllData.ID);
+            AllDataListFragment.getSearchResultsSortOrder(this));
         //set arguments
         searchResultsFragment.getArguments().putAll(args);
-
-        this.ShowAccountHeaders = true;
 
         //add fragment
         FragmentTransaction transaction = this.getSupportFragmentManager().beginTransaction();

@@ -25,7 +25,6 @@ import com.money.manager.ex.common.CommonSplitCategoryLogic;
 import com.money.manager.ex.core.TransactionTypes;
 import com.money.manager.ex.database.ISplitTransaction;
 import com.money.manager.ex.database.ITransactionEntity;
-import com.money.manager.ex.datalayer.IEntity;
 
 import org.parceler.Parcel;
 
@@ -40,7 +39,7 @@ import info.javaperformance.money.MoneyFactory;
 @Parcel
 public class SplitCategory
     extends EntityBase
-    implements ISplitTransaction, IEntity {
+    implements ISplitTransaction {
 
     public static String TABLE_NAME = "SPLITTRANSACTIONS_V1";
 
@@ -50,7 +49,7 @@ public class SplitCategory
     public static final String SPLITTRANSAMOUNT = "SPLITTRANSAMOUNT";
     public static final String NOTES = "NOTES";
 
-    private ArrayList<Taglink> taglinks = null;
+    private ArrayList<TagLink> tagLinks = null;
 
     public static SplitCategory create(long transactionId, long categoryId, TransactionTypes parentTransactionType, Money amount, String notes) {
         SplitCategory entity = new SplitCategory();
@@ -73,6 +72,11 @@ public class SplitCategory
     }
 
     TransactionTypes transactionType;
+
+    @Override
+    public String getPrimaryKeyColumn() {
+        return SPLITTRANSID;  // This returns the column name
+    }
 
     public Long getId() {
         return getLong(SPLITTRANSID);
@@ -160,18 +164,18 @@ public class SplitCategory
     }
 
     @Override
-    public void setTags(ArrayList<Taglink> tags) {
-        taglinks = tags;
+    public void setTagLinks(ArrayList<TagLink> tags) {
+        tagLinks = tags;
     }
 
     @Override
-    public ArrayList<Taglink> getTags() {
-        return taglinks;
+    public ArrayList<TagLink> getTagLinks() {
+        return tagLinks;
     }
 
     @Override
-    public String getTransactionModel() {
-        return Taglink.REFTYPE_TRANSACTION_SPLIT;
+    public RefType getTransactionModel() {
+        return RefType.TRANSACTION_SPLIT;
     }
 
 }

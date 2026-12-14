@@ -65,6 +65,7 @@ import com.money.manager.ex.search.SearchParameters;
 import com.money.manager.ex.servicelayer.CategoryService;
 import com.money.manager.ex.settings.AppSettings;
 
+import org.apache.commons.lang3.ArrayUtils;
 import org.parceler.Parcels;
 
 import java.util.ArrayList;
@@ -96,8 +97,15 @@ public class NestedCategoryListFragment
             " WHERE T.CATEGID = CHECKINGACCOUNT_V1.CATEGID \n" +
             "   AND (CHECKINGACCOUNT_V1.DELETEDTIME IS NULL OR CHECKINGACCOUNT_V1.DELETEDTIME = '') ) DESC";
 
+    private static final int NAVMODE_UNKNOW = -1;
+    private static final int NAVMODE_LIST = 0;
+    private static final int NAVMODE_TREE = 1;
+
+
     //    private Context mContext;
     private String mCurFilter;
+    private int levelMode = NAVMODE_UNKNOW;
+    private long rootCategoryId = -1;
 
 
     @Override
@@ -105,7 +113,24 @@ public class NestedCategoryListFragment
         super.onActivityCreated(savedInstanceState);
         setSearchMenuVisible(true);
 
-        setHasOptionsMenu(true);
+        levelMode = (new AppSettings(getActivity()).getCategoryNavMode());
+        if (levelMode == NAVMODE_UNKNOW) {
+/*
+            AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+            builder.setTitle(R.string.attention)
+                    .setIcon(new UIHelper(getActivity()).getIcon(FontAwesome.Icon.faw_question))
+                    .setMessage(R.string.category_nav_mode)
+                    .setPositiveButton(R.string.remember_later, (dialog, which) -> {
+                    })
+                    .setNegativeButton(R.string.dismiss, (dialog, which) -> {
+                        new AppSettings(getActivity()).setCategoryNavMode(levelMode);
+                    })
+                    .show();
+ */
+            levelMode = NAVMODE_TREE;
+            new AppSettings(getActivity()).setCategoryNavMode(levelMode);
+        }
+        rootCategoryId = -1; // reset filter
 
         // Focus on search menu if set in preferences.
         AppSettings settings = new AppSettings(getActivity());
@@ -114,28 +139,88 @@ public class NestedCategoryListFragment
 
         setEmptyText(getActivity().getResources().getString(R.string.category_empty_list));
 
-        int layout = android.R.layout.simple_list_item_1;
+//        int layout = android.R.layout.simple_list_item_1;
+        int layout = R.layout.simple_list_item_1_with_selector;
 
         // associate adapter
+//        MoneySimpleCursorAdapter adapter = new MoneySimpleCursorAdapter(getActivity(),
+//                layout, null, new String[]{QueryNestedCategory.CATEGNAME, QueryNestedCategory.ID},
+//                new int[]{R.id.text1, R.id.selector}, 0);
         MoneySimpleCursorAdapter adapter = new MoneySimpleCursorAdapter(getActivity(),
-                layout, null, new String[]{QueryNestedCategory.CATEGNAME},
-                new int[]{android.R.id.text1}, 0);
+                layout, null, new String[]{QueryNestedCategory.ID},
+                new int[]{R.id.single_row}, 0);
 
-        adapter.setViewBinder(new SimpleCursorAdapter.ViewBinder() {
-            public boolean setViewValue(View aView, Cursor aCursor, int aColumnIndex) {
-                TextView textView = (TextView) aView;
-                boolean active = (Integer.parseInt(aCursor.getString(aCursor.getColumnIndex(QueryNestedCategory.ACTIVE))) == 1);
-                CharSequence text = aCursor.getString(aColumnIndex);
-                if (!TextUtils.isEmpty(adapter.getHighlightFilter())) {
-                    text = adapter.getCore().highlight(adapter.getHighlightFilter(), text.toString());
-                }
-                if (!active) {
-                    textView.setText(Html.fromHtml("<i>" + text + " [inactive]</i>", Html.FROM_HTML_MODE_COMPACT));
+        adapter.setViewBinder((aView, aCursor, aColumnIndex) -> {
+            NestedCategoryEntity nestedCategory = new NestedCategoryEntity();
+            nestedCategory.loadFromCursor(aCursor);
+
+            aView.setTag(nestedCategory.getId());
+
+            TextView foldericon = aView.findViewById(R.id.foldericon);
+            TextView textView = aView.findViewById(R.id.text1);
+            TextView selector = aView.findViewById(R.id.selector);
+
+            textView.setVisibility(View.VISIBLE);
+            if (levelMode == NAVMODE_LIST || !TextUtils.isEmpty(mCurFilter)) {
+                foldericon.setVisibility(View.GONE);
+//                selector.setVisibility(View.GONE);
+            } else {
+                foldericon.setVisibility(View.VISIBLE);
+                // set foldericon
+                if (rootCategoryId == nestedCategory.getId()) {
+                    // this is actual root
+                    foldericon.setText("x"); // <
+                } else if (nestedCategory.hasChildren()) {
+                    foldericon.setText("  C");
                 } else {
-                    textView.setText(text);
+                    foldericon.setText(" ");
                 }
-                return true;
+
             }
+
+            selector.setVisibility(View.VISIBLE);
+            if (mAction.equals(Intent.ACTION_PICK)) {
+                // pick
+                selector.setText("o");
+            } else {
+                selector.setText("j");
+            }
+
+            if (mAction.equals(Intent.ACTION_PICK)) {
+                selector.setOnClickListener(v -> {
+                    sendResultToActivity(nestedCategory.getId(), nestedCategory.getCategoryName());
+                });
+            } else {
+                selector.setOnClickListener(v -> {
+                    onListItemLongClick(getListView(), v, getListView().getPositionForView(v), nestedCategory.getId());
+                });
+
+            }
+            foldericon.setOnClickListener(v -> {
+                onListItemClick(getListView(), v, getListView().getPositionForView(v), nestedCategory.getId());
+            });
+
+            boolean active = nestedCategory.getActiveAsBoolean();
+            CharSequence text;
+            if (levelMode != NAVMODE_LIST && TextUtils.isEmpty(mCurFilter)) {
+                if (rootCategoryId != nestedCategory.getParentId() || rootCategoryId == -1) {
+                    // this is actual root
+                    text = nestedCategory.getCategoryName();
+                } else {
+                    text = "  " + nestedCategory.getBasename();
+                }
+            } else {
+                text = nestedCategory.getCategoryName();
+            }
+            if (!TextUtils.isEmpty(adapter.getHighlightFilter())) {
+                text = adapter.getCore().highlight(adapter.getHighlightFilter(), text.toString());
+            }
+            if (!active) {
+                textView.setText(Html.fromHtml("<i>" + text + " [inactive]</i>", Html.FROM_HTML_MODE_COMPACT));
+            } else {
+                textView.setText(text);
+            }
+            return true;
         });
 
 
@@ -147,20 +232,18 @@ public class NestedCategoryListFragment
 
         setListShown(false);
 
-        attachFloatingActionButtonToListView();
-
         // start loader
+//        LoaderManager.getInstance(getActivity()).initLoader(ID_LOADER_NESTEDCATEGORY, null, this);
         getLoaderManager().initLoader(ID_LOADER_NESTEDCATEGORY, null, this);
 
-        setFloatingActionButtonVisible(true);
-        attachFloatingActionButtonToListView();
-
+        setFabVisible(true);
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
+    public void old_onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        super.old_onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_sort, menu);
+
         switch ((new AppSettings(getActivity())).getCategorySort()) {
             case ORDER_BY_USAGE:
                 menu.findItem(R.id.menu_sort_usage).setChecked(true);
@@ -172,15 +255,36 @@ public class NestedCategoryListFragment
                 menu.findItem(R.id.menu_sort_name).setChecked(true);
                 break;
         }
+        if (mAction.equals(Intent.ACTION_PICK)) {
+            menu.findItem(R.id.menu_show_inactive).setVisible(false);
+        } else {
+            menu.findItem(R.id.menu_show_inactive).setVisible(true);
+            menu.findItem(R.id.menu_show_inactive).setChecked((new AppSettings(getActivity())).getShowInactive());
+        }
+
+        // add menu option for navigatio
+        MenuItem menuNavigation = menu.findItem(R.id.menu_sort).getSubMenu().add(R.string.navigation_mode);
+        menuNavigation.setCheckable(true);
+        menuNavigation.setChecked(levelMode != NAVMODE_LIST);
+        menuNavigation.setOnMenuItemClickListener(item -> {
+            levelMode = (levelMode == NAVMODE_LIST ? NAVMODE_TREE : NAVMODE_LIST);
+            new AppSettings(getActivity()).setCategoryNavMode(levelMode);
+            item.setChecked(levelMode != NAVMODE_LIST);
+            rootCategoryId = -1;
+            restartLoader();
+            return true;
+        });
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
+    public boolean old_onOptionsItemSelected(@NonNull MenuItem item) {
         AppSettings settings = new AppSettings(getActivity());
-        if (item.getItemId() == android.R.id.home) {
-            // we wont to invalidate cursor, so if back is pressed no item is select
+        if (item.getItemId() == android.R.id.home ) {
             Cursor cursor = ((SimpleCursorAdapter) getListAdapter()).getCursor();
-            cursor.moveToPosition(-1);
+            // we wont to invalidate cursor, so if back is pressed no item is select
+            if (cursor != null ) {
+                cursor.moveToPosition(-1);
+            }
             // and continue with super
         }
 
@@ -200,7 +304,14 @@ public class NestedCategoryListFragment
             return true;
         }
 
-        return super.onOptionsItemSelected(item);
+        if (item.getItemId() == R.id.menu_show_inactive) {
+            item.setChecked(!item.isChecked());
+            settings.setShowInactive(item.isChecked());
+            // restart search
+            restartLoader();
+            return true;
+        }
+        return super.old_onOptionsItemSelected(item);
     }
 
     @SuppressLint("Range")
@@ -210,7 +321,7 @@ public class NestedCategoryListFragment
 
         Cursor cursor = ((SimpleCursorAdapter) getListAdapter()).getCursor();
         cursor.moveToPosition(info.position);
-        menu.setHeaderTitle(cursor.getString(cursor.getColumnIndex(QueryNestedCategory.CATEGNAME)));
+        menu.setHeaderTitle(cursor.getString(cursor.getColumnIndexOrThrow(QueryNestedCategory.CATEGNAME)));
 
         // context menu from resource
         menu.add(Menu.NONE, ContextMenuIds.ADD_SUB.getId(), Menu.NONE, getString(R.string.add_subcategory));
@@ -287,18 +398,49 @@ public class NestedCategoryListFragment
     @Override
     public Loader<Cursor> onCreateLoader(int id, Bundle args) {
         if (id == ID_LOADER_NESTEDCATEGORY) {// update id selected
+            if ( !TextUtils.isEmpty(mCurFilter) && mCurFilter.equalsIgnoreCase("%") ) {
+                mCurFilter = "";
+            }
             // load data
             String whereClause = "";
-            String[] selectionArgs = null;
-            if (mAction == Intent.ACTION_PICK) {
-                whereClause = "ACTIVE <> 0";
+            String[] selectionArgs = new String[]{};
+
+            if (levelMode == NAVMODE_TREE ) {
+                if (!TextUtils.isEmpty(whereClause)) {
+                    whereClause += " AND ";
+                }
+                if ( TextUtils.isEmpty(mCurFilter ) ) {
+                    whereClause += "(" + QueryNestedCategory.PARENTID + " = ?  OR " + QueryNestedCategory.CATEGID + " = ? )";
+                    selectionArgs = ArrayUtils.add(selectionArgs, String.valueOf(rootCategoryId));
+                    selectionArgs = ArrayUtils.add(selectionArgs, String.valueOf(rootCategoryId));
+                } else {
+                    // search mode with level
+                    whereClause += "(" + QueryNestedCategory.FULLCATID + " LIKE ? )";
+                    if (rootCategoryId == -1) {
+                        selectionArgs = ArrayUtils.add(selectionArgs, ":%:");
+                    } else {
+                        StringBuilder builder = new StringBuilder();
+                        builder.append(":");
+                        builder.append(rootCategoryId);
+                        builder.append(":%");
+                        selectionArgs = ArrayUtils.add(selectionArgs,builder.toString());
+                    }
+                }
+            }
+
+            if (mAction == Intent.ACTION_PICK
+                    || !(new AppSettings(getContext())).getShowInactive()) {
+                if (!TextUtils.isEmpty(whereClause)) {
+                    whereClause += " AND ";
+                }
+                whereClause += "ACTIVE <> 0";
             }
             if (!TextUtils.isEmpty(mCurFilter)) {
                 if (!TextUtils.isEmpty(whereClause)) {
                     whereClause += " AND ";
                 }
                 whereClause += QueryNestedCategory.CATEGNAME + " LIKE ?";
-                selectionArgs = new String[]{mCurFilter + "%"};
+                selectionArgs = ArrayUtils.add(selectionArgs, mCurFilter + "%");
             }
             QueryNestedCategory repo = new QueryNestedCategory(getActivity());
             String sort;
@@ -343,10 +485,14 @@ public class NestedCategoryListFragment
             if (isResumed()) {
                 setListShown(true);
                 if (data.getCount() <= 0 && getFloatingActionButton() != null) {
-                    getFloatingActionButton().show(true);
+                    setFabVisible(true);
                 }
             } else {
-                setListShownNoAnimation(true);
+                try {
+                    setListShownNoAnimation(true);
+                } catch (Exception e) {
+
+                }
             }
         }
     }
@@ -367,12 +513,16 @@ public class NestedCategoryListFragment
         if (Intent.ACTION_PICK.equals(mAction)) {
             // Cursor that is already in the desired position, because positioned in the event onListItemClick
             Cursor cursor = ((SimpleCursorAdapter) getListAdapter()).getCursor();
-            if (cursor.getCount() == 0 || cursor.getPosition() == -1) {
+            // check if cursor is null to be sure
+            if ( cursor == null ||
+                    cursor.getCount() == 0 ||
+                    cursor.isBeforeFirst() ||
+                    cursor.isAfterLast() ) {
                 // no record or no record selected
                 sendResultToActivity(-1, null);
             } else {
-                @SuppressLint("Range") long id = cursor.getLong(cursor.getColumnIndex(QueryNestedCategory.CATEGID));
-                @SuppressLint("Range") String name = cursor.getString(cursor.getColumnIndex(QueryNestedCategory.CATEGNAME));
+                long id = cursor.getLong(cursor.getColumnIndexOrThrow(QueryNestedCategory.CATEGID));
+                String name = cursor.getString(cursor.getColumnIndexOrThrow(QueryNestedCategory.CATEGNAME));
                 sendResultToActivity(id, name);
             }
 
@@ -410,7 +560,44 @@ public class NestedCategoryListFragment
 
     @Override
     public void onListItemClick(ListView l, View v, int position, long id) {
+        if ( (mAction.equals(Intent.ACTION_PICK)) &&
+                !TextUtils.isEmpty(mCurFilter) && !mCurFilter.equalsIgnoreCase("%") ) {
+            // we hare in pick mode and search for text
+            // select item means return item to edit
+            setResult();
+        }
         super.onListItemClick(l, v, position, id);
+        if (levelMode == NAVMODE_LIST ||
+                !TextUtils.isEmpty(mCurFilter) && !mCurFilter.equalsIgnoreCase("%") ) {
+            onListItemLongClick(l, v, position, id);
+            return;
+        }
+        Cursor cursor = ((SimpleCursorAdapter) getListAdapter()).getCursor();
+        if (cursor != null) {
+            if (cursor.moveToPosition(position)) {
+                NestedCategoryEntity nestedCategory = new NestedCategoryEntity();
+                nestedCategory.loadFromCursor(cursor);
+                // if selected item is root level come back
+                if (nestedCategory.getCategoryId() == rootCategoryId) {
+                    rootCategoryId = nestedCategory.getParentId();
+                    restartLoader();
+                    return;
+                }
+
+                // if has children go to level
+                if (nestedCategory.hasChildren()) {
+                    rootCategoryId = nestedCategory.getCategoryId();
+                    restartLoader();
+                    return;
+                }
+                // no special handling. call long item
+                onListItemLongClick(l, v, position, id);
+            }
+        }
+    }
+
+    public void onListItemLongClick(ListView l, View v, int position, long id) {
+        super.onListItemLongClick(l, v, position, id);
 
         // On select go back to the calling activity (if there is one)
         if (getActivity().getCallingActivity() != null) {
@@ -432,6 +619,7 @@ public class NestedCategoryListFragment
      * Restart loader to view data
      */
     private void restartLoader() {
+//        LoaderManager.getInstance(getActivity()).restartLoader(ID_LOADER_NESTEDCATEGORY, null, this);
         getLoaderManager().restartLoader(ID_LOADER_NESTEDCATEGORY, null, this);
     }
 
@@ -595,12 +783,12 @@ public class NestedCategoryListFragment
     }
 
     @Override
-    public void onResume(){
+    public void onResume() {
         super.onResume();
         // force reset loader on start. try to fix 2217, not the best code
         // becouse normaly was call duble
         restartLoader();
-    }
 
+    }
 
 }

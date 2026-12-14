@@ -28,6 +28,7 @@ public class SyncConstants {
     // intent extra
     public static final String INTENT_EXTRA_LOCAL_FILE = "SyncServiceIntent:LocalFile";
     public static final String INTENT_EXTRA_REMOTE_FILE = "SyncServiceIntent:RemoteFile";
+    public static final String INTENT_EXTRA_PREF_MERGE_ON_SYNC = "SyncServiceIntent:MergeOnSync";
 
     public static final int NOTIFICATION_SYNC_IN_PROGRESS = 0xCCCC;
     public static final int NOTIFICATION_SYNC_OPEN_FILE = 0xDDDD;
@@ -35,4 +36,10 @@ public class SyncConstants {
 
     public static final int REQUEST_PERIODIC_SYNC = 0;
     public static final int REQUEST_DELAYED_SYNC = 1;
+
+    public static final String REQUEST_CONFLICT_PROMPT = "REQUEST_CONFLICT_PROMPT";
+    public static final String REQUEST_CONFLICT_OPEN = "REQUEST_CONFLICT_OPEN";
+    public static final String REQUEST_CONFLICT_EXPORT = "REQUEST_CONFLICT_EXPORT";
+    public static final String REQUEST_CONFLICT_PROMPT_TITLE = "TITLE";
+    public static final String REQUEST_CONFLICT_PROMPT_BODY = "BODY";
 }

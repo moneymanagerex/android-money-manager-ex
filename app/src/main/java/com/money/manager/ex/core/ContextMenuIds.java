@@ -27,13 +27,16 @@ public enum ContextMenuIds {
     COPY(3),
     VIEW_TRANSACTIONS(4),
     DownloadPrice(5),
-    EditPrice(6),
+    PriceHistory(6),
     Print(7),
     SaveAsHtml(8),
     Portfolio(9),
     ADD_SUB(10),
     VIEW_TRANSACTIONS_SUB(11),
-    SWITCH_ACTIVE(12);
+    CASH_LEDGER(13),
+    WATCHLIST(14),
+    SWITCH_ACTIVE(12),
+    OPEN_YAHOO_FINANCE(16);
 
     public static ContextMenuIds get(int id) {
         for (ContextMenuIds itemId : ContextMenuIds.values()) {

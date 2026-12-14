@@ -19,11 +19,9 @@ package com.money.manager.ex.datalayer;
 
 import android.content.Context;
 
-import com.money.manager.ex.Constants;
 import com.money.manager.ex.database.DatasetType;
-import com.money.manager.ex.database.WhereStatementGenerator;
 import com.money.manager.ex.domainmodel.Budget;
-import com.money.manager.ex.utils.MmxDatabaseUtils;
+import com.money.manager.ex.utils.MmxDate;
 
 /**
  * Budget repository.
@@ -31,50 +29,48 @@ import com.money.manager.ex.utils.MmxDatabaseUtils;
 public class BudgetRepository
     extends RepositoryBase<Budget> {
 
-    public static final String TABLE_NAME = "budgetyear_v1";
+    private static final String TABLE_NAME = "budgetyear_v1";
+    private static final String ID_COLUMN = Budget.BUDGETYEARID;
+    private static final String NAME_COLUMN = Budget.BUDGETYEARNAME;
 
     public BudgetRepository(Context context) {
-        super(context, TABLE_NAME, DatasetType.TABLE, "budgetyear");
+        super(context, TABLE_NAME, DatasetType.TABLE, "budgetyear", ID_COLUMN, NAME_COLUMN);
+    }
+
+    @Override
+    public Budget createEntity() {
+        return new Budget();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String[] {"BUDGETYEARID AS _id", Budget.BUDGETYEARID, Budget.BUDGETYEARNAME};
+        return new String[] {ID_COLUMN + " AS _id", Budget.BUDGETYEARID, Budget.BUDGETYEARNAME};
     }
 
-    public boolean delete(long id) {
-        long deleted = super.delete(Budget.BUDGETYEARID + "=?", MmxDatabaseUtils.getArgsForId(id));
-        return deleted > 0;
-    }
 
-    public Budget load(long id) {
-        if (id == Constants.NOT_SET) return null;
+    /**
+     * Load budget for given date. If exist montly budget, return it,
+     * otherwise try to get yearly...
+     * @param date reference date
+     * @return budget for given date
+     */
+    public Budget loadFromDate(MmxDate date) {
+        String budgetName = date.toString("YYYY-MM");
 
-        WhereStatementGenerator where = new WhereStatementGenerator();
-        where.addStatement(Budget.BUDGETYEARID, "=", id);
+        Budget budget = loadByName(budgetName);
 
-        Budget result = super.first(Budget.class,
-                null,
-                where.getWhere(),
-                null,
-                null);
-        return result;
-    }
-
-    public boolean save(Budget entity) {
-        boolean result;
-
-        if (entity.getId() == null || entity.getId() == Constants.NOT_SET) {
-            // remove any existing id value
-            entity.contentValues.remove(Budget.BUDGETYEARID);
-
-            // new record
-            long id = super.insert(entity.contentValues);
-            result = id != 0;
-        } else {
-            result = super.update(entity, Budget.BUDGETYEARID + "=?",
-                    MmxDatabaseUtils.getArgsForId(entity.getId()));
+        if ( budget == null ) {
+            budgetName = date.toString("YYYY");
+            budget = loadByName(budgetName);
         }
-        return result;
+
+        return budget;
     }
+
+
 }

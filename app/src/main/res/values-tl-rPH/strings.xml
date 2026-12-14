@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">Pangkalahatan</string>
     <string name="preferences_perdatabase">Kada-Database</string>
-    <string name="preferences_dispaly">Itsura &amp; Pakiramdam</string>
     <string name="preferences_behaviour">Katangian</string>
     <string name="base_currency">Base currency</string>
     <string name="base_currency_changed">Ngbago ang base currency</string>
@@ -73,6 +72,7 @@
     <string name="account_empty_list">Walang akawnts ang nahanap. Upang makagawa ng isa, i-tap ang berdeng dagdagan na button.</string>
     <string name="account_balance">Balanse ng Akawnt</string>
     <string name="account_reconciled_balance">Reconciled na Balanse</string>
+    <string name="pie_other">Iba</string>
     <string name="delete_account">Ibura ang Account</string>
     <string name="account_name">Pangalan ng account</string>
     <string name="account_type">Uri ng Account</string>
@@ -197,7 +197,6 @@
     <string name="current_year">Kasulukuyang taon</string>
     <string name="future_transactions">Hinaharap na transaksyon</string>
     <string name="show_transaction">Ipakita ang transaksyon</string>
-    <string name="changelog">Changelog</string>
     <string name="transaction_number">Numero ng transaksyon</string>
     <string name="widget_summary">Buod</string>
     <string name="widget_all_accounts">Lahat ng mga account</string>
@@ -210,7 +209,6 @@
     <string name="bi_weekly">Dalawa kada linggo</string>
     <string name="monthly">Kada-buwan</string>
     <string name="bi_monthly">Dalawa kada buwan</string>
-    <string name="quaterly">Kada apat na buwan</string>
     <string name="half_year">Kada kalahating taon</string>
     <string name="yearly">Taon-taon</string>
     <string name="four_months">Apat na buwan</string>
@@ -264,8 +262,8 @@
     <string name="no_stock_data">Walang stock na datos ang magagamit para sa akawnt na ito.</string>
     <string name="month">Buwan</string>
     <string name="year">Taon</string>
-    <string name="menu_reports">Mga report</string>
     <string name="menu_report_income_vs_expenses">Kita Vs Gastos</string>
+    <string name="asset_current_value">Kasalukuyang Halaga</string>
     <string name="total">Kabuuan</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">Buong Kasaysayan</string>
@@ -403,7 +401,6 @@
     <string name="montly_last_bussines_day">Buwan buwan (huling araw ng pagtatrabaho)</string>
     <!-- languages -->
     <string name="locale_application">Lingwahe ng Aplikasyon</string>
-    <string name="locale_ar">Arabiko</string>
     <string name="transaction_cancel_confirm">Sigurado ka bang gusto mong isawala ang mga binago?</string>
     <string name="keep_editing">Patuloy na mag-edit</string>
     <string name="discard">Itapon</string>
@@ -440,7 +437,6 @@
     <string name="update_prices">I-update ang mga presyo</string>
     <string name="update_price">I-update ang presyo</string>
     <string name="download_price">I-download ang presyo</string>
-    <string name="edit_price">I-edit ang presyo</string>
     <string name="price_updated">Na-update na ang presyo</string>
     <string name="all_prices_updated">Na-update na ang lahat ng presyo.</string>
     <string name="download_complete">Kompleto na ang download.</string>
@@ -513,7 +509,6 @@
     <string name="watchlist">Listaan ng sinusubaybayan</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Petsa ng Pagbili</string>
-    <string name="stock_name">Pangalan ng Stock</string>
     <string name="symbol">Simbolo</string>
     <string name="number_of_shares">Bilang ng mga bahagi</string>
     <string name="purchase_price">Presyo ng Pagbili</string>
@@ -566,7 +561,6 @@
     <string name="budget_name">Pangalan ng Badyet</string>
     <string name="budget_year">Badyet ng Taon</string>
     <string name="budget_month">Badyet ng Buwan</string>
-    <string name="copy">Kopyahin</string>
     <string name="app_restart">Ang app ay magsasara na upang ilapat ang mga pagbabago. Mangyari lamang na mag-restart.</string>
     <string name="print">Ispis</string>
     <string name="min_19">Kailangan mo ng hindi bababa sa Android 4.4 upang ma-print ang dokumento.</string>
@@ -663,6 +657,7 @@
     <string name="intro_text">Upang maumpisahan ang paggamit ng Money Manager Ex, kailangan mo ng database na dokumento upang mailaan ang iyong datos. Mangyari lamang na piliin ang isa sa mga pwedeng pagpipilian sa ibaba.</string>
     <string name="intro_create_db">Pwede kang makagawa ng bagong dokumento at magset-up ng mga panimulang preperensya.</string>
     <string name="intro_open_db">O pumili ka ng dokumentong umiiral na galing sa iyong device.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Pumili nng lingwahe</string>
     <string name="run">Simulan ang Money Manager Ex</string>
@@ -678,4 +673,13 @@
     <string name="shares_accounts">Mga Shares na Account</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Lahat ng mga account</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Changelog</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

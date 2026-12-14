@@ -4,6 +4,7 @@ import android.content.Context;
 
 import androidx.documentfile.provider.DocumentFile;
 
+import com.money.manager.ex.Constants;
 import com.money.manager.ex.home.DatabaseMetadata;
 import com.money.manager.ex.utils.MmxDate;
 
@@ -18,8 +19,8 @@ import android.provider.OpenableColumns;
  * Metadata for the file selected in the document storage, using Storage Access Framework.
  */
 public class DocFileMetadata {
-    public String Uri;
-    public String Name;
+    public String Uri = "";
+    public String Name = "";
     public long Size;
     public MmxDate lastModified;
 
@@ -32,9 +33,20 @@ public class DocFileMetadata {
      */
     public static DocFileMetadata fromUri(Context context, Uri uri) {
         DocFileMetadata result = new DocFileMetadata();
-        result.Uri = uri.toString();
-        result.lastModified = new MmxDate(0); // Default value
+        if (uri == null) return result;
 
+        result.Uri = uri.toString();
+        result.Name = "Unknown";
+        result.lastModified = new MmxDate(); // Default to NOW for remote servers
+
+        // If it's a remote sync server, return default metadata
+        if (uri.getScheme() != null && uri.getScheme().equals("https")) {
+            result.Name = Constants.DEFAULT_DB_FILENAME;
+            result.Size = -1;
+            return result;
+        }
+
+        result.lastModified = new MmxDate(0); // Reset for document files
         try {
             context.getContentResolver().notifyChange(uri, null);
             Timber.d("Metadata refresh triggered for URI: %s", uri);
@@ -63,11 +75,12 @@ public class DocFileMetadata {
             }
 
             // Extract metadata
-            int displayNameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-            int sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE);
-            int lastModifiedIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+            int displayNameIndex = cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME);
+            int sizeIndex = cursor.getColumnIndexOrThrow(OpenableColumns.SIZE);
+            int lastModifiedIndex = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
 
-            result.Name = displayNameIndex != -1 ? cursor.getString(displayNameIndex) : "Unknown";
+            String name = displayNameIndex != -1 ? cursor.getString(displayNameIndex) : "Unknown";
+            result.Name = name != null ? name : "Unknown";
             result.Size = (sizeIndex != -1 && !cursor.isNull(sizeIndex)) ? cursor.getLong(sizeIndex) : -1;
             result.lastModified = (lastModifiedIndex != -1 && !cursor.isNull(lastModifiedIndex))
                     ? new MmxDate(cursor.getLong(lastModifiedIndex))

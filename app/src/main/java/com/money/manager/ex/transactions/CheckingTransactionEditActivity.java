@@ -18,44 +18,43 @@ package com.money.manager.ex.transactions;
 
 import android.content.Intent;
 import android.net.Uri;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcelable;
-import androidx.preference.PreferenceManager;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.Toast;
 
+import androidx.preference.PreferenceManager;
+
 import com.money.manager.ex.Constants;
 import com.money.manager.ex.MmexApplication;
 import com.money.manager.ex.R;
+import com.money.manager.ex.budget.BudgetService;
 import com.money.manager.ex.common.MmxBaseFragmentActivity;
 import com.money.manager.ex.common.events.AmountEnteredEvent;
+import com.money.manager.ex.core.Core;
 import com.money.manager.ex.core.MenuHelper;
+import com.money.manager.ex.core.TransactionTypes;
 import com.money.manager.ex.core.UIHelper;
 import com.money.manager.ex.currency.CurrencyService;
 import com.money.manager.ex.database.ISplitTransaction;
 import com.money.manager.ex.database.ITransactionEntity;
-import com.money.manager.ex.datalayer.AttachmentRepository;
+import com.money.manager.ex.datalayer.AccountRepository;
+import com.money.manager.ex.datalayer.AccountTransactionRepository;
 import com.money.manager.ex.datalayer.PayeeRepository;
+import com.money.manager.ex.datalayer.ScheduledTransactionRepository;
+import com.money.manager.ex.datalayer.SplitCategoryRepository;
 import com.money.manager.ex.datalayer.TaglinkRepository;
+import com.money.manager.ex.domainmodel.AccountTransaction;
+import com.money.manager.ex.domainmodel.Payee;
 import com.money.manager.ex.domainmodel.RecurringTransaction;
 import com.money.manager.ex.domainmodel.SplitCategory;
 import com.money.manager.ex.domainmodel.SplitRecurringCategory;
-import com.money.manager.ex.domainmodel.Tag;
-import com.money.manager.ex.domainmodel.Taglink;
+import com.money.manager.ex.domainmodel.TagLink;
 import com.money.manager.ex.servicelayer.CategoryService;
 import com.money.manager.ex.servicelayer.PayeeService;
 import com.money.manager.ex.servicelayer.RecurringTransactionService;
-import com.money.manager.ex.core.Core;
-import com.money.manager.ex.core.TransactionTypes;
-import com.money.manager.ex.datalayer.AccountRepository;
-import com.money.manager.ex.datalayer.AccountTransactionRepository;
-import com.money.manager.ex.datalayer.ScheduledTransactionRepository;
-import com.money.manager.ex.datalayer.SplitCategoryRepository;
-import com.money.manager.ex.domainmodel.AccountTransaction;
-import com.money.manager.ex.domainmodel.Payee;
 import com.money.manager.ex.settings.AppSettings;
 import com.money.manager.ex.settings.PreferenceConstants;
 import com.money.manager.ex.transactions.events.DialogNegativeClickedEvent;
@@ -67,13 +66,14 @@ import org.greenrobot.eventbus.Subscribe;
 import org.parceler.Parcels;
 
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import javax.inject.Inject;
 
 import info.javaperformance.money.MoneyFactory;
 import timber.log.Timber;
-
-import static java.lang.Integer.parseInt;
 
 /**
  * Activity for editing Checking Account Transaction
@@ -121,6 +121,8 @@ public class CheckingTransactionEditActivity
             }
         }
 
+        mCommon.initTimeSelector();
+
         initializeInputControls();
 
         // refresh user interface
@@ -129,13 +131,12 @@ public class CheckingTransactionEditActivity
         mCommon.displayCategoryName();
 //        mCommon.displayTags();  already in init
         mCommon.setDirty(false);
+
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        mCommon.onActivityResult(requestCode, resultCode, data);
+    protected void handleActivityResult(int requestCode, int resultCode, Intent data) {
+        mCommon.handleActivityResult(requestCode, resultCode, data);
     }
 
     @Override
@@ -150,13 +151,13 @@ public class CheckingTransactionEditActivity
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                return onActionCancelClick();
-            case MenuHelper.save:
-                return onActionDoneClick();
-            default:
-                return super.onOptionsItemSelected(item);
+        int itemId = item.getItemId();
+        if (itemId == android.R.id.home) {
+            return onActionCancelClick();
+        } else if (itemId == MenuHelper.save) {
+            return onActionDoneClick();
+        } else {
+            return super.onOptionsItemSelected(item);
         }
     }
 
@@ -188,13 +189,6 @@ public class CheckingTransactionEditActivity
     }
 
     @Override
-    public void onBackPressed() {
-        if (!onActionCancelClick()) {
-            super.onBackPressed();
-        }
-    }
-
-    @Override
     public boolean onActionDoneClick() {
         if (saveData()) {
             setResult(RESULT_OK);
@@ -203,6 +197,11 @@ public class CheckingTransactionEditActivity
         } else {
             return false;
         }
+    }
+
+    @Override
+    public boolean onHandleOnBackPressed() {
+        return onActionCancelClick();
     }
 
     // Events
@@ -216,7 +215,7 @@ public class CheckingTransactionEditActivity
     /**
      * Handle user's confirmation to delete any Split Categories when switching to
      * Transfer transaction type.
-     * @param event
+     * @param event event
      */
     @Subscribe
     public void onEvent(DialogPositiveClickedEvent event) {
@@ -252,7 +251,7 @@ public class CheckingTransactionEditActivity
             newSplit.setCategoryId(record.getCategoryId());
             newSplit.setNotes(record.getNotes());
 
-            newSplit.setTags(Taglink.clearCrossReference(record.getTags()));
+            newSplit.setTagLinks(TagLink.clearCrossReference(record.getTagLinks()));
 
             mCommon.mSplitTransactions.add(newSplit);
         }
@@ -276,7 +275,7 @@ public class CheckingTransactionEditActivity
         }
 
         // copy tag
-        mCommon.transactionEntity.setTags(Taglink.clearCrossReference(mCommon.transactionEntity.getTags()));
+        mCommon.transactionEntity.setTagLinks(TagLink.clearCrossReference(mCommon.transactionEntity.getTagLinks()));
 
     }
 
@@ -301,7 +300,7 @@ public class CheckingTransactionEditActivity
             this.mCommon.transactionEntity.setAccountId(parameters.accountId);
         }
         if (parameters.accountToId > 0) {
-            this.mCommon.transactionEntity.setAccountToId(parameters.accountToId);
+            this.mCommon.transactionEntity.setToAccountId(parameters.accountToId);
         }
 
         mCommon.transactionEntity.setAmount(parameters.amount);
@@ -309,14 +308,14 @@ public class CheckingTransactionEditActivity
         // transfer amount
         if (parameters.transactionType == TransactionTypes.Transfer){
             if (parameters.amountTo != null){
-                mCommon.transactionEntity.setAmountTo(parameters.amountTo);
+                mCommon.transactionEntity.setToAmount(parameters.amountTo);
             } else {
                 //convert the to amount from the both currency details
                 CurrencyService currencyService = new CurrencyService(this);
                 AccountRepository accountRepository = new AccountRepository(this);
-                mCommon.transactionEntity.setAmountTo(currencyService.doCurrencyExchange(accountRepository.loadCurrencyIdFor(mCommon.transactionEntity.getAccountId()),
+                mCommon.transactionEntity.setToAmount(currencyService.doCurrencyExchange(accountRepository.loadCurrencyIdFor(mCommon.transactionEntity.getAccountId()),
                         mCommon.transactionEntity.getAmount(),
-                        accountRepository.loadCurrencyIdFor(mCommon.transactionEntity.getAccountToId())));
+                        accountRepository.loadCurrencyIdFor(mCommon.transactionEntity.getToAccountId())));
             }
         }
 
@@ -414,20 +413,15 @@ public class CheckingTransactionEditActivity
             SplitCategoryRepository splitRepo = new SplitCategoryRepository(this);
             mCommon.mSplitTransactions = splitRepo.loadSplitCategoriesFor(transId);
         }
-        // Load Attachments
-        if (mCommon.mAttachments == null) {
-            AttachmentRepository attachmentRepository = new AttachmentRepository(this);
-            mCommon.mAttachments = attachmentRepository.loadAttachmentsFor(transId, mCommon.transactionEntity.getTransactionModel());
-        }
 
         // load Tags
-        if (mCommon.transactionEntity.getTags() == null ) {
+        if (mCommon.transactionEntity.getTagLinks() == null ) {
             TaglinkRepository taglinkRepository = new TaglinkRepository(this);
-            mCommon.transactionEntity.setTags(taglinkRepository.loadTaglinksFor(transId, mCommon.transactionEntity.getTransactionModel()));
+            mCommon.transactionEntity.setTagLinks(taglinkRepository.loadByRef(transId, mCommon.transactionEntity.getTransactionModel()));
         }
 
         AccountRepository accountRepository = new AccountRepository(this);
-        mCommon.mToAccountName = accountRepository.loadName(mCommon.transactionEntity.getAccountToId());
+        mCommon.mToAccountName = accountRepository.loadName(mCommon.transactionEntity.getToAccountId());
 
         mCommon.loadPayeeName(mCommon.transactionEntity.getPayeeId());
         mCommon.loadCategoryName();
@@ -457,11 +451,11 @@ public class CheckingTransactionEditActivity
         // Copy properties from recurring transaction
         mCommon.transactionEntity.setDate(recurringTx.getPaymentDate());
         mCommon.transactionEntity.setAccountId(recurringTx.getAccountId());
-        mCommon.transactionEntity.setAccountToId(recurringTx.getToAccountId());
+        mCommon.transactionEntity.setToAccountId(recurringTx.getToAccountId());
         mCommon.transactionEntity.setTransactionType(TransactionTypes.valueOf(recurringTx.getTransactionCode()));
         mCommon.transactionEntity.setStatus(recurringTx.getStatus());
         mCommon.transactionEntity.setAmount(recurringTx.getAmount());
-        mCommon.transactionEntity.setAmountTo(recurringTx.getAmountTo());
+        mCommon.transactionEntity.setToAmount(recurringTx.getToAmount());
         mCommon.transactionEntity.setPayeeId(recurringTx.getPayeeId());
         mCommon.transactionEntity.setCategoryId(recurringTx.getCategoryId());
         mCommon.transactionEntity.setTransactionNumber(recurringTx.getTransactionNumber());
@@ -469,7 +463,7 @@ public class CheckingTransactionEditActivity
         mCommon.transactionEntity.setColor(recurringTx.getColor());
 
         AccountRepository accountRepository = new AccountRepository(this);
-        mCommon.mToAccountName = accountRepository.loadName(mCommon.transactionEntity.getAccountToId());
+        mCommon.mToAccountName = accountRepository.loadName(mCommon.transactionEntity.getToAccountId());
 
         mCommon.loadPayeeName(mCommon.transactionEntity.getPayeeId());
         mCommon.loadCategoryName();
@@ -479,7 +473,7 @@ public class CheckingTransactionEditActivity
 
         // tags
         TaglinkRepository taglinkRepository = new TaglinkRepository(this);
-        mCommon.transactionEntity.setTags(Taglink.clearCrossReference( taglinkRepository.loadTaglinksFor(scheduledTransactionId, recurringTx.getTransactionModel())));
+        mCommon.transactionEntity.setTagLinks(TagLink.clearCrossReference( taglinkRepository.loadByRef(scheduledTransactionId, recurringTx.getTransactionModel())));
 
         return true;
     }
@@ -529,7 +523,7 @@ public class CheckingTransactionEditActivity
 
         // New transaction
 
-        if (mIntentAction.equals(Intent.ACTION_INSERT)) {
+        if (mIntentAction != null && mIntentAction.equals(Intent.ACTION_INSERT)) {
             if (mCommon.transactionEntity.getStatus() == null) {
                 String defaultStatus = PreferenceManager.getDefaultSharedPreferences(getApplicationContext())
                         .getString(getString(PreferenceConstants.PREF_DEFAULT_STATUS), "");
@@ -577,23 +571,26 @@ public class CheckingTransactionEditActivity
                     Bundle extras = intent.getExtras();
 
                     if(extras != null &&
+                            extras.containsKey(EditTransactionActivityConstants.KEY_TRANS_SOURCE) &&
+                            extras.get(EditTransactionActivityConstants.KEY_TRANS_SOURCE) != null &&
                             extras.getString(EditTransactionActivityConstants.KEY_TRANS_SOURCE)
                                     .contentEquals("SmsReceiverTransactions.java"))
                     {
                         AccountRepository accountRepository = new AccountRepository(this);
 
-                        if(Integer.parseInt(extras.getString(EditTransactionActivityConstants.KEY_ACCOUNT_ID)) > 0)
-                        {
-                            mCommon.transactionEntity.setAccountId(Long.parseLong(extras.getString(EditTransactionActivityConstants.KEY_ACCOUNT_ID)));
-                            mCommon.transactionEntity.setAccountToId(Long.parseLong(extras.getString(EditTransactionActivityConstants.KEY_TO_ACCOUNT_ID)));
+                        if(parseLongWithDefault(extras.getString(EditTransactionActivityConstants.KEY_ACCOUNT_ID)) > 0)
+                            mCommon.transactionEntity.setAccountId(parseLongWithDefault(extras.getString(EditTransactionActivityConstants.KEY_ACCOUNT_ID)));
 
-                            //convert the to amount from the both currency details
-                            CurrencyService currencyService = new CurrencyService(this);
-                            mCommon.transactionEntity.setAmountTo(currencyService.doCurrencyExchange(accountRepository.loadCurrencyIdFor(mCommon.transactionEntity.getAccountId()),
-                                    mCommon.transactionEntity.getAmount(),
-                                    accountRepository.loadCurrencyIdFor(mCommon.transactionEntity.getAccountToId())));
+                        if(parseLongWithDefault(extras.getString(EditTransactionActivityConstants.KEY_TO_ACCOUNT_ID)) > 0)
+                            mCommon.transactionEntity.setToAccountId(parseLongWithDefault(extras.getString(EditTransactionActivityConstants.KEY_TO_ACCOUNT_ID)));
 
-                        }
+                        //convert the to amount from the both currency details
+                        CurrencyService currencyService = new CurrencyService(this);
+                        mCommon.transactionEntity.setToAmount(
+                                currencyService.doCurrencyExchange(accountRepository.loadCurrencyIdFor(mCommon.transactionEntity.getAccountId()),
+                                        mCommon.transactionEntity.getAmount(),
+                                        accountRepository.loadCurrencyIdFor(mCommon.transactionEntity.getToAccountId()))
+                        );
 
                         mCommon.transactionEntity.setTransactionType(TransactionTypes.valueOf(extras.getString(EditTransactionActivityConstants.KEY_TRANS_CODE)));
                         mCommon.transactionEntity.setAmount(MoneyFactory.fromString(extras.getString(EditTransactionActivityConstants.KEY_TRANS_AMOUNT)));
@@ -620,7 +617,7 @@ public class CheckingTransactionEditActivity
                         }
                         else
                         {
-                            mCommon.transactionEntity.setPayeeId(Long.parseLong(extras.getString(EditTransactionActivityConstants.KEY_PAYEE_ID)));
+                            mCommon.transactionEntity.setPayeeId(parseLongWithDefault(extras.getString(EditTransactionActivityConstants.KEY_PAYEE_ID)));
                             mCommon.payeeName = extras.getString(EditTransactionActivityConstants.KEY_PAYEE_NAME);
                             mCommon.setCategoryFromPayee(mCommon.transactionEntity.getPayeeId());
                         }
@@ -629,12 +626,12 @@ public class CheckingTransactionEditActivity
                         if(mCommon.payeeName.isEmpty())
                         {
                             String catID = extras.getString(EditTransactionActivityConstants.KEY_CATEGORY_ID);
-                            if (!catID.isEmpty()) { mCommon.transactionEntity.setCategoryId(Long.parseLong(catID)); }
+                            if (!catID.isEmpty()) { mCommon.transactionEntity.setCategoryId(parseLongWithDefault(catID)); }
 
                             mCommon.loadCategoryName();
                         }
 
-                        mCommon.mToAccountName = accountRepository.loadName(mCommon.transactionEntity.getAccountToId());
+                        mCommon.mToAccountName = accountRepository.loadName(mCommon.transactionEntity.getToAccountId());
                         extras = null;
                     }
                 }
@@ -672,22 +669,50 @@ public class CheckingTransactionEditActivity
     }
 
     private void restoreInstanceState(Bundle savedInstanceState) {
-        Parcelable parcelTx = savedInstanceState.getParcelable(EditTransactionActivityConstants.KEY_TRANSACTION_ENTITY);
-        mCommon.transactionEntity = Parcels.unwrap(parcelTx);
 
-        mCommon.mToAccountName = savedInstanceState.getString(EditTransactionActivityConstants.KEY_TO_ACCOUNT_NAME);
-        mCommon.payeeName = savedInstanceState.getString(EditTransactionActivityConstants.KEY_PAYEE_NAME);
-        mCommon.categoryName = savedInstanceState.getString(EditTransactionActivityConstants.KEY_CATEGORY_NAME);
+            if (savedInstanceState == null) {
+                return; // Nothing to restore
+            }
 
-        mCommon.mSplitTransactions = Parcels.unwrap(savedInstanceState.getParcelable(EditTransactionActivityConstants.KEY_SPLIT_TRANSACTION));
+            // Restore transactionEntity
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // TIRAMISU is API 33
+                // Use the new, type-safe method for API 33+
+                mCommon.transactionEntity = Parcels.unwrap(savedInstanceState.getParcelable(
+                        EditTransactionActivityConstants.KEY_TRANSACTION_ENTITY, Parcelable.class));
+            } else {
+                // Use the old, deprecated method for older APIs
+                // The @SuppressWarnings is needed to hide the deprecation warning
+                @SuppressWarnings("deprecation")
+                Parcelable parcelTx = savedInstanceState.getParcelable(EditTransactionActivityConstants.KEY_TRANSACTION_ENTITY);
+                mCommon.transactionEntity = Parcels.unwrap(parcelTx);
+            }
 
-        mCommon.mSplitTransactionsDeleted = Parcels.unwrap(savedInstanceState.getParcelable(
-                EditTransactionActivityConstants.KEY_SPLIT_TRANSACTION_DELETED));
+            mCommon.mToAccountName = savedInstanceState.getString(EditTransactionActivityConstants.KEY_TO_ACCOUNT_NAME);
+            mCommon.payeeName = savedInstanceState.getString(EditTransactionActivityConstants.KEY_PAYEE_NAME);
+            mCommon.categoryName = savedInstanceState.getString(EditTransactionActivityConstants.KEY_CATEGORY_NAME);
 
-        mScheduledTransactionId = savedInstanceState.getLong(EditTransactionActivityConstants.KEY_BDID_ID);
+            // Restore mSplitTransactions
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                mCommon.mSplitTransactions = Parcels.unwrap(savedInstanceState.getParcelable(
+                        EditTransactionActivityConstants.KEY_SPLIT_TRANSACTION, Parcelable.class));
+            } else {
+                @SuppressWarnings("deprecation")
+                Parcelable splitParcel = savedInstanceState.getParcelable(EditTransactionActivityConstants.KEY_SPLIT_TRANSACTION);
+                mCommon.mSplitTransactions = Parcels.unwrap(splitParcel);
+            }
 
-        // action
-//        mIntentAction = savedInstanceState.getString(EditTransactionActivityConstants.KEY_ACTION);
+            // Restore mSplitTransactionsDeleted
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                mCommon.mSplitTransactionsDeleted = Parcels.unwrap(savedInstanceState.getParcelable(
+                        EditTransactionActivityConstants.KEY_SPLIT_TRANSACTION_DELETED, Parcelable.class));
+            } else {
+                @SuppressWarnings("deprecation")
+                Parcelable deletedSplitParcel = savedInstanceState.getParcelable(EditTransactionActivityConstants.KEY_SPLIT_TRANSACTION_DELETED);
+                mCommon.mSplitTransactionsDeleted = Parcels.unwrap(deletedSplitParcel);
+            }
+
+            mScheduledTransactionId = savedInstanceState.getLong(EditTransactionActivityConstants.KEY_BDID_ID);
+
     }
 
     /**
@@ -729,6 +754,13 @@ public class CheckingTransactionEditActivity
         }
 
         return true;
+    }
+
+    private void checkTransactionAgainstBudget(long categoryId, Date date, double amount) {
+        BudgetService budgetService = new BudgetService(this);
+        if ( budgetService.isCategoryOverDueBudget(categoryId, date, amount) ) {
+            new UIHelper(this).showToast("You reach budget limit for this Category", Toast.LENGTH_LONG);
+        }
     }
 
     private void saveDefaultPayee(boolean isTransfer) {
@@ -794,7 +826,7 @@ public class CheckingTransactionEditActivity
                 // at this point entity has id
                 taglinkRepository.saveAllFor(entity.getTransactionModel(),
                         entity.getId(),
-                        entity.getTags());
+                        entity.getTagLinks());
 
             }
         }
@@ -803,6 +835,11 @@ public class CheckingTransactionEditActivity
     }
 
     private boolean saveTransaction() {
+        // check Budget Value
+        if ( mCommon.transactionEntity.getTransactionType().equals(TransactionTypes.Withdrawal) ) {
+            // only for expenses for now
+            checkTransactionAgainstBudget(this.mCommon.transactionEntity.getCategoryId(), this.mCommon.transactionEntity.getDate(), 0-mCommon.transactionEntity.getAmount().toDouble());
+        }
         AccountTransactionRepository repo = new AccountTransactionRepository(this);
 
         if (!mCommon.transactionEntity.hasId()) {
@@ -828,4 +865,13 @@ public class CheckingTransactionEditActivity
 
         return true;
     }
+
+    private long parseLongWithDefault(String s) {
+        try {
+            return Long.parseLong(s);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
 }

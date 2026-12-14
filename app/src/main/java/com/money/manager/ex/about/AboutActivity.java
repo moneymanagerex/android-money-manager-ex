@@ -26,8 +26,6 @@ import com.money.manager.ex.common.MmxBaseFragmentActivity;
 import androidx.annotation.NonNull;
 import androidx.viewpager2.widget.ViewPager2;
 
-import timber.log.Timber;
-
 /**
  * About the app
  */
@@ -43,6 +41,8 @@ public class AboutActivity
         super.onCreate(savedInstanceState);
         setContentView(R.layout.about_activity);
         setDisplayHomeAsUpEnabled(true);
+
+        setTitle(R.string.about);
 
         mViewPager = findViewById(R.id.viewpager);
         AboutTabAdapter adapter = new AboutTabAdapter(this,
@@ -73,12 +73,4 @@ public class AboutActivity
         mViewPager.setCurrentItem(savedInstanceState.getInt(BUNDLE_KEY_TABINDEX));
     }
 
-    @Override
-    protected void setTheme() {
-        try {
-            this.setTheme(R.style.Theme_Money_Manager_Light);
-        } catch (Exception e) {
-            Timber.e(e, "setting theme");
-        }
-    }
 }

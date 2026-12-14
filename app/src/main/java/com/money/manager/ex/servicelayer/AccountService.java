@@ -19,8 +19,7 @@ package com.money.manager.ex.servicelayer;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.DatabaseUtils;
-import android.database.MatrixCursor;
-import android.database.MergeCursor;
+import android.widget.ArrayAdapter;
 import android.widget.SimpleCursorAdapter;
 import android.widget.Spinner;
 
@@ -39,9 +38,9 @@ import com.money.manager.ex.database.QueryAccountBills;
 import com.money.manager.ex.database.QueryAllData;
 import com.money.manager.ex.database.WhereStatementGenerator;
 import com.money.manager.ex.datalayer.AccountTransactionRepository;
-import com.money.manager.ex.datalayer.StockFields;
 import com.money.manager.ex.datalayer.StockRepository;
 import com.money.manager.ex.domainmodel.Account;
+import com.money.manager.ex.domainmodel.Stock;
 import com.money.manager.ex.settings.AppSettings;
 import com.money.manager.ex.settings.LookAndFeelSettings;
 import com.money.manager.ex.viewmodels.AccountTransactionDisplay;
@@ -119,70 +118,73 @@ public class AccountService
             )
         );
 
-        where.addStatement(ITransactionEntity.TRANSDATE, "<=", isoDate);
+//        where.addStatement(ITransactionEntity.TRANSDATE, "<=", isoDate);
+        where.addStatement(ITransactionEntity.TRANSDATE, "<", isoDate);
         where.addStatement(ITransactionEntity.STATUS, "<>", TransactionStatuses.VOID.getCode());
+
+//      Ignore Deleted Record!!!!! #2348
+        where.addStatement("(DELETEDTIME IS NULL OR DELETEDTIME = '')");
 
         String selection = where.getWhere();
 
         AccountTransactionRepository repo = new AccountTransactionRepository(getContext());
 
-        Cursor cursor = getContext().getContentResolver().query(repo.getUri(),
+        try (Cursor cursor = getContext().getContentResolver().query(repo.getUri(),
             null,
             selection,
             null,
-            null);
-        if (cursor == null) return total;
+            null)) {
+            if (cursor == null) return total;
 
-        AccountTransactionDisplay tx = new AccountTransactionDisplay();
-        Money amount;
+            AccountTransactionDisplay tx = new AccountTransactionDisplay();
+            Money amount;
 
-        // calculate balance.
-        while (cursor.moveToNext()) {
-            tx.contentValues.clear();
-            String transType = cursor.getString(cursor.getColumnIndex(ITransactionEntity.TRANSCODE));
+            // calculate balance.
+            while (cursor.moveToNext()) {
+                tx.contentValues.clear();
+                String transType = cursor.getString(cursor.getColumnIndexOrThrow(ITransactionEntity.TRANSCODE));
 
-            // Some users have invalid Transaction Type. Should we check .contains()?
+                // Some users have invalid Transaction Type. Should we check .contains()?
 
-            switch (TransactionTypes.valueOf(transType)) {
-                case Withdrawal:
-                    DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.TRANSAMOUNT,
-                            tx.contentValues, QueryAllData.AMOUNT);
-                    amount = tx.getAmount();
-                    total = total.subtract(amount);
-                    break;
-                case Deposit:
-                    DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.TRANSAMOUNT,
-                            tx.contentValues, QueryAllData.AMOUNT);
-                    amount = tx.getAmount();
-                    total = total.add(amount);
-                    break;
-                case Transfer:
-                    DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.ACCOUNTID,
-                            tx.contentValues, QueryAllData.ACCOUNTID);
-
-                    if (tx.getAccountId().equals(accountId)) {
+                switch (TransactionTypes.valueOf(transType)) {
+                    case Withdrawal:
                         DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.TRANSAMOUNT,
                                 tx.contentValues, QueryAllData.AMOUNT);
                         amount = tx.getAmount();
                         total = total.subtract(amount);
-                    } else {
-                        DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.TOTRANSAMOUNT,
+                        break;
+                    case Deposit:
+                        DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.TRANSAMOUNT,
                                 tx.contentValues, QueryAllData.AMOUNT);
                         amount = tx.getAmount();
                         total = total.add(amount);
-                    }
-                    break;
+                        break;
+                    case Transfer:
+                        DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.ACCOUNTID,
+                                tx.contentValues, QueryAllData.ACCOUNTID);
+
+                        if (tx.getAccountId().equals(accountId)) {
+                            DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.TRANSAMOUNT,
+                                    tx.contentValues, QueryAllData.AMOUNT);
+                            amount = tx.getAmount();
+                            total = total.subtract(amount);
+                        } else {
+                            DatabaseUtils.cursorDoubleToContentValues(cursor, ITransactionEntity.TOTRANSAMOUNT,
+                                    tx.contentValues, QueryAllData.AMOUNT);
+                            amount = tx.getAmount();
+                            total = total.add(amount);
+                        }
+                        break;
+                }
             }
         }
-
-        cursor.close();
         return total;
     }
 
     public String getAccountCurrencyCode(long accountId) {
         AccountRepository repo = new AccountRepository(getContext());
-        Account account = (Account) repo.first(Account.class,
-            new String[] {Account.CURRENCYID},
+        Account account = repo.first(
+                new String[] {Account.CURRENCYID},
             Account.ACCOUNTID + "=?",
             new String[] { Long.toString(accountId)},
             null);
@@ -220,7 +222,7 @@ public class AccountService
         list.add(AccountTypes.TERM);
         list.add(AccountTypes.CREDIT_CARD);
         list.add(AccountTypes.LOAN);
-        list.add(AccountTypes.SHARES);
+        list.add(AccountTypes.INVESTMENT);
 
         return list;
     }
@@ -228,9 +230,7 @@ public class AccountService
     public List<Account> getTransactionAccounts(boolean openOnly, boolean favoriteOnly) {
         List<String> accountTypeNames = getTransactionAccountTypeNames();
 
-        List<Account> result = loadAccounts(openOnly, favoriteOnly, accountTypeNames);
-
-        return result;
+        return loadAccounts(openOnly, favoriteOnly, accountTypeNames);
     }
 
     /**
@@ -239,25 +239,14 @@ public class AccountService
      * @return a boolean indicating if there are any transactions using this account.
      */
     public boolean isAccountUsed(long accountId) {
+        AccountTransactionRepository repoAccount = new AccountTransactionRepository(getContext());
+
         WhereStatementGenerator where = new WhereStatementGenerator();
-        // transactional accounts
-        where.addStatement(
-            where.concatenateOr(
-                where.getStatement(ITransactionEntity.ACCOUNTID, "=", accountId),
-                where.getStatement(ITransactionEntity.TOACCOUNTID, "=", accountId)
-            )
-        );
-
-        AccountTransactionRepository repo = new AccountTransactionRepository(getContext());
-        long txCount = repo.count(where.getWhere(), null);
-
-        // investment accounts
         StockRepository stockRepository = new StockRepository(getContext());
-        where.clear();
-        where.addStatement(StockFields.HELDAT, "=", accountId);
+        where.addStatement(Stock.HELDAT, "=", accountId);
         long investmentCount = stockRepository.count(where.getWhere(), null);
 
-        return (txCount + investmentCount) > 0;
+        return repoAccount.isAccountUsed(accountId) || (investmentCount > 0);
     }
 
     public void loadTransactionAccountsToSpinner(Spinner spinner) {
@@ -286,31 +275,19 @@ public class AccountService
         if (spinner == null) return;
 
         AccountRepository repo = new AccountRepository(getContext());
-        Cursor cursor = repo.getInvestmentAccountsCursor(true);
-        Cursor finalCursor = cursor;
+        List<Account> accounts = repo.loadByType(AccountTypes.INVESTMENT);
 
         if (showAllAccountsItem) {
-            // append All Accounts item
-            MatrixCursor extras = new MatrixCursor(new String[]{"_id", Account.ACCOUNTID,
-                    Account.ACCOUNTNAME, Account.INITIALBAL});
-            String title = getContext().getString(R.string.all_accounts);
-            extras.addRow(new String[]{Long.toString(Constants.NOT_SET),
-                    Long.toString(Constants.NOT_SET), title, "0.0"});
-            Cursor[] cursors = {extras, cursor};
-            finalCursor = new MergeCursor(cursors);
+            Account all = new Account();
+            all.setId(Constants.NOT_SET);
+            all.setName(getContext().getString(R.string.all_accounts));
+            accounts.add(0, all);
         }
 
-        int[] adapterRowViews = new int[] { android.R.id.text1 };
-
-        ToolbarSpinnerAdapter cursorAdapter = new ToolbarSpinnerAdapter(getContext(),
-            android.R.layout.simple_spinner_item,
-                finalCursor,
-            new String[] { Account.ACCOUNTNAME, Account.ACCOUNTID },
-            adapterRowViews,
-            SimpleCursorAdapter.NO_SELECTION);
-        cursorAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-
-        spinner.setAdapter(cursorAdapter);
+        ArrayAdapter<Account> adapter = new ArrayAdapter<>(getContext(),
+                android.R.layout.simple_spinner_item, accounts);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
     }
 
     public List<Account> loadAccounts(boolean openOnly, boolean favoriteOnly, List<String> accountTypes) {
@@ -348,19 +325,19 @@ public class AccountService
         Money curTotal = MoneyFactory.fromString("0");
 
         QueryAccountBills accountBills = new QueryAccountBills(getContext());
-        Cursor cursor = getContext().getContentResolver().query(accountBills.getUri(),
+        try (Cursor cursor = getContext().getContentResolver().query(accountBills.getUri(),
                 null,
                 where,
                 null,
-                null);
-        if (cursor == null) return curTotal;
+                null)) {
+            if (cursor == null) return curTotal;
 
-        // calculate summary
-        while (cursor.moveToNext()) {
-//            curTotal = curTotal.add(MoneyFactory.fromDouble(cursor.getDouble(cursor.getColumnIndex(QueryAccountBills.TOTAL))));
-            curTotal = curTotal.add(MoneyFactory.fromString(cursor.getString(cursor.getColumnIndex(QueryAccountBills.TOTAL))));
+            // calculate summary
+            while (cursor.moveToNext()) {
+//            curTotal = curTotal.add(MoneyFactory.fromDouble(cursor.getDouble(cursor.getColumnIndexOrThrow(QueryAccountBills.TOTAL))));
+                curTotal = curTotal.add(MoneyFactory.fromString(cursor.getString(cursor.getColumnIndexOrThrow(QueryAccountBills.TOTAL))));
+            }
         }
-        cursor.close();
 
         return curTotal;
     }
@@ -372,17 +349,16 @@ public class AccountService
 
         String where = getWhereFilterFor(openOnly, favoriteOnly);
 
-        if (accountTypes != null && accountTypes.size() > 0) {
+        if (accountTypes != null && !accountTypes.isEmpty()) {
             where = DatabaseUtils.concatenateWhere(where, getWherePartFor(accountTypes));
         }
 
-        Cursor cursor = getContext().getContentResolver().query(repo.getUri(),
+        return getContext().getContentResolver().query(repo.getUri(),
                 repo.getAllColumns(),
                 where,
                 null,
                 "lower (" + Account.ACCOUNTNAME + ")"
         );
-        return cursor;
     }
 
     private String getWhereFilterFor(boolean openOnly, boolean favoriteOnly) {

@@ -47,7 +47,6 @@
     <!-- preferences -->
     <string name="preferences_general">Geral</string>
     <string name="preferences_perdatabase">Per-Banco de dados</string>
-    <string name="preferences_dispaly">Apresentação e Visual</string>
     <string name="preferences_behaviour">Comportamento</string>
     <string name="base_currency">Moeda Base</string>
     <string name="base_currency_changed">Moeda base alterada</string>
@@ -70,12 +69,15 @@
     <string name="sync_on_start">Sincronizar ao iniciar</string>
     <!-- Receive SMS strings -->
     <string name="title_sms_auto_trans">Processar SMS relativa a Transação bancária</string>
+    <string name="revoke_receive_sms_access"></string>
+    <string name="title_sms_trans_status_notification">Notificação de SMS de Estado de Transação</string>
     <!-- account -->
     <string name="account">Conta</string>
     <string name="account_list">Lista de Contas</string>
     <string name="account_empty_list">Não foram encontradas contas. Para criar, utilize o botão com o sinal + verde.</string>
     <string name="account_balance">Saldo da Conta</string>
     <string name="account_reconciled_balance">Saldo Reconciliado</string>
+    <string name="pie_other">Outro</string>
     <string name="delete_account">Eliminar conta</string>
     <string name="account_name">Nome da conta</string>
     <string name="account_type">Tipo de conta</string>
@@ -200,7 +202,6 @@
     <string name="current_year">Este ano</string>
     <string name="future_transactions">Operações futuras</string>
     <string name="show_transaction">Mostrar Operação</string>
-    <string name="changelog">Registo de Alterações</string>
     <string name="transaction_number">Nº de operação</string>
     <string name="widget_summary">Resumo</string>
     <string name="widget_all_accounts">Todas as Contas</string>
@@ -213,7 +214,6 @@
     <string name="bi_weekly">Quinzenal</string>
     <string name="monthly">Mensal</string>
     <string name="bi_monthly">2 em 2 Meses</string>
-    <string name="quaterly">4 em 4 Meses</string>
     <string name="half_year">6 em 6 meses</string>
     <string name="yearly">Anual</string>
     <string name="four_months">4 Meses</string>
@@ -271,8 +271,8 @@ Toque para marcar a transação como atrasada</string>
     <string name="no_stock_data">Sem dados de títulos disponíveis para esta conta.</string>
     <string name="month">Mês</string>
     <string name="year">Ano</string>
-    <string name="menu_reports">Relatórios</string>
     <string name="menu_report_income_vs_expenses">Receitas vs Despesas</string>
+    <string name="asset_current_value">Valor atual</string>
     <string name="total">Total</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">Desde sempre</string>
@@ -410,7 +410,6 @@ Toque para marcar a transação como atrasada</string>
     <string name="montly_last_bussines_day">Mensalmente (último dia útil)</string>
     <!-- languages -->
     <string name="locale_application">Idioma da aplicação</string>
-    <string name="locale_ar">Árabe</string>
     <string name="transaction_cancel_confirm">Pretende descartar as alterações?</string>
     <string name="keep_editing">Manter em edição</string>
     <string name="discard">Descartar</string>
@@ -447,7 +446,6 @@ Toque para marcar a transação como atrasada</string>
     <string name="update_prices">Actualizar preços</string>
     <string name="update_price">Actualizar preço</string>
     <string name="download_price">Baixar o preço</string>
-    <string name="edit_price">Editar o preço</string>
     <string name="price_updated">Preço actualizado</string>
     <string name="all_prices_updated">Todos os preços foram actualizados.</string>
     <string name="download_complete">Transferência concluída.</string>
@@ -520,7 +518,6 @@ Toque para marcar a transação como atrasada</string>
     <string name="watchlist">Watchlist</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Data de Compra</string>
-    <string name="stock_name">Nome da ação</string>
     <string name="symbol">Símbolo</string>
     <string name="number_of_shares">Número de Ações</string>
     <string name="purchase_price">Preço de Compra</string>
@@ -573,7 +570,6 @@ Toque para marcar a transação como atrasada</string>
     <string name="budget_name">Nome do orçamento</string>
     <string name="budget_year">Orçamento anual</string>
     <string name="budget_month">Orçamento mensal</string>
-    <string name="copy">Cópia</string>
     <string name="app_restart">O app vai fechar para aplicar as alterações. Por favor reinicie.</string>
     <string name="print">Imprimir</string>
     <string name="min_19">Precisa de ter pelo menos o Android 4.4 para poder imprimir o documento.</string>
@@ -670,6 +666,7 @@ Toque para marcar a transação como atrasada</string>
     <string name="intro_text">Para utilizar o Money Manager Ex, deve existir um banco de dados para armazenar os  dados. Selecione uma das opções disponíveis abaixo.</string>
     <string name="intro_create_db">Pode criar um novo arquivo e configurar as preferências iniciais.</string>
     <string name="intro_open_db">Ou pode seleccionar um arquivo existente no seu dispositivo.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Selecionar Idioma</string>
     <string name="run">Executar o Money Manager Ex</string>
@@ -685,4 +682,13 @@ Toque para marcar a transação como atrasada</string>
     <string name="shares_accounts">Contas de Acções</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Todas as Contas</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Registo de Alterações</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

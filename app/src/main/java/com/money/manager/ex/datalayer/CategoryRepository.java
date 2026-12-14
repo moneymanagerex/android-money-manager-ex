@@ -21,7 +21,6 @@ import android.content.Context;
 import com.money.manager.ex.Constants;
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.domainmodel.Category;
-import com.money.manager.ex.utils.MmxDatabaseUtils;
 
 /**
  * A repository for Categories.
@@ -29,47 +28,35 @@ import com.money.manager.ex.utils.MmxDatabaseUtils;
 public class CategoryRepository
     extends RepositoryBase<Category>{
 
-    public static final String tableName = "category_v1";
+    private static final String TABLE_NAME = "category_v1";
+    private static final String ID_COLUMN = Category.CATEGID;
+    private static final String NAME_COLUMN = Category.CATEGNAME;
 
     public CategoryRepository(Context context) {
-        super(context, tableName, DatasetType.TABLE, "category");
+        super(context, TABLE_NAME, DatasetType.TABLE, "category", ID_COLUMN, NAME_COLUMN);
+    }
+
+    @Override
+    public Category createEntity() {
+        return new Category();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String[] {"CATEGID AS _id",
+        return new String[] {ID_COLUMN + " AS _id",
                 Category.CATEGID,
                 Category.CATEGNAME,
                 Category.ACTIVE,
                 Category.PARENTID};
     }
 
-    public Category load(long id) {
-        if (id == Constants.NOT_SET) return null;
-
-        Category category = first(Category.class,
-                getAllColumns(),
-                Category.CATEGID + "=?",
-                MmxDatabaseUtils.getArgsForId(id),
-                null);
-
-        return category;
-    }
-
-    public long loadIdByName(String name) {
-        Category temp = first(Category.class,
-                new String[] { Category.CATEGID },
-                Category.CATEGNAME + "=?",
-                new String[] { name },
-                null);
-
-        if (temp == null) return Constants.NOT_SET;
-
-        return temp.getId();
-    }
-
     public long loadIdByName(String name, long parentId) {
-        Category temp = first(Category.class,
+        Category temp = first(
                 new String[] { Category.CATEGID },
                 Category.CATEGNAME + "=? AND" + Category.PARENTID + "=?",
                 new String[] { name, Long.toString(parentId)},

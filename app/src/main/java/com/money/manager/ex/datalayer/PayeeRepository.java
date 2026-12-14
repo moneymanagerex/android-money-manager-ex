@@ -17,26 +17,54 @@
 package com.money.manager.ex.datalayer;
 
 import android.content.Context;
+import android.database.Cursor;
+import android.text.TextUtils;
 
-import com.money.manager.ex.Constants;
+import androidx.loader.content.Loader;
+
+import com.money.manager.ex.common.MmxCursorLoader;
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.domainmodel.Payee;
-import com.money.manager.ex.utils.MmxDatabaseUtils;
 
 /**
  * Payee repository
  */
 public class PayeeRepository
-    extends RepositoryBase{
+    extends RepositoryBase<Payee>{
+
+    public static final String TABLE_NAME = "payee_v1";
+    private static final String ID_COLUMN = Payee.PAYEEID;
+    private static final String NAME_COLUMN = Payee.PAYEENAME;
+
+    // private static final int ORDER_BY_NAME = 0;
+    private static final int ORDER_BY_USAGE = 1;
+    private static final int ORDER_BY_RECENT = 2;
+
+    private static final String SORT_BY_NAME = "UPPER(" + Payee.PAYEENAME + ")";
+    private static final String SORT_BY_USAGE = "(SELECT COUNT(*) FROM CHECKINGACCOUNT_V1 WHERE T.PAYEEID = CHECKINGACCOUNT_V1.PAYEEID AND (CHECKINGACCOUNT_V1.DELETEDTIME IS NULL OR CHECKINGACCOUNT_V1.DELETEDTIME = '') ) DESC";
+    private static final String SORT_BY_RECENT =
+            "(SELECT max( TRANSDATE ) \n" +
+                    " FROM CHECKINGACCOUNT_V1 \n" +
+                    " WHERE T.PAYEEID = CHECKINGACCOUNT_V1.PAYEEID \n" +
+                    "   AND (CHECKINGACCOUNT_V1.DELETEDTIME IS NULL OR CHECKINGACCOUNT_V1.DELETEDTIME = '') ) DESC";
 
     public PayeeRepository(Context context) {
-        super(context, "payee_v1", DatasetType.TABLE, "payee");
+        super(context, TABLE_NAME, DatasetType.TABLE, "payee", ID_COLUMN, NAME_COLUMN);
+    }
 
+    @Override
+    public Payee createEntity() {
+        return new Payee();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String[] { "PAYEEID AS _id",
+        return new String[] { ID_COLUMN + " AS _id",
                 Payee.PAYEEID,
                 Payee.PAYEENAME,
                 Payee.CATEGID,
@@ -45,26 +73,39 @@ public class PayeeRepository
         };
     }
 
-    public boolean delete(long id) {
-        if (id == Constants.NOT_SET) return false;
+    // custom func
 
-        long result = delete(Payee.PAYEEID + "=?", MmxDatabaseUtils.getArgsForId(id));
-        return result > 0;
-    }
+    // New method to handle query logic
+    public Loader<Cursor> getPayees(String filter, boolean showInactive, int sortOrder) {
+        String whereClause = "";
+        if (!showInactive) {
+            whereClause = "ACTIVE <> 0";
+        }
 
-    public Payee load(Long id) {
-        if (id == null || id == Constants.NOT_SET) return null;
+        String[] selectionArgs = null;
+        if (!TextUtils.isEmpty(filter)) {
+            if (!whereClause.isEmpty()) whereClause += " AND ";
+            whereClause += Payee.PAYEENAME + " LIKE ?";
+            selectionArgs = new String[]{filter + '%'};
+        }
 
-        Payee payee = (Payee) super.first(Payee.class,
-                getAllColumns(),
-                Payee.PAYEEID + "=?", MmxDatabaseUtils.getArgsForId(id),
-                null);
+        String orderBy;
+        switch (sortOrder) {
+            case ORDER_BY_USAGE:
+                orderBy = SORT_BY_USAGE;
+                break;
+            case ORDER_BY_RECENT:
+                orderBy = SORT_BY_RECENT;
+                break;
+            default:
+                orderBy = SORT_BY_NAME;
+                break;
+        }
 
-        return payee;
-    }
+        Select query = new Select(getAllColumns())
+                .where(whereClause, selectionArgs)
+                .orderBy(orderBy);
 
-    public boolean save(Payee payee) {
-        long id = payee.getId();
-        return super.update(payee, Payee.PAYEEID + "=?", MmxDatabaseUtils.getArgsForId(id));
+        return new MmxCursorLoader(getContext(), getUri(), query);
     }
 }

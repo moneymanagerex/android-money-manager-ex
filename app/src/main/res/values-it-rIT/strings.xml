@@ -20,7 +20,8 @@
     <!-- application -->
     <string name="application_name">Money Manager Ex</string>
     <string name="application_definition">Una applicazione semplice e facile da usare per gestire finanze personali, conti bancari, budget familiare, etc.</string>
-    <string name="application_credits">Money Manager Ex per Android utilizza la libreria ActionBarSherlock</string>
+    <string name="application_credits">Money Manager Ex per Android utilizza la libreria ActionBarSherlock
+</string>
     <string name="application_license">Licenze open source</string>
     <!-- database -->
     <string name="db_insert_failed">Inserimento di dati fallito</string>
@@ -47,7 +48,7 @@
     <!-- preferences -->
     <string name="preferences_general">Generale</string>
     <string name="preferences_perdatabase">Per Database</string>
-    <string name="preferences_dispaly">Aspetto</string>
+    <string name="preferences_display">Aspetto</string>
     <string name="preferences_behaviour">Comportamento</string>
     <string name="base_currency">Valuta base</string>
     <string name="base_currency_changed">Valuta base cambiata</string>
@@ -68,6 +69,9 @@
     <string name="auto_sync_via_wifi_summary">Sincronizza automaticamente solo con collegamento WiFi attivo.</string>
     <string name="sync_on_app_start">Sincronizza all\'avvio dell\'applicazione.</string>
     <string name="sync_on_start">Sincronizza all\'avvio</string>
+    <string name="sync_merge_database">SPERIMENTALE: Unisci database</string>
+    <string name="sync_merge_database_on_sync">Unisci le differenze del database alla sincronizzazione.</string>
+    <string name="sync_merge_dialog_msg_format">Unire tutti %1$s%2$s</string>
     <!-- Receive SMS strings -->
     <string name="title_sms_auto_trans">Processa Transazione Bancaria via SMS</string>
     <string name="summary_sms_auto_trans">Leggi l\'aggiornamento della transazione bancaria SMS e crea automaticamente la transazione</string>
@@ -75,7 +79,7 @@
     <string name="granted_receive_sms_access">Autorizzazione già concessa per RECEIVE_SMS</string>
     <string name="revoke_receive_sms_access">Vai in Impostazioni &gt;&gt; Applicazioni &gt;&gt; Money Manager Ex &gt;&gt; Autorizzazioni e nega l\'accesso per SMS</string>
     <string name="title_sms_trans_status_notification">Notifica lo stato delle transazioni via SMS</string>
-    <string name="summary_sms_trans_status_notification">Consente di mostrare lo stato del processo degli SMS di transazione bancaria nell\'area di notifica invece di mostrarli come messaggio Toast o nella schermata Nuova transazione.</string>
+    <string name="summary_sms_trans_status_notification">Abilita la visualizzazione dello stato dell\'elaborazione degli SMS delle transazioni bancarie nell\'area di notifica, invece di mostrarli come messaggio Toast o nella schermata Nuova Transazione.</string>
     <string name="notification_click_to_edit_transaction">Tocca per modificare la transazione&#8230;</string>
     <string name="notification_process_sms_transaction_status">Processa Stato Transazione Bancaria via SMS</string>
     <string name="notification_process_sms_channel_description">Canale di notifica SMS AMMEX</string>
@@ -84,7 +88,9 @@
     <string name="account_list">Elenco dei Conti</string>
     <string name="account_empty_list">Nessun conto è stato trovato. Per crearne uno, toccare il pulsante più verde.</string>
     <string name="account_balance">Saldo</string>
-    <string name="account_reconciled_balance">Saldo Contabilizzato</string>
+    <string name="account_reconciled_balance">Saldo Riconciliato</string>
+    <string name="market_value">Valore Di Mercato</string>
+    <string name="pie_other">Altro</string>
     <string name="delete_account">Elimina Conto</string>
     <string name="account_name">Nome del conto</string>
     <string name="account_type">Tipo di conto</string>
@@ -100,7 +106,7 @@
     <string name="db_account_insert_failed">Errore nell\'inserimento del conto</string>
     <string name="db_account_update_failed">Errore nell\'aggiornamento del conto</string>
     <string name="error_currency_not_selected">E\' richiesta la valuta</string>
-    <string name="error_saving_default_currency">Errore nel salvataggio della valuta predefinita</string>
+    <string name="error_saving_default_currency">Errore durante il salvataggio la valuta predefinita</string>
     <string name="error_initialbal_empty">È richiesto il saldo iniziale del conto</string>
     <string name="error_accountname_empty">E\' richiesto il nome del conto</string>
     <string name="error_accounttype_empty">E\' richiesto il tipo di conto</string>
@@ -138,14 +144,16 @@
     <string name="scale">Scala</string>
     <string name="conversion_to_base_rate">Tasso di cambio</string>
     <string name="currency_name_empty">Il nome della valuta è richiesto</string>
-    <string name="new_edit_currency">Nuova / Modifica Valuta</string>
+    <string name="new_edit_currency">Nuovo/Modifica Valuta</string>
     <string name="missing_default_currency">Manca la Valuta Predefinita nelle impostazioni</string>
     <!-- transaction -->
     <string name="amount">Importo</string>
     <string name="total_amount">Importo totale</string>
     <string name="deposit">Deposito</string>
+    <string name="buy">Acquista</string>
+    <string name="sell">Vendi</string>
     <string name="status">Stato</string>
-    <string name="status_reconciled">Contabilizzata</string>
+    <string name="status_reconciled">Riconciliata</string>
     <string name="status_void">Nulla</string>
     <string name="status_follow_up">Da Monitorare</string>
     <string name="status_duplicate">Duplicata</string>
@@ -160,6 +168,7 @@
     <string name="delete_transaction">Elimina Transazione</string>
     <string name="new_transaction">Nuova transazione</string>
     <string name="error_payee_not_selected">Il beneficiario è richiesto</string>
+    <string name="error_fromaccount_not_selected">Conto di Origine richiesto</string>
     <string name="error_toaccount_not_selected">Il conto di destinazione è richiesto</string>
     <string name="error_category_not_selected">La categoria è richiesta</string>
     <string name="error_totamount_empty">L\'importo totale è richiesto</string>
@@ -213,7 +222,6 @@
     <string name="current_year">Anno corrente</string>
     <string name="future_transactions">Transazioni future</string>
     <string name="show_transaction">Visualizzazione Transazioni</string>
-    <string name="changelog">Modifiche di Versione</string>
     <string name="transaction_number">Numero transazione</string>
     <string name="widget_summary">Riepilogo</string>
     <string name="widget_all_accounts">Tutti i conti</string>
@@ -236,7 +244,7 @@
     <string name="bi_weekly">Quindicinale</string>
     <string name="monthly">Mensile</string>
     <string name="bi_monthly">Bimestrale</string>
-    <string name="quaterly">Trimestrale</string>
+    <string name="quarterly">Trimestrale</string>
     <string name="half_year">Semestrale</string>
     <string name="yearly">Annuale</string>
     <string name="four_months">Quattro Mesi</string>
@@ -265,7 +273,7 @@
     <string name="skip_next_occurrence">Salta prossima scadenza</string>
     <string name="skip_next_occurrence_confirmation">Si desidera saltare la prossima scadenza?</string>
     <string name="notification_repeating_transaction_expired">Ci sono transazioni pianificate scadute</string>
-    <string name="notification_click_to_check_repeating_transaction">Toccare per controllare le operazioni scadute</string>
+    <string name="notification_click_to_check_repeating_transaction">Toccare per controllare la transazione scadute</string>
     <string name="num_repeating_transaction_expired">%1$d Transazioni Pianificate scadute</string>
     <string name="skip">Salta</string>
     <string name="enter">Inserisci</string>
@@ -290,6 +298,10 @@
     <string name="enter_your_previous_passcode">Inserisci il tuo precedente passcode</string>
     <!--<string name="passcode_update">passcode is updated</string>-->
     <string name="passcode_not_update">codice di accesso non aggiornato</string>
+    <string name="fingerprint_passcode_deactivated">Il codice di accesso di sicurezza è stato attivato utilizzando l\'autenticazione con impronta digitale, quindi il codice di accesso è stato disattivato automaticamente, riattivare il codice di accesso con valore numerico</string>
+    <string name="preferences_fingerprint_auth_key">Chiave Di Autenticazione Impronta Digitale</string>
+    <string name="preferences_fingerprint_summary">Abilita l\'autenticazione con impronta digitale per l\'accesso e disabilita la schermata del codice di accesso. Tuttavia, l\'utente non può utilizzare l\'impronta digitale per attivare o modificare il codice di accesso.</string>
+    <string name="preferences_fingerprint_title">Autenticazione con impronta digitale</string>
     <!-- 20121217 -->
     <string name="lookups_wildcard">Per le ricerche si può utilizzare il carattere jolly %</string>
     <string name="income_vs_expenses_current_month">Entrate / Uscite: Mese Corrente</string>
@@ -300,9 +312,13 @@
     <string name="no_stock_data">Nessun Azione disposibile per questo conto</string>
     <string name="month">Mese</string>
     <string name="year">Anno</string>
-    <string name="menu_reports">Resoconti</string>
+    <string name="menu_reports">Resoconti Predefiniti</string>
+    <string name="menu_general_report_group">Resoconti Generali</string>
+    <string name="title_activity_general_report">Resoconto Generale</string>
     <string name="menu_report_income_vs_expenses">Entrate Vs Uscite</string>
     <string name="menu_report_cashflow">Flusso Di Cassa</string>
+    <string name="menu_report_summary_of_accounts">Saldo dei Conti</string>
+    <string name="asset_current_value">Valore Attuale</string>
     <string name="total">Totale</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">Storico</string>
@@ -318,6 +334,7 @@
     <string name="date_format">Formato data</string>
     <string name="financial_year_start_day">Anno Finanziario: Giorno Inizio</string>
     <string name="financial_year_start_month">Anno Finanziario: Mese Inizio</string>
+    <string name="financial_year_not_set">Imposta la data d\'inizio dell\'anno fiscale nelle impostazioni.</string>
     <string name="menu_move_database_to_external_storage">Esportazione del database</string>
     <string name="database_has_been_moved">Il database è stato spostato: %1$s</string>
     <string name="copy_database_on_external_storage_failed">Copia del database su archiviazione esterna fallita</string>
@@ -325,7 +342,7 @@
     <!-- Split Categories -->
     <string name="split_transaction">Transazione Suddivisa</string>
     <string name="split">Suddividi</string>
-    <string name="error_split_transaction_empty">E\' richiesta almeno una operazione suddivisa</string>
+    <string name="error_split_transaction_empty">È richiesta almeno una transazione suddivisa.</string>
     <string name="swipe_to_dismiss">Scorri orizzontalmente gli elementi per rimuoverli.</string>
     <string name="export_data_to_csv">Esporta dati in un file CSV</string>
     <string name="export_data_in_progress">Esportazione dei dati. Attendere prego&#8230;</string>
@@ -355,8 +372,8 @@
     <string name="synchronization_interval">Intervallo di sincronizzazione</string>
     <string name="summary_synchronization_interval">Con quale frequenza vuoi sincronizzare?</string>
     <string name="tips_new_version_dropbox">A partire dalla versione 1.2.0, Money Manager Ex per Android ha cambiato il motore di sincronizzazione di Dropbox. Gli utenti che già utilizzano la sincronizzazione con Dropbox devono aggiornare la configurazione.\nL\'autenticazione e la selezione del database si trovano nelle Impostazioni.\nA partire dalla versione 1.2.0, Money Manager Ex per Android può sincronizzare automaticamente il database.</string>
-    <string name="title_transaction_shown_balance">Mostra il saldo per ogni operazione</string>
-    <string name="summary_transaction_shown_balance">Visualizza il saldo per ogni operazione. La visualizzazione del saldo per ogni transazione potrebbe rallentare l\'applicazione</string>
+    <string name="title_transaction_shown_balance">Mostra il saldo per ogni transazione</string>
+    <string name="summary_transaction_shown_balance">Mostra il saldo per ogni transazione. La visualizzazione del saldo potrebbe rendere l\'applicazione più lenta</string>
     <string name="menu_open_database">Apri Database</string>
     <string name="database">Database</string>
     <string name="tips">Suggerimenti</string>
@@ -377,7 +394,7 @@
     <string name="libraries">Librerie</string>
     <string name="top_withdrawals_last_30_days">Top Prelievi: Ultimi 30 giorni</string>
     <string name="top_payees_last_30_days">Top Beneficiari: Ultimi 30 giorni</string>
-    <string name="upcoming_transactions">Operazioni Imminenti</string>
+    <string name="upcoming_transactions">Transazioni Imminenti</string>
     <string name="quantity">Quantità</string>
     <string name="dashboard">Cruscotto</string>
     <string name="last3months">Ultimi 3 mesi</string>
@@ -393,8 +410,8 @@
     <string name="default_status">Stato predefinito</string>
     <string name="default_payee">Beneficiario predefinito</string>
     <string name="edit_transaction">Modifica Transazione</string>
-    <string name="delete_one_selected_transaction">Sei sicuro di voler eliminare l\'operazione selezionata?</string>
-    <string name="delete_others_selected_transaction">Sei sicuro di che volere cancellare le %d operazioni selezionate?</string>
+    <string name="delete_one_selected_transaction">Sei sicuro di voler eliminare la transazione selezionata?</string>
+    <string name="delete_others_selected_transaction">Sei sicuro di voler eliminare le %d transazioni selezionate?</string>
     <string name="categories">Categorie</string>
     <string name="payees">Beneficiari</string>
     <string name="recurring_transactions">Transazioni Pianificate</string>
@@ -409,13 +426,14 @@
     <string name="result_search">Esito della ricerca</string>
     <string name="new_repeating_transaction">Nuova Transazione Pianificata</string>
     <string name="edit_repeating_transaction">Modifica Transazione Pianificata</string>
+    <string name="no_recurring_transaction">Il resoconto del flusso di cassa utilizza le transazioni pianificate, ma non sono state trovate transazioni pianificate.</string>
     <string name="path_database_not_exists">Percorso del database non esiste</string>
     <string name="database_can_not_open_write">Il database non può essere aperto in scrittura</string>
     <string name="time_frame">Periodo</string>
     <string name="show_chart">Visualizza Grafico</string>
     <string name="add_transaction">Aggiungi Transazione</string>
     <string name="welcome_header">Benevenuti in MoneyManagerEx!</string>
-    <string name="welcome_body">Tutte le operazioni in MoneyManagerEx sono assegnate ad un conto.\n\nAttualmente non hai nessun conto visibile. Modificare le impostazioni dei filtri per i conti da visualizzare, oppure\n\nselezionare una delle seguenti opzioni.</string>
+    <string name="welcome_body">Tutte le transazioni in MoneyManagerEx appartengono a conti.\n\nAttualmente non hai conti visibili. Puoi modificare il filtro per i conti visibili nelle Impostazioni oppure selezionare una delle opzioni seguenti.</string>
     <string name="welcome_body_dropbox">Se utilizzi già MoneyManagerEx su Windows, Linux o Mac puoi collegare questa applicazione ad un provider di archiviazione su cloud per sincronizzare il database</string>
     <string name="configure_sync">Configura sincronizzazione</string>
     <string name="search_text_contain_title">Ricerca testo per contenuto e non per l\'inizio del testo</string>
@@ -437,12 +455,14 @@
     <string name="loading">Caricamento in corso&#8230;</string>
     <string name="grand_total">Totale complessivo</string>
     <string name="change_status">Modifica lo stato</string>
-    <string name="duplicate_selected_transactions">Duplica le operazioni selezionate</string>
+    <string name="duplicate_selected_transactions">Duplica le transazioni selezionate</string>
     <string name="sort">Ordinamento</string>
     <string name="sort_order">Ordina per</string>
     <string name="sort_by_name">Ordina per nome</string>
     <string name="sort_by_usage">Ordina per utilizzo</string>
     <string name="sort_by_recent">Ordina per recente</string>
+    <string name="sort_date_desc">Ordina per data decrescente</string>
+    <string name="sort_date_asc">Ordina per data crescente</string>
     <string name="choose_sorting">Scegli l\'ordinamento</string>
     <string name="credit_card">Carta di credito</string>
     <string name="cash_accounts">Contanti</string>
@@ -453,9 +473,8 @@
     <string name="montly_last_bussines_day">Mensile (ultimo giorno lavorativo)</string>
     <!-- languages -->
     <string name="locale_application">Lingua dell\'applicazione</string>
-    <string name="locale_ar">Arabo</string>
     <string name="transaction_cancel_confirm">Sicuro di voler annullare le modifiche?</string>
-    <string name="keep_editing">Mantenere la modifica</string>
+    <string name="keep_editing">Mantieni la modifica</string>
     <string name="discard">Abbandona</string>
     <string name="invalid_expression">Espressione non valida</string>
     <string name="send_me_logcat">Logcat</string>
@@ -476,6 +495,7 @@
     <string name="title_activity_currency_chart">Grafico del tasso di cambio valuta</string>
     <string name="sort_by_ascending">Ordina per anno e mese crescente</string>
     <string name="sort_by_desceding">Ordina per anno e mese decrescente</string>
+    <string name="group_by">Raggruppa per</string>
     <string name="years">Anni</string>
     <string name="select_the_years_to_be_displayed">Seleziona gli anni da visualizzare</string>
     <string name="to_date">Alla data</string>
@@ -483,18 +503,20 @@
     <string name="custom_dates">Date personalizzate</string>
     <string name="pref_transaction_hide_reconciled_amounts_summary">Nascondi gli importi riconciliati dai conti nel cruscotto.</string>
     <string name="pref_transaction_hide_reconciled_amounts_title">Nascondi importi riconciliati</string>
-    <string name="pref_transaction_sort_by_type_summary">Organizza le operazioni giornaliere per tipo (deposito, trasferimento, prelievo)</string>
-    <string name="pref_transaction_sort_by_type_title">Ordina operazioni per Tipo</string>
+    <string name="pref_transaction_sort_by_type_summary">Ordina le transazioni giornaliere per tipo di transazione (deposito, trasferimento, prelievo).</string>
+    <string name="pref_transaction_sort_by_type_title">Ordina Transazioni per Tipo</string>
     <string name="warning">Avvertenza</string>
     <string name="no_transfer_splits">Si è scelto di passare al trasferimento, ma ci sono categorie suddivise nell\'operazione. Vuoi procedere e rimuovere le categorie suddivise?</string>
     <string name="qif_export">Export QIF</string>
     <string name="update_prices">Aggiornamento prezzi</string>
     <string name="update_price">Aggiornamento prezzo</string>
     <string name="download_price">Scarica prezzo</string>
-    <string name="edit_price">Modifica prezzo</string>
+    <string name="download_all_prices">Scarica tutti i prezzi</string>
     <string name="price_updated">Prezzo aggiornato</string>
     <string name="all_prices_updated">Tutti i prezzi sono stati aggiornati.</string>
     <string name="download_complete">Download completato.</string>
+    <string name="downloaded_price_for_symbol">Scaricato: %1$s @ %2$s</string>
+    <string name="downloaded_prices_count">Scaricato %1$d/%2$d prezzi</string>
     <string name="confirm_price_download">Si desidera aggiornare i prezzi online?</string>
     <string name="starting_price_update">Download prezzi, attendere prego&#8230;</string>
     <string name="database_migrate_14_to_20">Migra il database dalla versione 1.4</string>
@@ -535,16 +557,18 @@
     <string name="balance_adjustment">Correzione del saldo</string>
     <string name="cash">Contante</string>
     <string name="select_account">Seleziona conto</string>
-    <string name="invalid_transaction_number">Numero di operazione non valido</string>
+    <string name="invalid_transaction_number">Numero di transazione non valido</string>
     <string name="budgets">Budgets</string>
     <string name="budget">Budget</string>
     <string name="budget_list">Lista Budget</string>
     <string name="actual">Effettivo</string>
+    <string name="amount_available">Disponibile</string>
     <string name="base_currency_not_set">La valuta di base non è stata impostata</string>
     <string name="error">Errore</string>
     <string name="unhandled_crash">Errore imprevisto. Si prega di inviare il log.</string>
     <string name="title_activity_currency_rates_report">Tassi di cambio</string>
     <string name="frequency">Frequenza</string>
+    <string name="select_columns">Seleziona Colonne Visibili</string>
     <string name="update_available">Aggiornamento disponibile</string>
     <string name="update_available_online">C\'è un file di database aggiornato disponibile online. Vuoi aggiornare?</string>
     <string name="currency_not_found">Valuta non trovata</string>
@@ -553,14 +577,18 @@
     <string name="about_logcat_header">Potete inviarci il registro dell\'applicazione cliccando sul pulsante qui sotto.</string>
     <string name="transaction_type_filter">Filtra per tipo di operazione</string>
     <string name="status_filter">Filtra per stato</string>
-    <string name="filter_options_info">Opzioni sui filtri ed Info</string>
+    <string name="filter_options_info">Opzioni su filtro e informazioni</string>
     <!-- Password entry activity -->
     <string name="title_activity_password">Inserire la password del database</string>
     <string name="fingerprint_info">Scansiona l\'impronta digitale per sbloccare</string>
-    <string name="fingerprint_no_hardware">Il dispositivo non supporta l\'autenticazione tramite impronta digitale</string>
-    <string name="fingerprint_check_permission">Attivare l\'autorizzazione per l\'impronta digitale</string>
-    <string name="fingerprint_has_enrolled">Nessuna impronta digitale configurata. Registrare almeno un\'impronta digitale nelle impostazioni del dispositivo.</string>
-    <string name="fingerprint_is_keyguard_secure">Attiva la protezione della schermata di blocco nelle impostazioni del tuo dispositivo.</string>
+    <string name="fingerprint_no_hardware">Il dispositivo non supporta l\'autenticazione tramite impronta digitale
+</string>
+    <string name="fingerprint_check_permission">Attivare l\'autorizzazione per l\'impronta digitale
+</string>
+    <string name="fingerprint_has_enrolled">Nessuna impronta digitale configurata. Registrare almeno un\'impronta digitale nelle impostazioni del dispositivo.
+</string>
+    <string name="fingerprint_is_keyguard_secure">Attiva la protezione della schermata di blocco nelle impostazioni del tuo dispositivo.
+</string>
     <string name="income_expense_period">Periodo di entrata/uscite</string>
     <string name="income_expense_period_summary">Il periodo per la visualizzazione di entrate/uscite a piè di pagina della schermata iniziale.</string>
     <string name="appwidget_text">ESEMPIO</string>
@@ -570,16 +598,17 @@
     <string name="watchlist">Da vedere</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Data di acquisto</string>
-    <string name="stock_name">Nome Azione</string>
     <string name="symbol">Simbolo</string>
     <string name="number_of_shares">Numero di azioni</string>
     <string name="purchase_price">Prezzo d\'acquisto</string>
+    <string name="share_price">Prezzo Azione</string>
     <string name="current_price">Prezzo attuale</string>
     <string name="price_date">Data del prezzo</string>
     <string name="commission">Commissione</string>
     <string name="value">Valore</string>
     <string name="view_transactions">Visualizza transazioni</string>
     <string name="view_transactions_sub">Visualizza transazioni con sottocategorie</string>
+    <string name="open_yahoo_finance">Apri Yahoo Finance</string>
     <string name="switch_active">Attiva/Disattiva</string>
     <string name="error_downloading_symbol">Errore nell\'aggiornamento del prezzo per il simbolo</string>
     <string name="error_updating_rates">Errore nell\'aggiornamento dei tassi</string>
@@ -627,7 +656,7 @@
     <string name="budget_name">Nome del budget</string>
     <string name="budget_year">Budget per anno</string>
     <string name="budget_month">Budget per mese</string>
-    <string name="copy">Copia</string>
+    <string name="budget_month_optional">Budget Mensile (optional)</string>
     <string name="app_restart">L\'applicazione sarà chiusa per applicare le modifiche. Riavviare, prego.</string>
     <string name="print">Stampa</string>
     <string name="min_19">Per poter stampare il documento è necessario almeno Android 4.4.</string>
@@ -712,7 +741,9 @@
     <string name="filenames_differ">Il nome del file remoto e locale non è uguale. Sincronizzazione interrotta.</string>
     <string name="both_files_modified">E\' stato modificato sia il database locale che remoto!</string>
     <string name="sync_conflict">Conflitto di sincronizzazione</string>
+    <string name="request_conflict_resolve">Risolvi conflitto</string>
     <string name="no_remote_file">Selezionare il file remoto da usare per la sincronizzazione.</string>
+    <string name="request_conlict_reopen">Conflitto tra il file locale e quello remoto. Ciò significa che la copia locale non può essere sincronizzata con quella remota. Esportare il DB se si desidera salvare la propria copia locale o riaprire da remoto se si desidera caricare i dati dal file remoto.</string>
     <!-- Warnings -->
     <string name="no_accounts_available_for_selection">Non ci sono conti disponibili per la scelta. Si prega di modificare le preferenze dei filtri o contrassegnare alcuni conti come preferito.</string>
     <!-- Errors -->
@@ -720,11 +751,13 @@
     <string name="remote_file_not_found">File remoto non trovato</string>
     <string name="error_checking_remote">Controllo degli errori per modifiche remote.</string>
     <string name="no_remote_change_date">Data di modifica remota non trovata nei metadati.</string>
-    <string name="remote_unavailable">File remoto non disponibile</string>
+    <string name="remote_unavailable">File remoto non disponibile.</string>
+    <string name="request_reopen">Il file remoto non è accessibile. Ciò non consente di sincronizzare la copia locale con quella remota. Esportare il DB se si desidera salvare la propria copia locale o riaprire da remoto se si desidera caricare i dati dal file remoto.</string>
     <!-- Select database screen -->
     <string name="intro_text">Per iniziare a utilizzare Money Manager Ex, è necessario avere un file di database per memorizzare i dati. Si prega di selezionare una delle opzioni disponibili qui sotto.</string>
     <string name="intro_create_db">Puoi creare un nuovo file e impostare le preferenze iniziali.</string>
     <string name="intro_open_db">O puoi selezionare un file esistente dal tuo dispositivo.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Per utilizzare i servizi cloud, apri il file da un provider preferito di documenti.</string>
     <!-- Create Database screen -->
     <string name="select_language">Seleziona lingua</string>
@@ -735,6 +768,7 @@
     <string name="save">Salva</string>
     <string name="title_budget_show_simple_view">Mostra vista semplificata budget</string>
     <string name="summary_budget_show_simple_view">Se selezionato usa la vista semplificata per i budget</string>
+    <string name="title_budget_reload_forecast">Ricarica Transazione Pianificata</string>
     <string name="title_pref_budget_financial_year">Utilizzare l\'esercizio finanziario nel Budget</string>
     <string name="summary_pref_budget_financial_year">Se selezionato, i bilanci utilizzano l\'esercizio finanziario anziché l\'anno civile</string>
     <string name="shares">Azioni</string>
@@ -756,8 +790,11 @@
     <string name="notification_channel_remotefile__description">Notifica Operazione su File Remota</string>
     <string name="notification_channel_fileoperation_downloadin">Download Mmex</string>
     <string name="notification_channel_fileoperation_uploadin">Caricamento MMEX</string>
-    <string name="notification_channel_fileoperation_complete">Caricamento Mmex completato</string>
+    <string name="notification_channel_fileoperation_complete">Caricamento Mmex completato
+</string>
     <string name="notification_channel_fileoperation_conflict">Conflitto Di Sincronizzazione Mmex</string>
+    <string name="notification_channel_syncing">Sincronizza Canale</string>
+    <string name="notification_channel_syncing__description">Sincronizza in corso canale di notifica</string>
     <string name="show">Mostra</string>
     <string name="attachment_folder">Cartella Allegati</string>
     <string name="attachment_folder_summary">Seleziona la cartella in cui verranno salvati gli allegati</string>
@@ -767,4 +804,41 @@
     <!-- Builder button -->
     <string name="CLEAR_ALL">Cancella tutto</string>
     <string name="empty_color_message">Scegli un colore</string>
+    <string name="menu_show_inactive">Mostra inattivo</string>
+    <string name="btn_continue">Continua</string>
+    <!--- New navigation mode -->
+    <string name="dismiss">Ignora</string>
+    <string name="category_nav_mode">È disponibile un nuovo metodo di navigazione nel menu</string>
+    <string name="remember_later">Ricordamelo più tardi</string>
+    <!--Upload/Downlaod warnning -->
+    <string name="upload_warning">Carica Avviso</string>
+    <string name="download_warning">Scarica Avviso</string>
+    <string name="remote_file_change">Indicatore di modifiche al file remoto:</string>
+    <string name="local_file_change">Indicatore di modifiche file locali: </string>
+    <string name="msg_uploading_overwrite">Il caricamento sovrascriverà la tua versione remota.\nVuoi continuare?</string>
+    <string name="msg_downloading_overwrite">Il download sovrascriverà la tua versione locale.\nVuoi continuare?</string>
+    <string name="menu_account_filter_all">Tutti i conti</string>
+    <string name="cash_ledger">Libro Cassa</string>
+    <!-- Merge -->
+    <string name="merge_take_ours">Mantieni versione locale</string>
+    <string name="merge_take_theirs">Prendi versione remota</string>
+    <!-- Error Handling -->
+    <string name="title_activity_auth">Ops! Qualcosa è andato storto.</string>
+    <string name="bad_error_occurs">Siamo spiacenti di notare un errore in atteso. Vi preghiamo di segnalarlo agli sviluppatori. </string>
+    <string name="estimatedForPeriod">Stima Per Il Periodo</string>
+    <string name="forecast_remain">Previsione Rimanente</string>
+    <string name="forecast_calculate">Calcolo la previsione. Attendere&#8230;</string>
+    <string name="enter_budget">Inserisci Budget</string>
+    <string name="enter_budget_value">Per la categoria %1$s, impostare il budget per il periodo. Utilizzare negativo per le spese, positivo per le entrate:</string>
+    <string name="enter_budget_value_plus_minus">Inserisci nuovo valore</string>
+    <string name="merge_table">"Unione Tabella: "</string>
+    <!-- changelog -->
+    <string name="changelog">Modifiche di Versione</string>
+    <string name="changelog_title">Novità importanti!!</string>
+    <string name="changelog_1086">Nuova versione 5.4\n- Aggiunta la nuova funzionalità Beta per effettuare l\'unione di database. Prova a unire i file quando entrambi vengono modificati. Abilitala in Impostazioni -&gt; Sincronizzazione -&gt; Unisci</string>
+    <string name="changelog_1104">Nuova versione 5.5\n-Compatibilità completa con Android 16 e modalità edge-to-edge</string>
+    <string name="currency_save_error">Errore durante l\'inserimento della valuta. Probabilmente la valuta %s è già definita.</string>
+    <string name="menu_cashflow_24_months">Vista 24 mesi</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

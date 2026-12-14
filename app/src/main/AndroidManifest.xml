@@ -17,8 +17,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- xmlns:tools="http://schemas.android.com/tools" -->
-
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -38,7 +36,12 @@
 
     <!-- new post notification management -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    
+
+    <!-- add foreground permission for sync -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+
     <supports-screens
         android:largeScreens="true"
         android:xlargeScreens="true" />
@@ -52,10 +55,16 @@
         android:allowBackup="true"
         android:backupAgent=".core.MoneyManagerBackupAgentHelper"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/application_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="${appName}"
         android:theme="@style/Theme.Splash"
+        android:networkSecurityConfig="@xml/network_security_config"
         tools:replace="android:label"
         android:supportsRtl="true">
+
+        <activity android:name=".reports.GeneralReportActivity" />
+        <activity android:name=".reports.SummaryOfStocksReportActivity" />
+
         <meta-data
             android:name="com.google.android.backup.api_key"
             android:value="AEdPqrEAAAAIV3RVD4VMl2dthsS81qkxq7MW12Iy_LR3_gWXuQ" />
@@ -119,15 +128,7 @@
                 android:resource="@xml/widget_info_single_account" />
         </receiver>
 
-        <receiver android:name=".notifications.SmsReceiverTransactions"
-                  android:label="SMS Receiver" android:exported="true">
-            <intent-filter >
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
-            </intent-filter>
-        </receiver>
-
         <!-- activities -->
-
         <activity
                 android:name=".home.MainActivity"
                 android:exported="true">
@@ -175,7 +176,9 @@
         </activity>
         <activity
                 android:name=".transactions.CheckingTransactionEditActivity"
-                android:label="@string/new_edit_transaction" android:exported="true">
+                android:label="@string/new_edit_transaction"
+                android:windowSoftInputMode="adjustResize"
+                android:exported="true">
 
             <intent-filter>
                 <action android:name="android.intent.action.EDIT" />
@@ -230,7 +233,9 @@
         </activity>
         <activity
                 android:name=".account.AccountEditActivity"
-                android:label="@string/account_list" android:exported="true">
+                android:label="@string/account_list"
+                android:windowSoftInputMode="adjustResize"
+                android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.EDIT" />
                 <action android:name="android.intent.action.INSERT" />
@@ -253,7 +258,7 @@
             android:label="@string/preferences_general" />
         <activity
             android:name=".settings.LookFeelSettingsActivity"
-            android:label="@string/preferences_dispaly" />
+            android:label="@string/preferences_display" />
         <activity
             android:name=".settings.BehaviourSettingsActivity"
             android:label="@string/preferences_behaviour" />
@@ -269,6 +274,32 @@
         <activity
             android:name=".settings.DatabaseSettingsActivity"
             android:label="@string/database" />
+        <activity android:name=".passcode.PasscodeActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="${applicationId}.custom.intent.action.REQUEST_PASSWORD" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".reports.IncomeVsExpensesActivity"
+            android:label="@string/menu_report_income_vs_expenses" />
+        <activity
+            android:name=".reports.cashflow.CashFlowReportActivity"
+            android:label="@string/menu_report_cashflow" />
+        <activity
+            android:name=".reports.PayeesReportActivity"
+            android:label="@string/payee" />
+        <activity
+            android:name=".reports.CategoriesReportActivity"
+            android:label="@string/category" />
+        <activity
+            android:name=".reports.SummaryOfAccountsReportActivity"
+            android:label="@string/menu_report_summary_of_accounts" />
+        <activity
+            android:name=".reports.SummaryOfAccountsChartActivity"
+            android:label="@string/menu_report_summary_of_accounts" />
+        <activity
+            android:name=".reports.SummaryOfAssetsReportActivity"
+            android:label="@string/menu_report_summary_of_assets" />
         <activity
                 android:name=".settings.SyncPreferencesActivity"
                 android:label="@string/synchronization"
@@ -282,23 +313,6 @@
                 <data android:scheme="com.money.manager.ex" />
             </intent-filter>
         </activity>
-        <activity android:name=".passcode.PasscodeActivity" android:exported="true">
-            <intent-filter>
-                <action android:name="${applicationId}.custom.intent.action.REQUEST_PASSWORD" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".reports.IncomeVsExpensesActivity"
-            android:label="@string/menu_report_income_vs_expenses" />
-        <activity
-            android:name=".reports.CashFlowReportActivity"
-            android:label="@string/menu_report_cashflow" />
-        <activity
-            android:name=".reports.PayeesReportActivity"
-            android:label="@string/payee" />
-        <activity
-            android:name=".reports.CategoriesReportActivity"
-            android:label="@string/category" />
         <activity
             android:name=".search.SearchActivity"
             android:label="@string/search" />
@@ -328,7 +342,7 @@
             android:label="@string/title_activity_currency_chart"
             android:screenOrientation="landscape" />
         <activity
-            android:name=".budget.BudgetsActivity"
+            android:name=".budget.BudgetListActivity"
             android:label="@string/budgets" />
         <activity android:name=".widget.SingleAccountWidgetConfigureActivity" android:exported="true">
             <intent-filter>
@@ -338,6 +352,9 @@
         <activity
             android:name=".investment.InvestmentTransactionEditActivity"
             android:label="@string/investment" />
+        <activity
+            android:name=".investment.StockTransactionListActivity"
+            android:label="@string/transactions" />
         <activity
             android:name=".common.WebViewActivity"
             android:label="@string/donate" />
@@ -357,6 +374,8 @@
         <activity
             android:name=".common.CalculatorActivity"
             android:label="@string/app_name" />
+
+        <activity android:name=".sync.PocketBaseSetupActivity" />
 
         <!-- providers -->
 
@@ -389,7 +408,9 @@
         <service
             android:name=".sync.SyncService"
             android:exported="false"
-            android:permission="android.permission.BIND_JOB_SERVICE">
+            android:foregroundServiceType="dataSync"
+            android:permission="android.permission.BIND_JOB_SERVICE" >
+
             <intent-filter>
                 <action android:name="${applicationId}.sync.action.SYNC" />
                 <action android:name="${applicationId}.sync.action.DOWNLOAD" />
@@ -443,6 +464,15 @@
             android:resource="@dimen/app_minimumsize_h" />
 
         <activity android:name=".investment.PriceEditActivity" />
+
+        <!-- Error Handling -->
+        <activity
+            android:process=":crashreport"
+            android:name=".crashreport.CrashReportActivity"
+            android:label="@string/title_activity_auth"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar" />
+
     </application>
 
 </manifest>

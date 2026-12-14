@@ -24,6 +24,7 @@ import android.database.sqlite.SQLiteQueryBuilder;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -34,6 +35,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import com.money.manager.ex.R;
+import com.money.manager.ex.account.AccountTypes;
 import com.money.manager.ex.core.TransactionTypes;
 import com.money.manager.ex.core.UIHelper;
 import com.money.manager.ex.currency.CurrencyService;
@@ -46,8 +48,12 @@ import org.parceler.Parcels;
 
 import java.util.ArrayList;
 
+import androidx.annotation.NonNull;
+import androidx.core.view.MenuHost;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.Lifecycle;
 import androidx.loader.content.Loader;
 import info.javaperformance.money.Money;
 import info.javaperformance.money.MoneyFactory;
@@ -99,16 +105,46 @@ public class CategoriesReportFragment
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
+    protected void addCustomMenuProviders(MenuHost menuHost) {
+        super.addCustomMenuProviders(menuHost);
+        // add menu
+        menuHost.addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                // pie chart
+                MenuItem itemChart = menu.findItem(R.id.menu_chart);
+                if (itemChart != null) {
+                    itemChart.setVisible(!(((CategoriesReportActivity) getActivity()).mIsDualPanel));
+                    UIHelper uiHelper = new UIHelper(getActivity());
+                    itemChart.setIcon(uiHelper.resolveAttribute(R.attr.ic_action_pie_chart));
+                }
+            }
 
-        // pie chart
-        MenuItem itemChart = menu.findItem(R.id.menu_chart);
-        if (itemChart != null) {
-            itemChart.setVisible(!(((CategoriesReportActivity) getActivity()).mIsDualPanel));
-            UIHelper uiHelper = new UIHelper(getActivity());
-            itemChart.setIcon(uiHelper.resolveAttribute(R.attr.ic_action_pie_chart));
-        }
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.menu_chart) {
+                    showChart();
+                    return true;
+                }
+
+                if (item.getItemId() < 0) {
+                    // category
+                    String whereClause = getWhereClause();
+                    if (!TextUtils.isEmpty(whereClause))
+                        whereClause += " AND ";
+                    else
+                        whereClause = "";
+                    whereClause += " " + QueryMobileData.CATEGID + "=" + Math.abs(item.getItemId());
+                    //create arguments
+                    Bundle args = new Bundle();
+                    args.putString(KEY_WHERE_CLAUSE, whereClause);
+                    //starts loader
+                    startLoader(args);
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     // Loader
@@ -127,7 +163,7 @@ public class CategoriesReportFragment
 
             Money totalAmount = MoneyFactory.fromString("0");
             while (data.moveToNext()) {
-                String totalRow = data.getString(data.getColumnIndex("TOTAL"));
+                String totalRow = data.getString(data.getColumnIndexOrThrow("TOTAL"));
                 if (!TextUtils.isEmpty(totalRow)) {
                     totalAmount = totalAmount.add(MoneyFactory.fromString(totalRow));
                 } else {
@@ -144,33 +180,10 @@ public class CategoriesReportFragment
             }
 
             if (((CategoriesReportActivity) getActivity()).mIsDualPanel) {
-                Handler handler = new Handler();
+                Handler handler = new Handler(Looper.getMainLooper());
                 handler.postDelayed(() -> showChart(), 1000);
             }
         }
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.menu_chart) {
-            showChart();
-        }
-
-        if (item.getItemId() < 0) {
-            // category
-            String whereClause = getWhereClause();
-            if (!TextUtils.isEmpty(whereClause))
-                whereClause += " AND ";
-            else
-                whereClause = "";
-            whereClause += " " + QueryMobileData.CATEGID + "=" + Math.abs(item.getItemId());
-            //create arguments
-            Bundle args = new Bundle();
-            args.putString(KEY_WHERE_CLAUSE, whereClause);
-            //starts loader
-            startLoader(args);
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     @Override
@@ -179,21 +192,25 @@ public class CategoriesReportFragment
         String whereClause = getWhereClause();
         if (whereClause == null) whereClause = "";
 
-        int start = whereClause.indexOf("/** */");
-        if (start > 0) {
-            int end = whereClause.indexOf("/** */", start + 1) + "/** */".length();
+        String markStart = "/** START */";
+        String markEnd = "/** END */";
+
+        int start = whereClause.indexOf(markStart);
+        int end   = whereClause.indexOf(markEnd);
+        if (start > 0 || end > 0) {
+            end += markEnd.length();
             whereClause = whereClause.substring(0, start) + whereClause.substring(end);
             // trim some space
             whereClause = whereClause.trim();
         }
 
         if (!TextUtils.isEmpty(whereClause)) {
-            whereClause += " /** */AND ";
+            whereClause = "(" + whereClause +" ) " + markStart + " AND ";
         } else {
-            whereClause = "/** */";
+            whereClause += markStart;
         }
         // use token to replace criteria
-        whereClause += "(" + QueryMobileData.Category + " Like '%" + newText + "%')";
+        whereClause += "(" + QueryMobileData.Category + " Like '%" + newText + "%')" + markEnd;
 
         //create arguments
         Bundle args = new Bundle();
@@ -216,10 +233,22 @@ public class CategoriesReportFragment
         };
 
         String selection = QueryMobileData.Status + "<>'V' AND " +
-            QueryMobileData.TransactionType + " IN ('Withdrawal', 'Deposit')";
+            QueryMobileData.TransactionType + " IN ('Withdrawal', 'Deposit')" +
+// ignore Stock Movement
+                " AND " +
+                QueryMobileData.ACCOUNTTYPE + "<>'"+ AccountTypes.SHARES.toString()  +"' AND " +
+                QueryMobileData.TOACCOUNTTYPE + "<>'"+ AccountTypes.SHARES.toString() +"'" +
+                " AND " + QueryMobileData.ID + " NOT IN (" +
+                "SELECT CHECKINGACCOUNTID FROM TRANSLINK_V1 WHERE LOWER(LINKTYPE)='stock' " +
+                "UNION SELECT CHECKINGACCOUNTID FROM SHAREINFO_V1)";
+        String accountFilterSelection = getAccountFilterSelection(QueryMobileData.ACCOUNTID);
+        if (!TextUtils.isEmpty(accountFilterSelection)) {
+            selection += " AND " + accountFilterSelection;
+        }
         if (!TextUtils.isEmpty(whereClause)) {
             selection += " AND " + whereClause;
         }
+
 
         String groupBy = QueryMobileData.CATEGID + ", " + QueryMobileData.Category;
 
@@ -275,6 +304,7 @@ public class CategoriesReportFragment
         parameters.category = category;
         parameters.dateFrom = mDateFrom;
         parameters.dateTo = mDateTo;
+        parameters.accountFilterWhere = getAccountFilterSelection(QueryMobileData.ACCOUNTID);
 
         showSearchActivityFor(parameters);
     }
@@ -294,9 +324,9 @@ public class CategoriesReportFragment
         // process cursor
         while (cursor.moveToNext()) {
             ValuePieEntry item = new ValuePieEntry();
-            String category = cursor.getString(cursor.getColumnIndex(QueryMobileData.Category));
+            String category = cursor.getString(cursor.getColumnIndexOrThrow(QueryMobileData.Category));
             // total
-            double total = Math.abs(cursor.getDouble(cursor.getColumnIndex("TOTAL")));
+            double total = Math.abs(cursor.getDouble(cursor.getColumnIndexOrThrow("TOTAL")));
             // check if category is empty
             if (TextUtils.isEmpty(category)) {
                 category = getString(R.string.empty_category);

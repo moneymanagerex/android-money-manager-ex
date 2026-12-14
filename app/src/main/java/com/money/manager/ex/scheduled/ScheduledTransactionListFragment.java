@@ -20,26 +20,19 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.Cursor;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.ContextMenu;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
-import android.widget.ListAdapter;
 import android.widget.ListView;
 
-import androidx.core.content.ContextCompat;
-import androidx.fragment.app.FragmentTransaction;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.content.Loader;
 
 import com.mikepenz.fontawesome_typeface_library.FontAwesome;
-import com.mikepenz.mmex_icon_font_typeface_library.MMXIconFont;
 import com.money.manager.ex.MmexApplication;
 import com.money.manager.ex.R;
 import com.money.manager.ex.adapter.AllDataAdapter;
@@ -56,12 +49,6 @@ import com.money.manager.ex.servicelayer.RecurringTransactionService;
 import com.money.manager.ex.transactions.CheckingTransactionEditActivity;
 import com.money.manager.ex.transactions.EditTransactionActivityConstants;
 import com.money.manager.ex.utils.MmxDateTimeUtils;
-import com.roomorama.caldroid.CaldroidFragment;
-import com.roomorama.caldroid.CaldroidListener;
-
-import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
 
 import javax.inject.Inject;
 
@@ -76,13 +63,21 @@ public class ScheduledTransactionListFragment
     extends BaseListFragment
     implements LoaderManager.LoaderCallbacks<Cursor> {
 
+    private final ActivityResultLauncher<Intent> resultLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == ScheduledTransactionListActivity.RESULT_OK) {
+                    getLoaderManager().restartLoader(ID_LOADER_REPEATING, null, this);
+                }
+            });
+
     private static final int REQUEST_ADD_REPEATING_TRANSACTION = 1001;
     private static final int REQUEST_ADD_TRANSACTION = 1002;
     private static final int REQUEST_EDIT_REPEATING_TRANSACTION = 1003;
+    private static final int REQUEST_COPY_TRANSACTION = 1004;
 
     private static final int ID_LOADER_REPEATING = 0;
 
-    private static QueryBillDeposits mBillDeposits;
+    private QueryBillDeposits mBillDeposits;
 
     @Inject
     Lazy<MmxDateTimeUtils> dateTimeUtilsLazy;
@@ -98,20 +93,22 @@ public class ScheduledTransactionListFragment
         mBillDeposits = new QueryBillDeposits(getActivity());
         // set list view
         setEmptyText(getActivity().getResources().getString(R.string.repeating_empty_transaction));
-        setHasOptionsMenu(true);
+        // setHasOptionsMenu(true);
         registerForContextMenu(getListView());
         getListView().setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-        UIHelper uiHelper = new UIHelper(getActivity());
-        getListView().setDivider(new ColorDrawable(uiHelper.resolveAttribute(R.attr.theme_background_color)));
+
+        // create adapter once so we can swap cursor on reload and preserve
+        // the list position / focus (same approach used in AccountListFragment)
+        AllDataAdapter adapter = new AllDataAdapter(getActivity(), null,
+            AllDataAdapter.TypeCursor.RECURRINGTRANSACTION);
+        setListAdapter(adapter);
 
         setListShown(false);
 
         getLoaderManager().initLoader(ID_LOADER_REPEATING, null, this);
 
         // show floating button.
-        setFloatingActionButtonVisible(true);
-        attachFloatingActionButtonToListView();
-
+        setFabVisible(true);
     }
 
     @Override
@@ -120,7 +117,7 @@ public class ScheduledTransactionListFragment
 
         MmexApplication.getApp().iocComponent.inject(this);
 
-        setHasOptionsMenu(true);
+        // setHasOptionsMenu(true);
         Intent i = getActivity().getParentActivityIntent();
     }
 
@@ -130,29 +127,7 @@ public class ScheduledTransactionListFragment
         startRecurringTransactionEditActivity(null, REQUEST_ADD_REPEATING_TRANSACTION);
     }
 
-    // Menu
 
-    @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-
-//        MenuInflater inflater = getMenuInflater();
-        inflater.inflate(R.menu.menu_item_calendar, menu);
-        MenuItem calendar = menu.findItem(R.id.menuCalendar);
-        if (calendar != null) {
-            Drawable icon = new UIHelper(getActivity()).getIcon(MMXIconFont.Icon.mmx_calendar);
-            calendar.setIcon(icon);
-        }
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        // handle calendar
-        if (item.getItemId() == R.id.menuCalendar) {
-            showCaldroidFragment();
-        }
-        return super.onOptionsItemSelected(item);
-    }
 
     @Override
     public void onListItemClick(ListView l, View v, int position, long id) {
@@ -188,27 +163,25 @@ public class ScheduledTransactionListFragment
             handler.showMessage("no context menu info");
             return false;
         }
-        AdapterView.AdapterContextMenuInfo info = (AdapterView.AdapterContextMenuInfo) menuInfo;
-
+        AdapterView.AdapterContextMenuInfo info;
+        try {
+            info = (AdapterView.AdapterContextMenuInfo) menuInfo;
+        } catch ( Exception e ) {
+            return  false;
+        }
         int menuItemId = item.getItemId();
         long scheduledTransactionId = info.id;
 
-        switch (menuItemId) {
-            case R.id.menu_enter_next_occurrence:
-                showCreateTransactionActivity(scheduledTransactionId);
-                break;
-
-            case R.id.menu_skip_next_occurrence:
-                confirmSkip(scheduledTransactionId);
-                break;
-
-            case R.id.menu_edit:
-                startRecurringTransactionEditActivity(scheduledTransactionId, REQUEST_EDIT_REPEATING_TRANSACTION);
-                break;
-
-            case R.id.menu_delete:
-                confirmDelete(scheduledTransactionId);
-                break;
+        if (menuItemId == R.id.menu_enter_next_occurrence) {
+            showCreateTransactionActivity(scheduledTransactionId);
+        } else if (menuItemId == R.id.menu_skip_next_occurrence) {
+            confirmSkip(scheduledTransactionId);
+        } else if (menuItemId == R.id.menu_edit) {
+            startRecurringTransactionEditActivity(scheduledTransactionId, REQUEST_EDIT_REPEATING_TRANSACTION);
+        } else if (menuItemId == R.id.menu_duplicate_transactions) {
+            startRecurringTransactionEditActivity(scheduledTransactionId, REQUEST_COPY_TRANSACTION);
+        } else if (menuItemId == R.id.menu_delete) {
+            confirmDelete(scheduledTransactionId);
         }
 
         return false;
@@ -249,14 +222,20 @@ public class ScheduledTransactionListFragment
         if (loader.getId() == ID_LOADER_REPEATING) {
             if (data == null) return;
 
-            AllDataAdapter adapter = new AllDataAdapter(getActivity(), data,
-                    AllDataAdapter.TypeCursor.RECURRINGTRANSACTION);
-            setListAdapter(adapter);
+            // reuse existing adapter and swap cursor to preserve list scroll/focus
+            AllDataAdapter adapter = (AllDataAdapter) getListAdapter();
+            if (adapter != null) {
+                adapter.changeCursor(data);
+            } else {
+                adapter = new AllDataAdapter(getActivity(), data,
+                        AllDataAdapter.TypeCursor.RECURRINGTRANSACTION);
+                setListAdapter(adapter);
+            }
 
             if (isResumed()) {
                 setListShown(true);
                 if (data.getCount() <= 0 && getFloatingActionButton() != null)
-                    getFloatingActionButton().show(true);
+                    setFabVisible(true);
             } else {
                 setListShownNoAnimation(true);
             }
@@ -273,24 +252,6 @@ public class ScheduledTransactionListFragment
         mCurFilter = !TextUtils.isEmpty(newText) ? newText : null;
         getLoaderManager().restartLoader(ID_LOADER_REPEATING, null, this);
         return true;
-    }
-
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (resultCode == ScheduledTransactionListActivity.RESULT_OK) {
-//                switch (requestCode) {
-//                    case REQUEST_ADD_REPEATING_TRANSACTION:
-//                        break;
-//                    case REQUEST_ADD_TRANSACTION:
-//                        break;
-//                    case REQUEST_EDIT_REPEATING_TRANSACTION:
-//                        break;
-//                }
-            // Always reload the activity?
-            getLoaderManager().restartLoader(ID_LOADER_REPEATING, null, this);
-        }
     }
 
     @Override
@@ -356,76 +317,7 @@ public class ScheduledTransactionListFragment
                 .show();
     }
 
-    private void showCaldroidFragment() {
-        Locale appLocale = MmexApplication.getApp().getAppLocale();
-        CaldroidFragment caldroidFragment = new CaldroidFragment();
 
-
-        // Customization
-        Bundle args = new Bundle();
-        Calendar cal = Calendar.getInstance(appLocale);
-        args.putInt(CaldroidFragment.MONTH, cal.get(Calendar.MONTH) + 1);
-        args.putInt(CaldroidFragment.YEAR, cal.get(Calendar.YEAR));
-        args.putInt(CaldroidFragment.START_DAY_OF_WEEK, dateTimeUtilsLazy.get().getFirstDayOfWeek());
-        if (new UIHelper(getActivity()).isUsingDarkTheme()) {
-            args.putInt(CaldroidFragment.THEME_RESOURCE, com.caldroid.R.style.CaldroidDefaultDark);
-        }
-        // disable switching month for now.
-        args.putBoolean(CaldroidFragment.SHOW_NAVIGATION_ARROWS, Boolean.FALSE);
-        args.putBoolean(CaldroidFragment.ENABLE_SWIPE, Boolean.FALSE);
-        caldroidFragment.setArguments(args);
-
-        // add different background for dates with events.
-        showDatesWithEvents(caldroidFragment);
-
-        // behaviour
-        caldroidFragment.setCaldroidListener(getCalendarListener());
-
-        FragmentTransaction t = getActivity().getSupportFragmentManager()
-                .beginTransaction();
-        t.replace(R.id.fragmentMain, caldroidFragment);
-        t.addToBackStack(null);
-        t.commit();
-    }
-
-    private CaldroidListener getCalendarListener() {
-        return new CaldroidListener() {
-
-            @Override
-            public void onSelectDate(Date date, View view) {
-//                fragment.setCalendarDate(date);
-                // todo show the recurring transactions on this date.
-            }
-
-            @Override
-            public void onChangeMonth(int month, int year) {
-            }
-
-            @Override
-            public void onLongClickDate(Date date, View view) {
-            }
-
-            @Override
-            public void onCaldroidViewCreated() {
-            }
-
-        };
-    }
-
-    private void showDatesWithEvents(CaldroidFragment caldroid) {
-        ListAdapter adapter = getListAdapter();
-        if (adapter == null) return;
-        int count = adapter.getCount();
-        ColorDrawable orange = new ColorDrawable(ContextCompat.getColor(requireActivity(), R.color.holo_orange_dark));
-        RecurringTransaction tx = RecurringTransaction.createInstance();
-
-        for (int i = 0; i < count; i++) {
-            Cursor cursor = (Cursor) adapter.getItem(i);
-            tx.loadFromCursor(cursor);
-
-            caldroid.setBackgroundDrawableForDate(orange, tx.getPaymentDate());
-        }
-    }
 
     private void showCreateTransactionActivity(long scheduledTransactionId) {
         ScheduledTransactionRepository repo = new ScheduledTransactionRepository(getActivity());
@@ -437,7 +329,7 @@ public class ScheduledTransactionListFragment
         intent.putExtra(EditTransactionActivityConstants.KEY_BDID_ID, scheduledTransactionId);
         intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_SOURCE, "ScheduledTransactionListFragment.java");
         // start for insert new transaction
-        startActivityForResult(intent, REQUEST_ADD_TRANSACTION);
+        resultLauncher.launch(intent);
     }
 
     /**
@@ -453,11 +345,15 @@ public class ScheduledTransactionListFragment
         // check transId not null
         if (billDepositsId != null) {
             intent.putExtra(ScheduledTransactionEditActivity.KEY_BILL_DEPOSITS_ID, billDepositsId);
-            intent.setAction(Intent.ACTION_EDIT);
+            if (purposeCode == REQUEST_COPY_TRANSACTION) {
+                intent.setAction(Intent.ACTION_INSERT);
+            } else {
+                intent.setAction(Intent.ACTION_EDIT);
+            }
         } else {
             intent.setAction(Intent.ACTION_INSERT);
         }
         // launch activity
-        startActivityForResult(intent, purposeCode);
+        resultLauncher.launch(intent);
     }
 }

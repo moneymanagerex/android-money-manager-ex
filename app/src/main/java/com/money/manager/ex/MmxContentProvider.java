@@ -42,17 +42,26 @@ import com.money.manager.ex.datalayer.AccountTransactionRepository;
 import com.money.manager.ex.datalayer.BudgetEntryRepository;
 import com.money.manager.ex.datalayer.BudgetRepository;
 import com.money.manager.ex.datalayer.CategoryRepository;
+import com.money.manager.ex.datalayer.CurrencyHistoryRepository;
+import com.money.manager.ex.datalayer.CustomFieldDataRepository;
+import com.money.manager.ex.datalayer.CustomFieldRepository;
+import com.money.manager.ex.datalayer.InfoRepository;
 import com.money.manager.ex.datalayer.PayeeRepository;
 import com.money.manager.ex.datalayer.AttachmentRepository;
+import com.money.manager.ex.datalayer.ReportRepository;
+import com.money.manager.ex.datalayer.RepositoryBase;
 import com.money.manager.ex.datalayer.ScheduledTransactionRepository;
 import com.money.manager.ex.datalayer.SplitCategoryRepository;
 import com.money.manager.ex.datalayer.SplitScheduledCategoryRepository;
 import com.money.manager.ex.datalayer.StockRepository;
 import com.money.manager.ex.datalayer.StockHistoryRepository;
+import com.money.manager.ex.datalayer.ShareInfoRepository;
+import com.money.manager.ex.datalayer.TransactionLinkRepository;
 import com.money.manager.ex.datalayer.TagRepository;
 import com.money.manager.ex.datalayer.TaglinkRepository;
 import com.money.manager.ex.nestedcategory.QueryNestedCategory;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -90,6 +99,18 @@ public class MmxContentProvider
     public static String getAuthority() {
         return mAuthority;
     }
+    public static List<RepositoryBase> getRegisterDataSetForTables() {
+        if (mapContent == null)
+            return null;
+        List<RepositoryBase> objMoneyManager = new ArrayList<>();
+        for (int i = 0; i < mapContent.size(); i++) {
+            if ( mapContent.get(i) instanceof RepositoryBase &&
+                    ((RepositoryBase)mapContent.get(i)).getType() == DatasetType.TABLE) {
+                objMoneyManager.add((RepositoryBase)mapContent.get(i));
+            }
+        }
+        return objMoneyManager;
+    }
 
     public static void setAuthority(String mAuthority) {
         MmxContentProvider.mAuthority = mAuthority;
@@ -117,6 +138,8 @@ public class MmxContentProvider
                 new SplitScheduledCategoryRepository(context),
                 new StockRepository(context),
                 new StockHistoryRepository(context),
+                new TransactionLinkRepository(context),
+                new ShareInfoRepository(context),
                 new QueryAccountBills(context),
                 new QueryAllData(context),
                 new QueryBillDeposits(context),
@@ -125,8 +148,13 @@ public class MmxContentProvider
                 new QueryMobileData(context),
                 new SQLDataSet(),
                 new QueryNestedCategory(context),
+                new ReportRepository(context),
                 new TagRepository(context),
-                new TaglinkRepository(context)
+                new TaglinkRepository(context),
+                new CurrencyHistoryRepository(context),
+                new CustomFieldRepository(context),
+                new CustomFieldDataRepository(context),
+                new InfoRepository(context)
         );
 
         // Cycle all data sets for th
@@ -337,7 +365,14 @@ public class MmxContentProvider
 
     public void resetDatabase() {
         if (openHelper != null) {
-            //       openHelper.get().close();
+            try {
+                MmxOpenHelper helper = openHelper.get();
+                if (helper != null) {
+                    helper.close();
+                }
+            } catch (Exception e) {
+                Timber.e(e, "Error closing openHelper in content provider");
+            }
         }
 
         openHelper = null;
@@ -380,37 +415,33 @@ public class MmxContentProvider
 
         // check type of instance data set
         if (sourceObject instanceof Dataset) {
-            Dataset dataset = ((Dataset) sourceObject);
-            String query = prepareQuery(dataset.getSource(), projection, selection, sortOrder);
+            Dataset dataset = (Dataset) sourceObject;
+            String query;
+            String[] args;
 
             switch (dataset.getType()) {
                 case QUERY:
                 case TABLE:
                 case VIEW:
-                    if (selectionArgs == null) {
-                        cursor = database.query(query);
-                    } else {
-                        cursor = database.query(query, selectionArgs);
-                    }
+                    query = prepareQuery(dataset.getSource(), projection, selection, sortOrder);
+                    args = selectionArgs;
                     break;
                 case SQL:
-                    cursor = database.query(selection, selectionArgs);
+                    query = selection;
+                    args = selectionArgs;
                     break;
                 default:
                     throw new IllegalArgumentException("Type of dataset not defined");
             }
+
+            cursor = database.query(query, args);
+            // notify listeners waiting for the data is ready
+            cursor.setNotificationUri(Objects.requireNonNull(getContext()).getContentResolver(), uri);
+            Timber.v("Rows returned: %d", cursor.getCount());
+            return cursor;
         } else {
             throw new IllegalArgumentException("Object sourceObject of mapContent is not instance of dataset");
         }
-
-        // notify listeners waiting for the data is ready
-        cursor.setNotificationUri(Objects.requireNonNull(getContext()).getContentResolver(), uri);
-
-        if (!cursor.isClosed()) {
-            Timber.v("Rows returned: %d", cursor.getCount());
-        }
-
-        return cursor;
     }
 
     private void logQuery(Dataset dataset, String[] projection, String selection,

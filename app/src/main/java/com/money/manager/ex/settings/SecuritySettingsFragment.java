@@ -21,12 +21,16 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+
 import com.money.manager.ex.passcode.PasscodeActivity;
 import com.money.manager.ex.R;
 import com.money.manager.ex.core.Passcode;
 import com.money.manager.ex.core.UIHelper;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.biometric.BiometricManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
@@ -37,17 +41,31 @@ import androidx.preference.PreferenceScreen;
 public class SecuritySettingsFragment
     extends PreferenceFragmentCompat {
 
+    private static final String KEY_PENDING_REQUEST_CODE = "SecuritySettingsFragment:pendingRequestCode";
+    private static final String KEY_PASSCODE = "SecuritySettingsFragment:passcode";
+
     private static final int REQUEST_INSERT_PASSCODE = 1;
     private static final int REQUEST_EDIT_PASSCODE = 2;
-    private static final int REQUEST_DELETE_PASSCODE = 3;
     private static final int REQUEST_REINSERT_PASSCODE = 10;
+    public static final int REQUEST_DELETE_PASSCODE = 3;
+    public static final int REQUEST_LOGIN_PASSCODE = 0;
+    private int pendingRequestCode;
+    private final ActivityResultLauncher<Intent> resultLauncher = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), result ->
+            handleActivityResult(pendingRequestCode, result.getResultCode(), result.getData()));
 
     private String passcode = null;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            pendingRequestCode = savedInstanceState.getInt(KEY_PENDING_REQUEST_CODE, 0);
+            passcode = savedInstanceState.getString(KEY_PASSCODE);
+        }
         addPreferencesFromResource(R.xml.preferences_security);
+        getActivity().setTitle(R.string.preferences_security);
+
         PreferenceManager.getDefaultSharedPreferences(getActivity());
 
         // active passcode
@@ -90,9 +108,7 @@ public class SecuritySettingsFragment
 //        Timber.d("creating");
     }
 
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
+    private void handleActivityResult(int requestCode, int resultCode, Intent data) {
 
         if (resultCode != AppCompatActivity.RESULT_OK) return;
         if (data == null) return;
@@ -133,19 +149,28 @@ public class SecuritySettingsFragment
                     } else
                         Toast.makeText(getActivity(), R.string.passocde_no_macth, Toast.LENGTH_LONG).show();
                 }
+
                 break;
 
             case REQUEST_DELETE_PASSCODE:
                 // check if reinsert
                 passcode = data.getStringExtra(PasscodeActivity.INTENT_RESULT_PASSCODE);
-                String passcodeDelete = pass.getPasscode();
-                if (passcodeDelete != null && passcode != null) {
-                    if (passcodeDelete.equals(passcode)) {
-                        if (!pass.clearPasscode()) {
-                            Toast.makeText(getActivity(), R.string.passcode_not_update, Toast.LENGTH_LONG).show();
-                        }
-                    } else
-                        Toast.makeText(getActivity(), R.string.passocde_no_macth, Toast.LENGTH_LONG).show();
+                if ("FingerprintAuthenticationSuccess".equals(passcode)) {
+                    if (!pass.clearPasscode()) {
+                        Toast.makeText(getActivity(), R.string.passcode_not_update, Toast.LENGTH_LONG).show();
+                    }
+                }
+                else {
+                    String passcodeDelete = pass.getPasscode();
+                    if (passcodeDelete != null && passcode != null) {
+                        if (passcodeDelete.equals(passcode)) {
+                            if (!pass.clearPasscode()) {
+                                Toast.makeText(getActivity(), R.string.passcode_not_update, Toast.LENGTH_LONG).show();
+                            }
+                        } else
+                            Toast.makeText(getActivity(), R.string.passocde_no_macth, Toast.LENGTH_LONG).show();
+                        // Delete hits here
+                    }
                 }
                 break;
         }
@@ -163,6 +188,22 @@ public class SecuritySettingsFragment
             findPreference(getString(PreferenceConstants.PREF_EDIT_PASSCODE)).setEnabled(passcode.hasPasscode());
         if (findPreference(getString(PreferenceConstants.PREF_DISABLE_PASSCODE)) != null)
             findPreference(getString(PreferenceConstants.PREF_DISABLE_PASSCODE)).setEnabled(passcode.hasPasscode());
+
+        // disable fingerprint authentication if no hardware
+        Preference fingerprintPreference = findPreference(getString(PreferenceConstants.PREF_FINGERPRINT));
+        if (fingerprintPreference != null) {
+            BiometricManager biometricManager = BiometricManager.from(getActivity());
+            if (biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE) {
+                fingerprintPreference.setVisible(false);
+            }
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(Bundle outState) {
+        outState.putInt(KEY_PENDING_REQUEST_CODE, pendingRequestCode);
+        outState.putString(KEY_PASSCODE, passcode);
+        super.onSaveInstanceState(outState);
     }
 
     private void startActivityPasscode(CharSequence message, int request) {
@@ -170,7 +211,9 @@ public class SecuritySettingsFragment
 
         intent.setAction(PasscodeActivity.INTENT_REQUEST_PASSWORD);
         intent.putExtra(PasscodeActivity.INTENT_MESSAGE_TEXT, message);
+        intent.putExtra(PasscodeActivity.PASSCODE_REQUEST, String.valueOf(request));
 
-        startActivityForResult(intent, request);
+        pendingRequestCode = request;
+        resultLauncher.launch(intent);
     }
 }

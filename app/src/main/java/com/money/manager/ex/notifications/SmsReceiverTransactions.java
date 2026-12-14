@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2012-2018 The Android Money Manager Ex Project Team
+ * Copyright (C) 2012-2025 The Android Money Manager Ex Project Team
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -15,17 +15,13 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-/************** Change Logs *****************
- * Created by velmuruganc on 11/24/2017.
- * Modification:
- * 2017/12/12 - velmuruganc :
- */
-
 package com.money.manager.ex.notifications;
 
+import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.regex.*;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -36,7 +32,6 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.os.Bundle;
 import androidx.core.app.NotificationCompat;
-import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.sqlite.db.SupportSQLiteQuery;
 import androidx.sqlite.db.SupportSQLiteQueryBuilder;
 
@@ -45,7 +40,6 @@ import android.widget.Toast;
 
 import com.money.manager.ex.Constants;
 import com.money.manager.ex.R;
-import com.money.manager.ex.core.Core;
 import com.money.manager.ex.core.TransactionTypes;
 import com.money.manager.ex.currency.CurrencyService;
 import com.money.manager.ex.database.ITransactionEntity;
@@ -78,18 +72,18 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
     @Inject
     BriteDatabase database;
 
+    // Db setup
+    private MmxOpenHelper openHelper;
+
     private EditTransactionCommonFunctions mCommon;
 
-    /// Db setup
-    public static MmxOpenHelper MmxHelper;
-    public static SupportSQLiteDatabase db;
-
-    static String[] fromAccountDetails;
-    static String[] toAccountDetails;
+    private String[] fromAccountDetails;
+    private String[] toAccountDetails;
 
     public static String CHANNEL_ID = "SmsTransaction_NotificationChannel";
     private static final long ID_NOTIFICATION = 0x000A;
 
+    @SuppressLint("SimpleDateFormat")
     @Override
     public void onReceive(Context context, Intent intent) {
         mContext = context.getApplicationContext();
@@ -130,12 +124,17 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                         msgBody += msgs[i].getMessageBody();
                     }
 
+                    //Must be commented in released version
                     //msgSender = "AT-SIBSMS";
 
-                    if(isTransactionSms(msgSender)) {
-                        // Transaction Sms sender will have format like this AT-SIBSMS,
+                    if(isTransactionSms(msgSender) && !msgBody.toLowerCase().contains("otp")) {
+                        // Transaction Sms sender will have format like this AT-SIBSMS, South Indian Bank
                         // Promotional sms will have sender like AT-012345
                         // Not sure how this format will be in out side of India. I may need to update if I get sample
+
+                        // MMEX Helper
+                        openHelper = new MmxOpenHelper(mContext, app_settings.getDatabaseSettings().getDatabasePath());
+                        boolean smsTxnStatusNotificationSetting = behav_settings.getSmsTransStatusNotification();
 
                         ITransactionEntity model = AccountTransaction.create();
                         mCommon = new EditTransactionCommonFunctions(null, model, database);
@@ -143,12 +142,12 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                         // find out the trans type using reg ex
                         String[] key_credit_search = {"(credited)", "(received)", "(added)", "(reloaded)", "(deposited)", "(refunded)",
                                 "(debited)(.*?)(towards)(\\s)", "(\\s)(received)(.*?)(in(\\s)your)(\\s)", "(sent)(.*?)(to)(\\s)", "(debited)(.*?)(to)(\\s)",
-                                "(credited)(.*?)(in)(\\s)", "(credited)(.*?)(to)(\\s)"};
+                                "(credited)(.*?)(in)(\\s)", "(credited)(.*?)(to)(\\s)", "(recharge)"};
 
                         // - Sales Draft added for LBP currency. Request from HussienH
                         String[] key_debit_search = {"(made)", "(debited)", "(using)", "(paid)", "(purchase)", "(withdrawn)", "(done)",
                                 "(credited)(.*?)(from)(\\s)", "(sent)(.*?)(from)(\\s)", "(\\s)(received)(.*?)(from)(\\s)",
-                                "(Sales\\sDraft)"}; //
+                                "(sales\\sdraft)", "(spent)"}; //
 
                         String transType = "";
 
@@ -159,10 +158,9 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                         Boolean isDeposit = validateTransType(key_credit_search, msgBody.toLowerCase());
                         Boolean isWithdrawal = validateTransType(key_debit_search, msgBody.toLowerCase());
 
-                        if (isDeposit)
-                        {
-                            if (isWithdrawal)
-                            {
+                        if (isDeposit) {
+
+                            if (isWithdrawal) {
                                 transType = "Transfer";
                                 String[] transCategory = getCategoryOrSubCategoryByName("Transfer");
 
@@ -191,14 +189,11 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                         mCommon.transactionEntity.setStatus("");
                         mCommon.payeeName = "";
 
-                        if (transType != "" && !msgBody.toLowerCase().contains("otp")) { // if not from blank, then nothing to do with sms
+                        // if it is blank, then nothing to do with sms
+                        if (!transType.isEmpty()) {
 
                             //Create the intent that’ll fire when the user taps the notification//
                             Intent t_intent = new Intent(mContext, CheckingTransactionEditActivity.class);
-
-                            // Db setup
-                            MmxHelper = new MmxOpenHelper(mContext, app_settings.getDatabaseSettings().getDatabasePath());
-                            db = MmxHelper.getReadableDatabase();
 
                             baseCurencyID = gen_settings.getBaseCurrencyId();
                             baseAccountID = gen_settings.getDefaultAccountId();
@@ -222,9 +217,9 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                             extractAccountDetails(msgBody, transType);
 
                             if (!fromAccountDetails[0].isEmpty()) {
-                                fromAccountID = parseInt(fromAccountDetails[0]);
+                                fromAccountID = Long.parseLong(fromAccountDetails[0]);
                                 fromAccountName = fromAccountDetails[1];
-                                fromCurrencyID = parseInt(fromAccountDetails[2]);
+                                fromCurrencyID = Long.parseLong(fromAccountDetails[2]);
                                 fromAccCurrencySymbl = fromAccountDetails[3];
                                 mCommon.transactionEntity.setAccountId(fromAccountID);
                             }
@@ -245,30 +240,33 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
 
                                 String transRefNo = extractTransRefNo(msgBody);
 
-                                //set the ref no. if exists
-                                if(!transRefNo.isEmpty()){
-                                    mCommon.transactionEntity.setTransactionNumber(transRefNo);
+                                //get the ref no. if doesn't exits
+                                if(transRefNo.isEmpty()){
+                                    transRefNo = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
                                 }
+
+                                //set the txn no
+                                mCommon.transactionEntity.setTransactionNumber(transRefNo);
 
                                 long txnId = getTxnId(transRefNo.trim(), mCommon.transactionEntity.getDateString());
 
                                 //Update existing transaction
                                 if (txnId == 0) { //add new trnsaction
 
-                                    if (transType == "Transfer") //if it is transfer
-                                    {
-                                        if (!toAccountDetails[0].isEmpty()) // if id exists then considering as account transfer
-                                        {
-                                            toAccountID = parseInt(toAccountDetails[0]);
+                                    if (transType.equals("Transfer")) { //if it is transfer
+
+                                        if (!toAccountDetails[0].isEmpty()) { // if id exists then considering as account transfer
+
+                                            toAccountID = Long.parseLong(toAccountDetails[0]);
                                             toAccountName = toAccountDetails[1];
-                                            toCurrencyID = parseInt(toAccountDetails[2]);
+                                            toCurrencyID = Long.parseLong(toAccountDetails[2]);
                                             toAccCurrencySymbl = toAccountDetails[3];
 
-                                            mCommon.transactionEntity.setAccountToId(toAccountID);
+                                            mCommon.transactionEntity.setToAccountId(toAccountID);
 
                                             //convert the to amount from the both currency details
                                             CurrencyService currencyService = new CurrencyService(mContext);
-                                            mCommon.transactionEntity.setAmountTo(currencyService.doCurrencyExchange(fromCurrencyID,
+                                            mCommon.transactionEntity.setToAmount(currencyService.doCurrencyExchange(fromCurrencyID,
                                                     mCommon.transactionEntity.getAmount(),
                                                     toCurrencyID));
 
@@ -289,8 +287,8 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                                         transType = "Withdrawal";
 
                                         mCommon.transactionEntity.setTransactionType(TransactionTypes.Withdrawal);
-                                        mCommon.transactionEntity.setAccountToId(Constants.NOT_SET);
-                                        mCommon.transactionEntity.setAmountTo(MoneyFactory.fromString(transAmount));
+                                        mCommon.transactionEntity.setToAccountId(Constants.NOT_SET);
+                                        mCommon.transactionEntity.setToAmount(MoneyFactory.fromString(transAmount));
 
                                         mCommon.transactionEntity.setPayeeId(Long.parseLong(transPayee[0]));
                                         mCommon.payeeName = transPayee[1];
@@ -298,8 +296,8 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                                     }
 
                                     t_intent.setAction(Intent.ACTION_INSERT); //Set the action
+
                                 } else {
-                                    transType = "Transfer";
 
                                     AccountTransactionRepository repo = new AccountTransactionRepository(mContext);
                                     AccountTransaction txn = repo.load(txnId);
@@ -310,23 +308,23 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
 
                                             AccountRepository accountRepository = new AccountRepository(mContext);
 
-                                            if (txn.getTransactionType() == TransactionTypes.Deposit) {
+                                            if (txn.getTransactionType() == TransactionTypes.Deposit) { //transType = "Deposit";
                                                 toAccountID = txn.getAccountId();
                                                 toCurrencyID = accountRepository.loadCurrencyIdFor(txn.getAccountId());
-                                            } else {
+                                            } else { //transType = "Withdrawal";
                                                 toAccountID = fromAccountID;
                                                 toCurrencyID = fromCurrencyID;
                                                 fromCurrencyID = accountRepository.loadCurrencyIdFor(txn.getAccountId());
                                             }
 
                                             mCommon.transactionEntity = txn;
-                                            mCommon.transactionEntity.setTransactionType(TransactionTypes.Transfer);
+                                            // check if this can be removed mCommon.transactionEntity.setTransactionType(TransactionTypes.Transfer);
                                             mCommon.transactionEntity.setAccountId(fromAccountID);
-                                            mCommon.transactionEntity.setAccountToId(toAccountID);
+                                            // check if this can be removed mCommon.transactionEntity.setToAccountId(toAccountID);
 
                                             //convert the to amount from the both currency details
                                             CurrencyService currencyService = new CurrencyService(mContext);
-                                            mCommon.transactionEntity.setAmountTo(currencyService.doCurrencyExchange(fromCurrencyID,
+                                            mCommon.transactionEntity.setToAmount(currencyService.doCurrencyExchange(fromCurrencyID,
                                                     mCommon.transactionEntity.getAmount(),
                                                     toCurrencyID));
 
@@ -340,8 +338,9 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                                             mCommon.transactionEntity.setNotes(mCommon.transactionEntity.getNotes() + "\n\n" + msgBody);
 
                                             t_intent.setAction(Intent.ACTION_EDIT); //Set the action
-                                        } else //if transfer already exists, then do nothing
-                                        {
+
+                                        } else { //if transfer already exists, then do nothing
+
                                             mCommon.transactionEntity = txn;
                                             t_intent.setAction(Intent.ACTION_EDIT); //Set the action
 
@@ -356,7 +355,6 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                                         + "Trans Amt = " + fromAccCurrencySymbl + " " + transAmount + ",\n"
                                         + "Payyee Name= " + transPayee[1] + "\n"
                                         + "Category ID = " + transPayee[2] + "\n"
-                                        + "Sub Category ID = " + transPayee[3] + "\n"
                                         + "Trans Ref No. = " + transRefNo + "\n"
                                         + "Trans Type = " + transType + "\n";
 
@@ -367,61 +365,67 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_SOURCE, "SmsReceiverTransactions.java");
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_ID, mCommon.transactionEntity.getId());
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_ACCOUNT_ID, String.valueOf(mCommon.transactionEntity.getAccountId()));
-                                t_intent.putExtra(EditTransactionActivityConstants.KEY_TO_ACCOUNT_ID, String.valueOf(mCommon.transactionEntity.getAccountToId()));
+                                t_intent.putExtra(EditTransactionActivityConstants.KEY_TO_ACCOUNT_ID, String.valueOf(mCommon.transactionEntity.getToAccountId()));
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_CODE, mCommon.getTransactionType());
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_PAYEE_ID, String.valueOf(mCommon.transactionEntity.getPayeeId()));
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_PAYEE_NAME, mCommon.payeeName);
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_CATEGORY_ID, String.valueOf(mCommon.transactionEntity.getCategoryId()));
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_AMOUNT, String.valueOf(mCommon.transactionEntity.getAmount()));
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_NOTES, mCommon.transactionEntity.getNotes());
-                                t_intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_DATE, new MmxDate().toDate());
+                                t_intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_DATE, mCommon.transactionEntity.getDate());
                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_NUMBER, mCommon.transactionEntity.getTransactionNumber());
 
                                 // validate and save the transaction
                                 if(!skipSaveTrans) {
-                                    if (validateData()) {
-                                        if (saveTransaction()) {
+
+                                    t_intent.addFlags((Intent.FLAG_ACTIVITY_NEW_TASK)); // Fix for https://github.com/moneymanagerex/android-money-manager-ex/issues/2210
+                                    String validationStatus = validateData();
+
+                                    if (validationStatus.equals("PASS")) {
+                                        String saveStatus = saveTransaction();
+
+                                        if (saveStatus.equals("PASS")) {
 
                                             autoTransactionStatus = true;
 
-                                            if (behav_settings.getSmsTransStatusNotification())
-                                            {
+                                            if (smsTxnStatusNotificationSetting) {
                                                 t_intent.setAction(Intent.ACTION_EDIT);
                                                 t_intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_ID, mCommon.transactionEntity.getId());
 
-                                                showNotification(t_intent, msgBody, msgSender, "Successful");
+                                                showNotification(t_intent, msgBody, msgSender, "Successful", "");
                                             }
-                                            else
-                                            {
+                                            else {
                                                 Toast.makeText(context, "MMEX: Bank Transaction Processed for: \n\n" + strExtracted, Toast.LENGTH_LONG).show();
                                             }
                                         }
-                                        else
-                                        {
-                                            if (behav_settings.getSmsTransStatusNotification())
-                                            { showNotification(t_intent, msgBody, msgSender, "Save Failed"); }
-                                            else
-                                            { startActivity(mContext, t_intent, null); }
+                                        else {
+                                            if (smsTxnStatusNotificationSetting) {
+                                                showNotification(t_intent, msgBody, msgSender, "Save Failed", " - " + saveStatus);
+                                            }
+                                            else {
+                                                startActivity(mContext, t_intent, null);
+                                                Toast.makeText(context, "AMMEX Save Failed : " + saveStatus, Toast.LENGTH_LONG).show();
+                                            }
                                         }
                                     }
 
                                     //if transaction is not created automatically, then invoke notification or activity screen
                                     if (!autoTransactionStatus) {
 
-                                        if (behav_settings.getSmsTransStatusNotification())
-                                        { showNotification(t_intent, msgBody, msgSender, "Auto Failed"); }
-                                        else
-                                        { startActivity(mContext, t_intent, null); }
+                                        if (smsTxnStatusNotificationSetting) {
+                                            showNotification(t_intent, msgBody, msgSender, "Auto Failed", " - " + validationStatus);
+                                        }
+                                        else {
+                                            startActivity(mContext, t_intent, null);
+                                            Toast.makeText(context, "AMMEX Auto Failed : " + validationStatus, Toast.LENGTH_LONG).show();
+                                        }
                                     }
                                 }
-                                else
-                                {
-                                    if (behav_settings.getSmsTransStatusNotification())
-                                    {
-                                        showNotification(t_intent, "MMEX: Skiping Bank Transaction updates SMS, because transaction exists with ref. no. " + transRefNo, msgSender, "Already Exists");
+                                else {
+                                    if (smsTxnStatusNotificationSetting) {
+                                        showNotification(t_intent, "MMEX: Skiping Bank Transaction updates SMS, because transaction exists with ref. no. " + transRefNo, msgSender, "Already Exists", "");
                                     }
-                                    else
-                                    {
+                                    else {
                                         Toast.makeText(context, "MMEX: Skiping Bank Transaction updates SMS, because transaction exists with ref. no. " + transRefNo, Toast.LENGTH_LONG).show();
                                     }
                                 }
@@ -446,31 +450,26 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         }
     }
 
-    private static String getCurrencySymbl(long currencyID)
+    @SuppressLint("Range")
+    private String getCurrencySymbl(long currencyID)
     {
         //Get the currency sysmbl
         String currencySymbl = "";
         String[] reqCurrFields = {"CURRENCYID", "DECIMAL_POINT", "GROUP_SEPARATOR",  "CURRENCY_SYMBOL"};
 
         String tableName = "CURRENCYFORMATS_V1";
-        String[] columns = reqCurrFields;
         String selection = "CURRENCYID = ?";
         String[] selectionArgs = new String[]{String.valueOf(currencyID)};
-        String sortOrder = null;
 
         SupportSQLiteQueryBuilder queryBuilder = SupportSQLiteQueryBuilder.builder(tableName);
         SupportSQLiteQuery query = queryBuilder.selection(selection, selectionArgs)
-                .columns(columns)
-                .orderBy(sortOrder)
+                .columns(reqCurrFields)
+                .orderBy(null)
                 .create();
-        try {
-            Cursor currencyCursor = db.query(query);
-
-            if (currencyCursor.moveToFirst()) {
-                currencySymbl = currencyCursor.getString(currencyCursor.getColumnIndex("CURRENCY_SYMBOL"));
+        try (Cursor currencyCursor = openHelper.getReadableDatabase().query(query)) {
+            if (currencyCursor != null && currencyCursor.moveToFirst()) {
+                currencySymbl = currencyCursor.getString(currencyCursor.getColumnIndexOrThrow("CURRENCY_SYMBOL"));
             }
-
-            currencyCursor.close();
         } catch (Exception e) {
             Timber.e(e, "getCurrencySymbl");
         }
@@ -479,20 +478,18 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
 
     }
 
-    private static boolean isTransactionSms(String smsSender)
+    private boolean isTransactionSms(String smsSender)
     {
-        boolean reqMatch = false;
+        boolean reqMatch = true;
 
         try
         {
-            Pattern p = Pattern.compile("(-?[a-zA-Z]+)");
+            Pattern p = Pattern.compile("(-?\\d+)");
             Matcher m = p.matcher(smsSender);
 
-            if (m != null)
-            {
-                while(m.find())
-                {
-                    reqMatch = true;
+            if (m != null) {
+                while(m.find()) {
+                    reqMatch = false;
                     break;
                 }
             }
@@ -505,36 +502,32 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         return reqMatch;
     }
 
-    private static boolean validateTransType(String[] keySearch, String smsMsg)
+    private boolean validateTransType(String[] keySearch, String smsMsg)
     {
         boolean reqMatch = false;
 
         try
         {
-            for(int i=0; i<=keySearch.length-1; i++)
-            {
+            for(int i=0; i<=keySearch.length-1; i++) {
                 Pattern p = Pattern.compile(keySearch[i]);
                 Matcher m = p.matcher(smsMsg);
 
-                if (m != null && !reqMatch)
-                {
-                    while(m.find())
-                    {
+                if (m != null && !reqMatch) {
+                    while(m.find()) {
                         reqMatch = true;
                         break;
                     }
                 }
             }
         }
-        catch(Exception e)
-        {
+        catch(Exception e) {
             Timber.e(e, "validateTransType");
         }
 
         return reqMatch;
     }
 
-    private static void extractAccountDetails(String smsMsg, String transType)
+    private void extractAccountDetails(String smsMsg, String transType)
     {
         String[] reqMatch =  new String[]{"", ""};
 
@@ -551,12 +544,11 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
             //find the match for UPI transfer which has "from" or "to" string
             boolean isUPI = smsMsg.contains("@");
 
-            switch (String.valueOf(isUPI))
-            {
+            switch (String.valueOf(isUPI)) {
+
                 case "false": //find the match for non UPI transfer or credit or debit
 
-                    for(int j=0; j<=mIndx.length-1; j++)
-                    {
+                    for(int j=0; j<=mIndx.length-1; j++) {
                         reqMatch[j] = searchForAccountNum(smsMsg, mIndx[j]);
                     }
                     break;
@@ -603,25 +595,28 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                     if(reqMatch[0].contains(reqMatch[1])) { reqMatch[1] = ""; }
 
                     break;
+
+                default:
+                    Timber.e("extractAccountDetails: Unable to find either UPI or non UPI txns...");
+                    break;
             }
 
             getAccountDetails(reqMatch);
 
         }
-        catch(Exception e)
-        {
+        catch(Exception e) {
             Timber.e(e, "extractAccountDetails");
         }
     }
 
-    private static String searchForAccountNum(String smsMsg, long mIndx)
+    private String searchForAccountNum(String smsMsg, long mIndx)
     {
         String reqMatch =  "";
 
         // - ((\s)using\scard\s(.*?)\s.emaining) added for LBP currency. Request from HussienH
         String[] searchFor =
                 {
-                        "((\\s)?((\\d+)?[X]+(\\d+))(\\s)?)", "((\\s)?((\\d+)?[x]+(\\d+))(\\s)?)", "((\\s)?((\\d+)?[\\*]+(\\d+))(\\s)?)",
+                        "((\\s)?((\\d+)?[Xx\\*]+(\\d+))(\\s)?)", "(no\\.(.*?)\\sis)", "(for\\s(.*?)\\son)",
                         "((\\s)?Account\\s?No(.*?)\\s?(\\d+)(\\s)?)", "((\\s)?A/.\\s?No(.*?)\\s?(\\d+)(\\s)?)",
                         "[N-n][O-o](.)?(:)?(\\s)?'(.*?)'", "((\\s)using\\scard\\s(.*?)\\s.emaining)",
                         "([\\(]((.*?)[@](.*?))[\\)])", "(from((.*?)@(.*?))[.])", "(linked((.*?)@(.*?))[.])",
@@ -631,7 +626,7 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
 
         int[] getGroup =
                 {
-                        5, 5, 5,
+                        5, 2, 2,
                         4, 4,
                         4, 3,
                         2, 2, 2,
@@ -643,19 +638,15 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
 
         try
         {
-            for(int i=0; i<=searchFor.length-1; i++)
-            {
+            for(int i=0; i<=searchFor.length-1; i++) {
                 mFound = 1;
 
                 Pattern p = Pattern.compile(searchFor[i]);
                 Matcher m = p.matcher(smsMsg);
 
-                if (m != null && reqMatch.isEmpty())
-                {
-                    while(m.find())
-                    {
-                        if(mFound == mIndx)
-                        {
+                if (m != null && reqMatch.isEmpty()) {
+                    while(m.find()) {
+                        if(mFound == mIndx) {
                             // Append X with acc no, bcz start with X for non UPI trans
                             if (m.group(getGroup[i]).trim().matches("\\d+") &&
                                     !m.group(getGroup[i]).trim().matches("[a-zA-Z@]+"))
@@ -680,7 +671,7 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         return reqMatch;
     }
 
-    private static String extractTransAmount(long indexOfAmt, String smsMsg, String fromAccCurrencySymbl)
+    private String extractTransAmount(long indexOfAmt, String smsMsg, String fromAccCurrencySymbl)
     {
         String reqMatch = "";
         smsMsg = smsMsg.replace(",", "");
@@ -699,15 +690,12 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
 
         try
         {
-            for(int i=0; i<=searchCurrency.length-1; i++)
-            {
+            for(int i=0; i<=searchCurrency.length-1; i++) {
                 Pattern p = Pattern.compile(searchFor.replace("##SEARCH4CURRENCY##", searchCurrency[i]));
                 Matcher m = p.matcher(smsMsg);
 
-                if (m != null && reqMatch.isEmpty())
-                {
-                    while(m.find())
-                    {
+                if (m != null && reqMatch.isEmpty()) {
+                    while(m.find()) {
                         if (indx==indexOfAmt){
                             reqMatch = m.group(getGroup[0]).trim();
                             break;
@@ -727,31 +715,30 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         return reqMatch;
     }
 
-    private static String[] extractTransPayee(String smsMsg)
+    private String[] extractTransPayee(String smsMsg)
     {
         // - ((\s)at\s(.*?)\s+using) added for LBP currency. Request from HussienH
         String[] searchFor = {
-                "((\\s)at\\s(.*?)\\s+on)", "((\\s)favoring\\s(.*?)\\s+is)",
+                "((\\s)at\\s(.*?)\\s+(?:on|for))", "((\\s)favoring\\s(.*?)\\s+is)",
                 "((\\s)to\\s(.*?)\\s+at)", "((\\s)to\\s(.*?)[.])",
                 "((\\s)at\\s(.*?)[.])", "([\\*](.*?)[.])",
                 "((\\s)FROM\\s(.*?)\\s+\\d)", "(from\\s(.*?)\\s(\\())", "(([a-zA-Z]+)(\\s)has(\\s)added)",
                 "((\\s)paid\\s(.*?)\\s)",
-                "((\\s)at\\s(.*?)\\s+using)" };
+                "((\\s)at\\s(.*?)\\s+using)", "(-(.*?)\\son\\s(.*?)[.])", "((\\d+)/(.*)[a-zA-Z](.*)/)",
+                "((\\d)\\s(?:from|FROM)\\s((.*?)\\s(.*?))(\\.))", "(\\d,(.*)(\\s)credited)",
+                "((?:at|on)\\s([a-zA-Z]((.*?)(\\w+)))\\.)", "(\\son(.*?)\\*(.*?)\\.)"};
 
-        int[] getGroup = {3, 3, 3, 3, 3, 2, 3, 2, 2, 3, 3};
+        int[] getGroup = {3, 3, 3, 3, 3, 2, 3, 2, 2, 3, 3, 3, 3, 3, 2, 2, 3};
         String[] reqMatch = new String[]{"", "", "", ""};
 
         try
         {
-            for(int i=0; i<=searchFor.length-1; i++)
-            {
+            for(int i=0; i<=searchFor.length-1; i++) {
                 Pattern p = Pattern.compile(searchFor[i]);
                 Matcher m = p.matcher(smsMsg);
 
-                if (m != null && reqMatch[0].isEmpty())
-                {
-                    while(m.find())
-                    {
+                if (m != null && reqMatch[0].isEmpty()) {
+                    while(m.find()) {
                         reqMatch = getPayeeDetails(m.group(getGroup[i]).trim());
 
                         if(!reqMatch[0].isEmpty()){
@@ -769,17 +756,20 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         return reqMatch;
     }
 
-    private static String extractTransRefNo(String smsMsg)
+    private String extractTransRefNo(String smsMsg)
     {
         String reqMatch = "";
-        String[] searchFor = {"(Cheque\\sNo[.*?](\\d+))", "(Ref\\sno(:)?\\s(\\d+))", "(\\s(\\d+(.*?)\\d+)TXN\\s)",
+        String[] searchFor = {"(Cheque\\sNo[.*?](\\d+))", "(Ref\\s[Nn]o([.:])?\\s(\\d+))", "(\\s(\\d+(.*?)\\d+)TXN\\s)",
                 "(I[D//d](.)?(:)?(\\s)?((.*?)\\w+))", "(I[D//d](.)?(:)?)(\\s)?(\\d+)", "(id(\\s)is(\\s)?(:)?(\\d+))",
-                "((Reference:)(\\s)?(\\d+))",  "([\\*](\\d+)[\\*])", "(Info(:)+(.*?)(\\d+)[:]?[-]?)",
-                "((reference number)(.*?)(\\d+))", "(\\s)?#(\\s?)(\\d+)(\\s?)",  "(\\/+(\\d+)+\\/)"};
+                "((Reference:)(\\s)?(\\d+))",  "([\\*](\\d+)[\\*])", "([\\*](.*?)(\\d+)?[\\.]\\s?)",
+                "((reference number)(.*?)(\\d+))", "(\\s)?#(\\s?)(\\d+)(\\s?)",  "([A-Za-z\\*]\\/+(\\d+)+\\/[A-Za-z\\*])",
+                "((?:UPI|IMPS)\\s?(?::|/)\\s?(\\d+)\\s?)", "(Info(:)+(.*?)(\\d+)?[\\.:-]?)", "(I[Dd]\\s?([.:])\\s?((.*?)(\\d+))\\s)"};
+
         int[] getGroup = {2, 3, 2,
                           5, 5, 5,
-                          4, 2, 4,
-                          4, 3, 2};
+                          4, 2, 3,
+                          4, 3, 2,
+                          2, 4, 3};
 
         try
         {
@@ -788,12 +778,16 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                 Pattern p = Pattern.compile(searchFor[i]);
                 Matcher m = p.matcher(smsMsg);
 
-                if (m != null && reqMatch.isEmpty())
-                {
-                    while(m.find())
-                    {
-                        reqMatch = m.group(getGroup[i]).trim();
-                        break;
+                if (m != null && reqMatch.isEmpty()) {
+                    while(m.find()) {
+                        try {
+                            Long.parseLong(m.group(getGroup[i]).trim()); // Can be Integer.parseInt(str) if checking for integers
+                            reqMatch = m.group(getGroup[i]).trim();
+                            break;
+                        } catch (NumberFormatException e) {
+                            //
+                        }
+
                     }
                 }
             }
@@ -806,32 +800,28 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         return reqMatch;
     }
 
-    private static String[] getPayeeDetails(String payeeName)
+    @SuppressLint("Range")
+    private String[] getPayeeDetails(String payeeName)
     {
-        String[] payeeDetails = new String[]{"", payeeName.trim(), "", ""};
+        String[] payeeDetails = new String[]{"", payeeName.trim(), ""};
 
         try
         {
             if(!payeeName.trim().isEmpty()) {
 
-                String sql = "SELECT PAYEEID, PAYEENAME, CATEGID, SUBCATEGID " +
-                                "FROM PAYEE_V1 " +
+                String sql = "SELECT PAYEEID, PAYEENAME, CATEGID FROM PAYEE_V1 " +
                                 "WHERE PAYEENAME LIKE '%" + payeeName + "%' " +
                                 "ORDER BY PAYEENAME LIMIT 1";
 
-                Cursor payeeCursor = db.query(sql);
-
-                if(payeeCursor.moveToFirst())
-                {
-                    payeeDetails = new String[] {
-                            payeeCursor.getString(payeeCursor.getColumnIndex("PAYEEID")),
-                            payeeCursor.getString(payeeCursor.getColumnIndex("PAYEENAME")),
-                            payeeCursor.getString(payeeCursor.getColumnIndex("CATEGID")),
-                            payeeCursor.getString(payeeCursor.getColumnIndex("SUBCATEGID"))
-                    };
+                try (Cursor payeeCursor = openHelper.getReadableDatabase().query(sql)) {
+                    if(payeeCursor.moveToFirst()) {
+                        payeeDetails = new String[] {
+                                payeeCursor.getString(payeeCursor.getColumnIndexOrThrow("PAYEEID")),
+                                payeeCursor.getString(payeeCursor.getColumnIndexOrThrow("PAYEENAME")),
+                                payeeCursor.getString(payeeCursor.getColumnIndexOrThrow("CATEGID"))
+                        };
+                    }
                 }
-
-                payeeCursor.close();
             }
         }
         catch(Exception e)
@@ -842,7 +832,8 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         return payeeDetails;
     }
 
-    private static Long getTxnId(String refNumber, String transDate)
+    @SuppressLint("Range")
+    private Long getTxnId(String refNumber, String transDate)
     {
         long txnId = 0;
 
@@ -857,14 +848,11 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                                 "AND TRANSDATE ='" + transDate + "' " +
                                 "ORDER BY TRANSID LIMIT 1";
 
-                Cursor txnCursor = db.query(sql);
-
-                if(txnCursor.moveToFirst())
-                {
-                    txnId = parseInt(txnCursor.getString(txnCursor.getColumnIndex("TRANSID")));
+                try (Cursor txnCursor = openHelper.getReadableDatabase().query(sql)) {
+                    if(txnCursor.moveToFirst()) {
+                        txnId = Long.parseLong(txnCursor.getString(txnCursor.getColumnIndexOrThrow("TRANSID")));
+                    }
                 }
-
-                txnCursor.close();
             }
         }
         catch(Exception e)
@@ -875,7 +863,8 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         return txnId;
     }
 
-    private static String[] getCategoryOrSubCategoryByName(String searchName)
+    @SuppressLint("Range")
+    private String[] getCategoryOrSubCategoryByName(String searchName)
     {
         String[] cTran = new String[]{"", ""};
 
@@ -884,40 +873,19 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
             if(!searchName.trim().isEmpty()) {
 
                 String sql =
-                        "SELECT c.CATEGID, c.CATEGNAME, s.SUBCATEGID, s.SUBCATEGNAME " +
-                                "FROM CATEGORY_V1 c  " +
-                                "INNER JOIN SUBCATEGORY_V1 s ON s.CATEGID=c.CATEGID " +
-                                "WHERE s.SUBCATEGNAME = '" + searchName + "' " +
-                                "ORDER BY s.SUBCATEGID  LIMIT 1";
+                        "SELECT CATEGID, CATEGNAME, PARENTID FROM CATEGORY_V1  " +
+                                "WHERE CATEGNAME = '" + searchName + "' " +
+                                "ORDER BY PARENTID desc, CATEGNAME asc  LIMIT 1";
 
-                Cursor cCursor = db.query(sql);
-
-                if(cCursor.moveToFirst())
-                {
-                    cTran = new String[]{
-                            cCursor.getString(cCursor.getColumnIndex("CATEGID")),
-                            cCursor.getString(cCursor.getColumnIndex("SUBCATEGID"))
-                    };
-                } else{ //search in only catogery
-
-                    sql =
-                            "SELECT c.CATEGID, c.CATEGNAME " +
-                                    "FROM CATEGORY_V1 c  " +
-                                    "WHERE c.CATEGNAME = '" + searchName + "' " +
-                                    "ORDER BY c.CATEGID  LIMIT 1";
-
-                    cCursor = db.query(sql);
-
-                    if(cCursor.moveToFirst())
-                    {
+                //Log.d("SQL", sql);
+                try (Cursor cCursor = openHelper.getReadableDatabase().query(sql)) {
+                    if(cCursor.moveToFirst()) {
                         cTran = new String[]{
-                                cCursor.getString(cCursor.getColumnIndex("CATEGID")),
-                                "-1"
+                                cCursor.getString(cCursor.getColumnIndexOrThrow("CATEGID")),
+                                cCursor.getString(cCursor.getColumnIndexOrThrow("PARENTID"))
                         };
                     }
                 }
-
-                cCursor.close();
             }
         }
         catch(Exception e)
@@ -928,14 +896,14 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         return cTran;
     }
 
-    private static void getAccountDetails(String[] reqMatch)
+    @SuppressLint("Range")
+    private void getAccountDetails(String[] reqMatch)
     {
         String[] accountDetails = new String[]{"", "", "", "", "", "", ""};
 
         try
         {
-            for(int j=0; j<=reqMatch.length-1; j++)
-            {
+            for(int j=0; j<=reqMatch.length-1; j++) {
                 if (reqMatch[j] != "") {
 
                     accountDetails = new String[] {"", "", "", "", "", "", reqMatch[j] };
@@ -949,19 +917,18 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                                     "ORDER BY A.ACCOUNTID " +
                                     "LIMIT 1";
 
-                    Cursor accountCursor = db.query(sql);
-
-                    if(accountCursor.moveToFirst())
-                    {
-                        accountDetails = new String[] {
-                                accountCursor.getString(accountCursor.getColumnIndex("ACCOUNTID")),
-                                accountCursor.getString(accountCursor.getColumnIndex("ACCOUNTNAME")),
-                                accountCursor.getString(accountCursor.getColumnIndex("CURRENCYID")),
-                                accountCursor.getString(accountCursor.getColumnIndex("CURRENCY_SYMBOL")),
-                                accountCursor.getString(accountCursor.getColumnIndex("DECIMAL_POINT")),
-                                accountCursor.getString(accountCursor.getColumnIndex("GROUP_SEPARATOR")),
-                                reqMatch[j]
-                        };
+                    try (Cursor accountCursor = openHelper.getReadableDatabase().query(sql)) {
+                        if(accountCursor.moveToFirst()) {
+                            accountDetails = new String[] {
+                                    accountCursor.getString(accountCursor.getColumnIndexOrThrow("ACCOUNTID")),
+                                    accountCursor.getString(accountCursor.getColumnIndexOrThrow("ACCOUNTNAME")),
+                                    accountCursor.getString(accountCursor.getColumnIndexOrThrow("CURRENCYID")),
+                                    accountCursor.getString(accountCursor.getColumnIndexOrThrow("CURRENCY_SYMBOL")),
+                                    accountCursor.getString(accountCursor.getColumnIndexOrThrow("DECIMAL_POINT")),
+                                    accountCursor.getString(accountCursor.getColumnIndexOrThrow("GROUP_SEPARATOR")),
+                                    reqMatch[j]
+                            };
+                        }
                     }
 
                     switch (j)
@@ -973,8 +940,6 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                             toAccountDetails = accountDetails;
                             break;
                     }
-
-                    accountCursor.close();
                 }
             }
         }
@@ -984,76 +949,61 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
         }
     }
 
-    public boolean validateData() {
+    public String validateData() {
 
-        boolean isTransfer = mCommon.transactionEntity.getTransactionType().equals(TransactionTypes.Transfer);
-        Core core = new Core(mContext);
-
-        if (mCommon.transactionEntity.getAccountId() == Constants.NOT_SET) {
-            //Toast.makeText(mContext, "MMEX : " + (R.string.error_toaccount_not_selected), Toast.LENGTH_LONG).show();
-            return false;
-        }
-
-        if (isTransfer) {
-            if (mCommon.transactionEntity.getAccountToId() == Constants.NOT_SET) {
-                //Toast.makeText(mContext, "MMEX : " + (R.string.error_toaccount_not_selected), Toast.LENGTH_LONG).show();
-                return false;
-            }
-            if (mCommon.transactionEntity.getAccountToId().equals(mCommon.transactionEntity.getAccountId())) {
-                //Toast.makeText(mContext, "MMEX : " + (R.string.error_transfer_to_same_account), Toast.LENGTH_LONG).show();
-                return false;
-            }
-
-            // Amount To is required and has to be positive.
-            if (this.mCommon.transactionEntity.getAmountTo().toDouble() <= 0) {
-                //Toast.makeText(mContext, "MMEX : " + (R.string.error_amount_must_be_positive), Toast.LENGTH_LONG).show();
-                return false;
-            }
-        } else{
-
-            // payee required for automatic transactions.
-            if (!mCommon.transactionEntity.hasPayee()) {
-                //Toast.makeText(mContext, "MMEX : " + (R.string.error_amount_must_be_positive), Toast.LENGTH_LONG).show();
-                return false;
-            }
-
+        if (mCommon.transactionEntity.getAccountId().equals(Constants.NOT_SET)) {
+            return mContext.getString(R.string.error_fromaccount_not_selected);
         }
 
         // Amount is required and must be positive. Sign is determined by transaction type.
-        if (mCommon.transactionEntity.getAmount().toDouble() <= 0) {
-            //Toast.makeText(mContext, "MMEX : " + (R.string.error_amount_must_be_positive), Toast.LENGTH_LONG).show();
-            return false;
+        if (mCommon.transactionEntity.getAmount().toDouble() <= 0 ) {
+            return mContext.getString(R.string.error_amount_must_be_positive);
+        }
+
+        if (mCommon.transactionEntity.getTransactionType().equals(TransactionTypes.Transfer)) {
+
+            if (mCommon.transactionEntity.getToAccountId().equals(Constants.NOT_SET)) {
+                return mContext.getString(R.string.error_toaccount_not_selected);
+            }
+
+            if (mCommon.transactionEntity.getToAccountId().equals(mCommon.transactionEntity.getAccountId())) {
+                return mContext.getString(R.string.error_transfer_to_same_account);
+            }
+
+            // Amount To is required and has to be positive.
+            if (mCommon.transactionEntity.getToAmount().toDouble() <= 0 ) {
+                return mContext.getString(R.string.error_amount_must_be_positive);
+            }
+        } else { // payee required for automatic transactions.
+            if (!mCommon.transactionEntity.hasPayee()) {
+                return mContext.getString(R.string.error_payee_not_selected);
+            }
         }
 
         // Category is required if tx is not a split or transfer.
-        boolean hasCategory = mCommon.transactionEntity.hasCategory();
-        //Toast.makeText(mContext, "MMEX : " + (R.string.error_category_not_selected), Toast.LENGTH_LONG).show();
-        return hasCategory || isTransfer;
+        if (!mCommon.transactionEntity.hasCategory()) {
+            return mContext.getString(R.string.error_category_not_selected);
+        }
+
+        return "PASS";
     }
 
-    public boolean saveTransaction() {
+    public String saveTransaction() {
 
         AccountTransactionRepository repo = new AccountTransactionRepository(mContext);
 
-        if (!mCommon.transactionEntity.hasId()) {
-            // insert
+        if (!mCommon.transactionEntity.hasId()) { // insert
             mCommon.transactionEntity = repo.insert((AccountTransaction) mCommon.transactionEntity);
 
-            if (!mCommon.transactionEntity.hasId()) {
-                Toast.makeText(mContext, R.string.db_checking_insert_failed, Toast.LENGTH_SHORT).show();
-                Timber.w("Insert new transaction failed!");
-                return false;
+            if (!mCommon.transactionEntity.hasId()) { //Insert new transaction failed!
+                return mContext.getString(R.string.db_checking_insert_failed);
             }
-        } else {
-            // update
-            boolean updated = repo.update((AccountTransaction) mCommon.transactionEntity);
-            if (!updated) {
-                Toast.makeText(mContext, R.string.db_checking_update_failed, Toast.LENGTH_SHORT).show();
-                Timber.w("Update transaction failed!");
-                return false;
+        } else { // update
+            if (!repo.update((AccountTransaction) mCommon.transactionEntity)) { //Update transaction failed!
+                return mContext.getString(R.string.db_checking_update_failed);
             }
         }
-        return true;
+        return "PASS";
     }
 
     /**
@@ -1062,14 +1012,14 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
      * @param intent
      * @param notificationText
      */
-    private void showNotification(Intent intent, String notificationText, String msgSender, String txnStatus) {
+    private void showNotification(Intent intent, String notificationText, String msgSender, String txnStatus, String errorMsg) {
 
         try {
 
             String GROUP_KEY_AMMEX = "com.android.example.MoneyManagerEx";
             int ID_NOTIFICATION =  (int) ((new Date().getTime() / 1000L) % Integer.MAX_VALUE);
 
-            PendingIntent pendingIntent = PendingIntent.getActivity(mContext, ID_NOTIFICATION, intent, PendingIntent.FLAG_UPDATE_CURRENT);
+            PendingIntent pendingIntent = PendingIntent.getActivity(mContext, ID_NOTIFICATION, intent, PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
 
             NotificationManager notificationManager = (NotificationManager) mContext
                     .getSystemService(Context.NOTIFICATION_SERVICE);
@@ -1085,7 +1035,7 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
             Notification notification = new NotificationCompat.Builder(mContext, CHANNEL_ID)
                     .setAutoCancel(true)
                     .setContentIntent(pendingIntent)
-                    .setContentTitle(mContext.getString(R.string.notification_process_sms_transaction_status) + ": " + txnStatus)
+                    .setContentTitle(mContext.getString(R.string.notification_process_sms_transaction_status) + ": " + txnStatus + errorMsg)
                     .setSubText(mContext.getString(R.string.notification_click_to_edit_transaction))
                     .setSmallIcon(R.drawable.ic_stat_notification)
                     .setStyle(new NotificationCompat.BigTextStyle()
@@ -1095,7 +1045,7 @@ public class SmsReceiverTransactions extends BroadcastReceiver {
                     .build();
 
             // Change the notification color based on the status
-            switch(txnStatus){
+            switch(txnStatus) {
                 case "Auto Failed":
                     notification.color = mContext.getResources().getColor(R.color.md_red);
                     break;  //optional

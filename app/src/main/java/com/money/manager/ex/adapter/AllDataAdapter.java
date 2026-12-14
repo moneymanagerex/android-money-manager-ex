@@ -21,8 +21,6 @@ import android.database.Cursor;
 import android.graphics.Color;
 import androidx.core.content.ContextCompat;
 import android.text.Html;
-import android.text.Spannable;
-import android.text.Spanned;
 import android.text.TextUtils;
 import android.util.SparseBooleanArray;
 import android.view.LayoutInflater;
@@ -37,7 +35,6 @@ import com.money.manager.ex.core.TransactionTypes;
 import com.money.manager.ex.currency.CurrencyService;
 import com.money.manager.ex.database.QueryAllData;
 import com.money.manager.ex.database.QueryBillDeposits;
-import com.money.manager.ex.database.QueryMobileData;
 import com.money.manager.ex.database.TransactionStatus;
 import com.money.manager.ex.datalayer.CategoryRepository;
 import com.money.manager.ex.domainmodel.Category;
@@ -60,6 +57,32 @@ import info.javaperformance.money.MoneyFactory;
 public class AllDataAdapter
     extends CursorAdapter {
 
+    // type cursor
+    private final TypeCursor mTypeCursor;
+
+    // define cursor field
+    public String ID, DATE, ACCOUNTID, STATUS, AMOUNT, TRANSACTIONTYPE,
+        ATTACHMENTCOUNT,
+        CURRENCYID, PAYEE, ACCOUNTNAME, CATEGORY, NOTES,
+        TOCURRENCYID, TOACCOUNTID, TOAMOUNT, TOACCOUNTNAME, TAGS, COLOR,
+        TXTOACCOUNTID,
+        SPLITTED, CATEGID, ISSTOCKLINKED,
+        SHARENUMBER, SHAREPRICE, SHARECOMMISSION, SHARELOT, STOCKNAME;
+
+    private final LayoutInflater mInflater;
+    // hash map for group
+    private final HashMap<Long, Integer> mHeadersAccountIndex;
+    private final SparseBooleanArray mCheckedPosition;
+    // account and currency
+    private long mAccountId = Constants.NOT_SET;
+    private long mCurrencyId = Constants.NOT_SET;
+    // show account name and show balance
+    private boolean mShowAccountName = false;
+    private boolean mShowBalanceAmount = false;
+    private final Context mContext;
+    private HashMap<Long, Money> balances;
+    private final ArrayList<TextView> requestingBalanceUpdate;
+
     public AllDataAdapter(Context context, Cursor c, TypeCursor typeCursor) {
         super(context, c, -1);
 
@@ -80,30 +103,6 @@ public class AllDataAdapter
         RECURRINGTRANSACTION
     }
 
-    // type cursor
-    private final TypeCursor mTypeCursor;
-
-    // define cursor field
-    public String ID, DATE, ACCOUNTID, STATUS, AMOUNT, TRANSACTIONTYPE,
-        ATTACHMENTCOUNT,
-        CURRENCYID, PAYEE, ACCOUNTNAME, CATEGORY, NOTES,
-        TOCURRENCYID, TOACCOUNTID, TOAMOUNT, TOACCOUNTNAME, TAGS, COLOR,
-        SPLITTED, CATEGID;
-
-    private final LayoutInflater mInflater;
-    // hash map for group
-    private final HashMap<Long, Integer> mHeadersAccountIndex;
-    private final SparseBooleanArray mCheckedPosition;
-    // account and currency
-    private long mAccountId = Constants.NOT_SET;
-    private long mCurrencyId = Constants.NOT_SET;
-    // show account name and show balance
-    private boolean mShowAccountName = false;
-    private boolean mShowBalanceAmount = false;
-    private final Context mContext;
-    private HashMap<Long, Money> balances;
-    private final ArrayList<TextView> requestingBalanceUpdate;
-
     @Override
     public View newView(Context context, Cursor cursor, ViewGroup parent) {
         View view = mInflater.inflate(R.layout.item_alldata_account, parent, false);
@@ -120,6 +119,7 @@ public class AllDataAdapter
         holder.txtAmount = view.findViewById(R.id.textViewAmount);
         holder.txtPayee = view.findViewById(R.id.textViewPayee);
         holder.txtAccountName = view.findViewById(R.id.textViewAccountName);
+        holder.txtTransactionAccountName = view.findViewById(R.id.textViewTransactionAccountName);
         holder.txtCategorySub = view.findViewById(R.id.textViewCategorySub);
         holder.txtNotes = view.findViewById(R.id.textViewNotes);
         holder.txtBalance = view.findViewById(R.id.textViewBalance);
@@ -137,17 +137,19 @@ public class AllDataAdapter
         // take a holder
         AllDataViewHolder holder = (AllDataViewHolder) view.getTag();
 
-        String transactionType = cursor.getString(cursor.getColumnIndex(TRANSACTIONTYPE));
+        String transactionType = cursor.getString(cursor.getColumnIndexOrThrow(TRANSACTIONTYPE));
         boolean isTransfer = TransactionTypes.valueOf(transactionType).equals(TransactionTypes.Transfer);
+        boolean isStockLinked = isStockLinkedTransaction(cursor);
+        boolean isShareTransaction = isShareTransaction(isStockLinked);
 
         // header index
-        long accountId = cursor.getLong(cursor.getColumnIndex(TOACCOUNTID));
+        long accountId = cursor.getLong(cursor.getColumnIndexOrThrow(TOACCOUNTID));
         if (!mHeadersAccountIndex.containsKey(accountId)) {
             mHeadersAccountIndex.put(accountId, cursor.getPosition());
         }
 
         // Status
-        String status = cursor.getString(cursor.getColumnIndex(STATUS));
+        String status = cursor.getString(cursor.getColumnIndexOrThrow(STATUS));
         holder.txtStatus.setText(TransactionStatus.getStatusAsString(mContext, status));
         // color status
         int colorBackground = TransactionStatus.getBackgroundColorFromStatus(mContext, status);
@@ -156,7 +158,7 @@ public class AllDataAdapter
 
         // Date
 
-        String dateString = cursor.getString(cursor.getColumnIndex(DATE));
+        String dateString = cursor.getString(cursor.getColumnIndexOrThrow(DATE));
         if (!TextUtils.isEmpty(dateString)) {
             Locale locale = MmexApplication.getApp().getAppLocale();
             MmxDateTimeUtils dateUtils = new MmxDateTimeUtils(locale);
@@ -173,7 +175,7 @@ public class AllDataAdapter
             holder.txtDay.setText(day);
         }
 
-        boolean hasAttachment = cursor.getLong(cursor.getColumnIndex(ATTACHMENTCOUNT)) > 0;
+        boolean hasAttachment = cursor.getLong(cursor.getColumnIndexOrThrow(ATTACHMENTCOUNT)) > 0;
         // Show attachment status if applicable
         if (hasAttachment) {
 // in view            holder.txtAttachment.setText("\uD83D\uDCCE "); // unicode Attachment icon
@@ -183,7 +185,7 @@ public class AllDataAdapter
         }
 
         // tags
-        String tags = cursor.getString(cursor.getColumnIndex(TAGS));
+        String tags = cursor.getString(cursor.getColumnIndexOrThrow(TAGS));
         if (!TextUtils.isEmpty(tags)) {
 // in view            holder.textTags.setText(" \uD83C\uDFF7 "); // Tag icon
             holder.textTags.setVisibility(View.VISIBLE);
@@ -194,11 +196,11 @@ public class AllDataAdapter
         // Amount
         double amount;
         if (useDestinationValues(isTransfer, cursor)) {
-            amount = cursor.getDouble(cursor.getColumnIndex(TOAMOUNT));
-            setCurrencyId(cursor.getLong(cursor.getColumnIndex(TOCURRENCYID)));
+            amount = cursor.getDouble(cursor.getColumnIndexOrThrow(TOAMOUNT));
+            setCurrencyId(cursor.getLong(cursor.getColumnIndexOrThrow(TOCURRENCYID)));
         } else {
-            amount = cursor.getDouble(cursor.getColumnIndex(AMOUNT));
-            setCurrencyId(cursor.getLong(cursor.getColumnIndex(CURRENCYID)));
+            amount = cursor.getDouble(cursor.getColumnIndexOrThrow(AMOUNT));
+            setCurrencyId(cursor.getLong(cursor.getColumnIndexOrThrow(CURRENCYID)));
         }
 
         CurrencyService currencyService = new CurrencyService(mContext);
@@ -208,6 +210,18 @@ public class AllDataAdapter
         int amountTextColor;
         if (isTransfer) {
             amountTextColor = ContextCompat.getColor(mContext, R.color.material_blue_700); // gray is not well-visible in dark
+        } else if (isStockLinked) {
+            long toAccountId = cursor.getLong(cursor.getColumnIndexOrThrow(TXTOACCOUNTID));
+            if (toAccountId != Constants.NOT_SET) {
+                // Transfer-marked stock transaction.
+                amountTextColor = ContextCompat.getColor(mContext, R.color.material_blue_700);
+            } else if (TransactionTypes.valueOf(transactionType).equals(TransactionTypes.Deposit)) {
+                // Non-transfer stock sell.
+                amountTextColor = ContextCompat.getColor(mContext, R.color.material_green_700);
+            } else {
+                // Non-transfer stock buy.
+                amountTextColor = ContextCompat.getColor(mContext, R.color.material_red_700);
+            }
         } else if (TransactionTypes.valueOf(transactionType).equals(TransactionTypes.Deposit)) {
             amountTextColor = ContextCompat.getColor(mContext, R.color.material_green_700);
         } else {
@@ -218,7 +232,7 @@ public class AllDataAdapter
         // Group header - account name.
         if (isShowAccountName()) {
             if (mHeadersAccountIndex.containsValue(cursor.getPosition())) {
-                holder.txtAccountName.setText(cursor.getString(cursor.getColumnIndex(TOACCOUNTNAME)));
+                holder.txtAccountName.setText(cursor.getString(cursor.getColumnIndexOrThrow(TOACCOUNTNAME)));
                 holder.txtAccountName.setVisibility(View.VISIBLE);
             } else {
                 holder.txtAccountName.setVisibility(View.GONE);
@@ -227,22 +241,31 @@ public class AllDataAdapter
             holder.txtAccountName.setVisibility(View.GONE);
         }
 
+        if (!isShowAccountName() && mAccountId == Constants.NOT_SET) {
+            holder.txtTransactionAccountName.setText(cursor.getString(cursor.getColumnIndexOrThrow(ACCOUNTNAME)));
+            holder.txtTransactionAccountName.setVisibility(View.VISIBLE);
+        } else {
+            holder.txtTransactionAccountName.setVisibility(View.GONE);
+        }
+
         // Payee
-        String payee = getPayeeName(cursor, isTransfer);
+        String payee = isShareTransaction ? getShareTitle(cursor) : getPayeeName(cursor, isTransfer);
         holder.txtPayee.setText(payee);
 
         // compose category description
 
         String categorySub;
-        if (!isTransfer) {
-            categorySub = cursor.getString(cursor.getColumnIndex(CATEGORY));
+        if (isShareTransaction) {
+            categorySub = getShareDetails(cursor, currencyService);
+        } else if (!isTransfer) {
+            categorySub = cursor.getString(cursor.getColumnIndexOrThrow(CATEGORY));
 
             categorySub = (categorySub == null ? "--not available--" : categorySub);  // in case of transaction with split created without category
 
-            boolean isSplited = cursor.getInt(cursor.getColumnIndex(SPLITTED)) == 1;
+            boolean isSplited = cursor.getInt(cursor.getColumnIndexOrThrow(SPLITTED)) == 1;
             // write category/subcategory format html
             if (!isSplited) {
-                long categoryId = cursor.getLong(cursor.getColumnIndex(CATEGID));
+                long categoryId = cursor.getLong(cursor.getColumnIndexOrThrow(CATEGID));
                 boolean isActive = true;
                 if (categoryId != Constants.NOT_SET) {
                     CategoryRepository categoryRepository = new CategoryRepository(context);
@@ -271,8 +294,8 @@ public class AllDataAdapter
         holder.txtCategorySub.setText(Html.fromHtml(categorySub, Html.FROM_HTML_MODE_LEGACY));
 
         // notes
-        if (!TextUtils.isEmpty(cursor.getString(cursor.getColumnIndex(NOTES)))) {
-            holder.txtNotes.setText(Html.fromHtml("<small>" + cursor.getString(cursor.getColumnIndex(NOTES)) + "</small>", Html.FROM_HTML_MODE_LEGACY));
+        if (!TextUtils.isEmpty(cursor.getString(cursor.getColumnIndexOrThrow(NOTES)))) {
+            holder.txtNotes.setText(Html.fromHtml("<small>" + cursor.getString(cursor.getColumnIndexOrThrow(NOTES)) + "</small>", Html.FROM_HTML_MODE_LEGACY));
             holder.txtNotes.setVisibility(View.VISIBLE);
         } else {
             holder.txtNotes.setVisibility(View.GONE);
@@ -288,7 +311,7 @@ public class AllDataAdapter
         displayBalanceAmountOrDaysLeft(holder, cursor, context);
 
         // color
-        int color = cursor.getInt(cursor.getColumnIndex(COLOR));
+        int color = cursor.getInt(cursor.getColumnIndexOrThrow(COLOR));
         if (color > 0 ) {
             InfoService infoService = new InfoService(context);
             holder.viewColor.setBackgroundColor(infoService.getColorNumberFromInfoKey(color));
@@ -383,6 +406,7 @@ public class AllDataAdapter
         TRANSACTIONTYPE = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.TransactionType : QueryBillDeposits.TRANSCODE;
         CURRENCYID = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.CURRENCYID : QueryBillDeposits.CURRENCYID;
         TOACCOUNTID = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.TOACCOUNTID : QueryBillDeposits.TOACCOUNTID;
+        TXTOACCOUNTID = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.TXTOACCOUNTID : QueryBillDeposits.TOACCOUNTID;
         TOAMOUNT = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.ToAmount : QueryBillDeposits.TOTRANSAMOUNT;
         TOCURRENCYID = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.ToCurrencyId : QueryBillDeposits.CURRENCYID;
         TOACCOUNTNAME = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.ToAccountName : QueryBillDeposits.TOACCOUNTNAME;
@@ -394,6 +418,12 @@ public class AllDataAdapter
         COLOR = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.COLOR : QueryBillDeposits.COLOR;
         SPLITTED = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.SPLITTED : QueryBillDeposits.SPLITTED;
         CATEGID = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.CATEGID : QueryBillDeposits.CATEGID;
+        ISSTOCKLINKED = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.ISSTOCKLINKED : null;
+        SHARENUMBER = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.SHARENUMBER : null;
+        SHAREPRICE = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.SHAREPRICE : null;
+        SHARECOMMISSION = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.SHARECOMMISSION : null;
+        SHARELOT = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.SHARELOT : null;
+        STOCKNAME = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.STOCKNAME : null;
     }
 
     public void setBalances(HashMap<Long, Money> balances) {
@@ -419,7 +449,7 @@ public class AllDataAdapter
 //                calculateBalanceAmount(cursor, holder);
 
                 // Save transaction Id.
-                long txId = cursor.getLong(cursor.getColumnIndex(QueryAllData.ID));
+                long txId = cursor.getLong(cursor.getColumnIndexOrThrow(QueryAllData.ID));
                 holder.txtBalance.setTag(txId);
 
                 requestBalanceDisplay(holder.txtBalance);
@@ -428,7 +458,7 @@ public class AllDataAdapter
                 holder.txtBalance.setVisibility(View.GONE);
             }
         } else {
-            long daysLeft = cursor.getLong(cursor.getColumnIndex(QueryBillDeposits.DAYSLEFT));
+            long daysLeft = cursor.getLong(cursor.getColumnIndexOrThrow(QueryBillDeposits.DAYSLEFT));
             if (daysLeft == 0) {
                 holder.txtBalance.setText(R.string.due_today);
             } else {
@@ -464,12 +494,111 @@ public class AllDataAdapter
                 // Account transactions
 
                 // See which value to use.
-                result = getAccountId() == cursor.getLong(cursor.getColumnIndex(TOACCOUNTID));
+                result = getAccountId() == cursor.getLong(cursor.getColumnIndexOrThrow(TOACCOUNTID));
             }
         } else {
             result = false;
         }
         return result;
+    }
+
+    private boolean isStockLinkedTransaction(Cursor cursor) {
+        if (mTypeCursor != TypeCursor.ALLDATA || TextUtils.isEmpty(ISSTOCKLINKED)) {
+            return false;
+        }
+
+        int index = cursor.getColumnIndex(ISSTOCKLINKED);
+        if (index < 0) {
+            return false;
+        }
+
+        return cursor.getInt(index) == 1;
+    }
+
+    private boolean isShareTransaction(boolean isStockLinked) {
+        return mTypeCursor == TypeCursor.ALLDATA && isStockLinked;
+    }
+
+    private String getShareTitle(Cursor cursor) {
+        if (!TextUtils.isEmpty(STOCKNAME)) {
+            int stockNameIndex = cursor.getColumnIndex(STOCKNAME);
+            if (stockNameIndex >= 0) {
+                String stockName = cursor.getString(stockNameIndex);
+                if (!TextUtils.isEmpty(stockName)) {
+                    return stockName;
+                }
+            }
+        }
+        return mContext.getString(R.string.shares);
+    }
+
+    private String getShareDetails(Cursor cursor, CurrencyService currencyService) {
+        double shareNumber = getOptionalDouble(cursor, SHARENUMBER);
+        double sharePrice = getOptionalDouble(cursor, SHAREPRICE);
+        double shareCommission = getOptionalDouble(cursor, SHARECOMMISSION);
+        String shareLot = getOptionalString(cursor, SHARELOT);
+
+        StringBuilder details = new StringBuilder();
+        details.append("<b>")
+            .append(mContext.getString(R.string.number_of_shares))
+            .append("</b>: ")
+            .append(formatShareNumber(shareNumber));
+
+        if (sharePrice != 0d) {
+            details.append(" @ ")
+                .append(currencyService.getCurrencyFormatted(getCurrencyId(), MoneyFactory.fromDouble(sharePrice)));
+        }
+
+        if (shareCommission != 0d) {
+            details.append(" | ")
+                .append(mContext.getString(R.string.commission))
+                .append(": ")
+                .append(currencyService.getCurrencyFormatted(getCurrencyId(), MoneyFactory.fromDouble(shareCommission)));
+        }
+
+        if (!TextUtils.isEmpty(shareLot)) {
+            details.append(" | ").append(shareLot);
+        }
+
+        return details.toString();
+    }
+
+    private double getOptionalDouble(Cursor cursor, String columnName) {
+        if (TextUtils.isEmpty(columnName)) {
+            return 0d;
+        }
+        int index = cursor.getColumnIndex(columnName);
+        if (index < 0 || cursor.isNull(index)) {
+            return 0d;
+        }
+        return cursor.getDouble(index);
+    }
+
+    private String getOptionalString(Cursor cursor, String columnName) {
+        if (TextUtils.isEmpty(columnName)) {
+            return "";
+        }
+        int index = cursor.getColumnIndex(columnName);
+        if (index < 0 || cursor.isNull(index)) {
+            return "";
+        }
+        return cursor.getString(index);
+    }
+
+    private String formatShareNumber(double shareNumber) {
+        if (shareNumber == 0d) {
+            return "0";
+        }
+
+        if (Math.rint(shareNumber) == shareNumber) {
+            return String.format(Locale.getDefault(), "%.0f", shareNumber);
+        }
+
+        String value = String.format(Locale.getDefault(), "%.4f", shareNumber);
+        while (value.contains(".") && (value.endsWith("0") || value.endsWith("."))) {
+            value = value.substring(0, value.length() - 1);
+        }
+        return value;
     }
 
     private String getPayeeName(Cursor cursor, boolean isTransfer) {
@@ -482,23 +611,23 @@ public class AllDataAdapter
             if (mTypeCursor.equals(TypeCursor.RECURRINGTRANSACTION)) {
                 // Recurring transactions list.
                 // Show the destination for the transfer.
-                accountName = cursor.getString(cursor.getColumnIndex(ACCOUNTNAME));
+                accountName = cursor.getString(cursor.getColumnIndexOrThrow(ACCOUNTNAME));
             } else {
                 // Account transactions list.
 
                 if (mAccountId == Constants.NOT_SET) {
                     // Search results or recurring transactions. Account id is always reset (-1).
-                    accountName = cursor.getString(cursor.getColumnIndex(ACCOUNTNAME));
+                    accountName = cursor.getString(cursor.getColumnIndexOrThrow(ACCOUNTNAME));
                 } else {
                     // Standard checking account. See whether the other account is the source
                     // or the destination of the transfer.
-                    long cursorAccountId = cursor.getLong(cursor.getColumnIndex(ACCOUNTID));
+                    long cursorAccountId = cursor.getLong(cursor.getColumnIndexOrThrow(ACCOUNTID));
                     if (mAccountId != cursorAccountId) {
                         // This is in account transactions list where we display transfers to and from.
-                        accountName = cursor.getString(cursor.getColumnIndex(ACCOUNTNAME));
+                        accountName = cursor.getString(cursor.getColumnIndexOrThrow(ACCOUNTNAME));
                     } else {
                         // Search results, where we display only incoming transactions.
-                        accountName = cursor.getString(cursor.getColumnIndex(TOACCOUNTNAME));
+                        accountName = cursor.getString(cursor.getColumnIndexOrThrow(TOACCOUNTNAME));
                     }
                 }
             }
@@ -509,7 +638,7 @@ public class AllDataAdapter
             result = accountName;
         } else {
             // compose payee description
-            result = cursor.getString(cursor.getColumnIndex(PAYEE));
+            result = cursor.getString(cursor.getColumnIndexOrThrow(PAYEE));
         }
 
         return result;

@@ -21,26 +21,33 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.database.sqlite.SQLiteException;
+import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException;
 import android.net.Uri;
 import android.os.Message;
 import android.os.Messenger;
 import android.text.TextUtils;
 
+import androidx.annotation.NonNull;
 import androidx.core.app.JobIntentService;
+import androidx.core.app.NotificationCompat;
 
 import com.money.manager.ex.MmexApplication;
 import com.money.manager.ex.R;
+import com.money.manager.ex.core.IntentFactory;
 import com.money.manager.ex.core.docstorage.FileStorageHelper;
 import com.money.manager.ex.home.DatabaseMetadata;
+import com.money.manager.ex.home.MainActivity;
 import com.money.manager.ex.home.RecentDatabasesProvider;
 import com.money.manager.ex.sync.events.SyncStartingEvent;
 import com.money.manager.ex.sync.events.SyncStoppingEvent;
+import com.money.manager.ex.sync.merge.DataMerger;
 import com.money.manager.ex.utils.NetworkUtils;
+import com.money.manager.ex.utils.NotificationUtils;
 
 import org.greenrobot.eventbus.EventBus;
 
 import java.io.File;
-import java.util.HashMap;
 
 import javax.inject.Inject;
 
@@ -61,6 +68,8 @@ public class SyncService
 
     public static final int SYNC_JOB_ID = 1000;
     public static final String INTENT_EXTRA_MESSENGER = "com.money.manager.ex.sync.MESSENGER";
+
+    private static final int FOREGROUND_NOTIFICATION_ID = 2; // A unique ID for the foreground notification
 
 //    public SyncService() {
 //        super("com.money.manager.ex.sync.SyncService");
@@ -84,55 +93,123 @@ public class SyncService
     }
 
     @Override
-    protected void onHandleWork(Intent intent) {
+    protected void onHandleWork(@NonNull Intent intent) {
         String action = intent != null
                 ? intent.getAction()
                 : "null";
         Timber.d("Running sync job: %s", action);
-//        sendStartEvent();
 
-        // Check if there is a messenger. Used to send the messages back.
-        Messenger outMessenger = null;
-        if (intent.getExtras().containsKey(SyncService.INTENT_EXTRA_MESSENGER)) {
-            outMessenger = intent.getParcelableExtra(SyncService.INTENT_EXTRA_MESSENGER);
+        // Be sure to use correct notification channel
+        NotificationUtils.createNotificationChannel(getApplicationContext(), NotificationUtils.CHANNEL_ID_SYNC_IN_PROCESS);
+        Notification notification = new NotificationCompat.Builder(this, NotificationUtils.CHANNEL_ID_SYNC_IN_PROCESS)
+                .setContentTitle("Synchronizing database")
+                .setContentText("Sync in progress...")
+                .setSmallIcon(R.drawable.ic_menu_sync) // Use an appropriate icon
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build();
+        // Try to promote the service to the foreground. If the system disallows
+        // starting a foreground service in this context (e.g. when running as a
+        // JobIntentService on some Android versions), fall back to posting a
+        // regular notification so the user still sees progress.
+        boolean promotedToForeground = false;
+        try {
+            // This call promotes the service to the foreground.
+            // It MUST be called within a few seconds of the service starting.
+            startForeground(FOREGROUND_NOTIFICATION_ID, notification);
+            promotedToForeground = true;
+        } catch (Throwable t) {
+            // ForegroundServiceStartNotAllowedException or other runtime errors
+            // may be thrown when startForeground is not permitted. Fall back to
+            // showing a normal notification.
+            Timber.w(t, "startForeground not allowed, falling back to notification");
+            if (mNotificationManager != null) {
+                try {
+                    mNotificationManager.notify(FOREGROUND_NOTIFICATION_ID, notification);
+                } catch (Exception e) {
+                    Timber.e(e, "Failed to post fallback notification");
+                }
+            }
         }
 
-        String localFilename = intent.getStringExtra(SyncConstants.INTENT_EXTRA_LOCAL_FILE);
-        String remoteFilename = intent.getStringExtra(SyncConstants.INTENT_EXTRA_REMOTE_FILE);
-        // check if file is correct
-        if (TextUtils.isEmpty(localFilename) || TextUtils.isEmpty(remoteFilename)) {
+        try {
+            // *** STEP 3.2: Wrap your entire sync logic in a try-finally block ***
+            // This ensures stopForeground() is always called.
+
+
+            // Check if there is a messenger. Used to send the messages back.
+            Messenger outMessenger = null;
+            if (intent.getExtras().containsKey(SyncService.INTENT_EXTRA_MESSENGER)) {
+                outMessenger = intent.getParcelableExtra(SyncService.INTENT_EXTRA_MESSENGER);
+            }
+            boolean prefMergeOnSync = intent.getBooleanExtra(SyncConstants.INTENT_EXTRA_PREF_MERGE_ON_SYNC, false);
+
+            String localFilename = intent.getStringExtra(SyncConstants.INTENT_EXTRA_LOCAL_FILE);
+            String remoteFilename = intent.getStringExtra(SyncConstants.INTENT_EXTRA_REMOTE_FILE);
+            // check if file is correct
+            if (TextUtils.isEmpty(localFilename) || TextUtils.isEmpty(remoteFilename)) {
 //            sendStopEvent();
-            return;
-        }
+                return;
+            }
 
-        // check if the device is online.
-        NetworkUtils network = new NetworkUtils(getApplicationContext());
-        if (!network.isOnline() && !Uri.parse(remoteFilename).getAuthority().startsWith("com.android")) {
-            Timber.i("Can't sync. Device not online.");
-            sendMessage(outMessenger, SyncServiceMessage.NOT_ON_WIFI);
+            // check if the device is online.
+            NetworkUtils network = new NetworkUtils(getApplicationContext());
+            if (!network.isOnline() && !Uri.parse(remoteFilename).getAuthority().startsWith("com.android")) {
+                Timber.i("Can't sync. Device not online.");
+                sendMessage(outMessenger, SyncServiceMessage.NOT_ON_WIFI);
 //            sendStopEvent();
-            return;
-        }
+                return;
+            }
 
-        File localFile = new File(localFilename);
-        DatabaseMetadata currentDb = this.recentDatabasesProvider.get(localFile.getAbsolutePath());
-        FileStorageHelper storage = new FileStorageHelper(getApplicationContext());
+            File localFile = new File(localFilename);
+            DatabaseMetadata currentDb = this.recentDatabasesProvider.get(localFile.getAbsolutePath());
+            FileStorageHelper storage = new FileStorageHelper(getApplicationContext());
 
-        // Execute action.
-        switch (action) {
-            case SyncConstants.INTENT_ACTION_DOWNLOAD:
-                storage.pullDatabase(currentDb);
-                sendMessage(outMessenger, SyncServiceMessage.DOWNLOAD_COMPLETE);
-                break;
-            case SyncConstants.INTENT_ACTION_UPLOAD:
-                storage.pushDatabase(currentDb);
-                sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
-                break;
-            case SyncConstants.INTENT_ACTION_SYNC:
-                triggerSync(outMessenger, localFile);
-                break;
-            default:
-                break;
+            if (localFilename.endsWith(".emb") && TextUtils.isEmpty(MmexApplication.getApp().getPassword())) {
+                Timber.w("Cannot sync .emb database: password is missing.");
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+                return;
+            }
+
+            try {
+                // Execute action.
+                switch (action) {
+                    case SyncConstants.INTENT_ACTION_DOWNLOAD:
+                        storage.pullDatabase(currentDb);
+                        sendMessage(outMessenger, SyncServiceMessage.DOWNLOAD_COMPLETE);
+                        break;
+                    case SyncConstants.INTENT_ACTION_UPLOAD:
+                        storage.pushDatabase(currentDb);
+                        sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
+                        break;
+                    case SyncConstants.INTENT_ACTION_SYNC:
+                        triggerSync(outMessenger, localFile, prefMergeOnSync);
+                        break;
+                    default:
+                        break;
+                }
+            } catch (SQLiteNotADatabaseException e) {
+                Timber.e(e, "Database error during sync: invalid password or corrupt file");
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            } catch (SQLiteException e) {
+                Timber.e(e, "SQLite exception during sync");
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            } catch (Exception e) {
+                Timber.e(e, "Error executing sync action: %s", action);
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            }
+        } finally {
+            // If we promoted the service to foreground we must call stopForeground;
+            // otherwise cancel the fallback notification if we posted one.
+            try {
+                if (promotedToForeground) {
+                    stopForeground(true);
+                } else if (mNotificationManager != null) {
+                    mNotificationManager.cancel(FOREGROUND_NOTIFICATION_ID);
+                }
+            } catch (Throwable t) {
+                Timber.w(t, "Error while stopping/cleaning up notifications");
+            }
+            Timber.d("Sync Complete");
         }
     }
 
@@ -149,37 +226,81 @@ public class SyncService
         enqueueWork(context, SyncService.class, SyncService.SYNC_JOB_ID, intent);
     }
 
-    private void triggerSync(Messenger outMessenger, File localFile) {
+    private void triggerSync(Messenger outMessenger, File localFile, boolean prefMergeOnSync) {
+        if (SyncManager.isCloudSyncEnabled()) {
+            Timber.d("Starting PocketBase Synchronization");
+            PocketBaseSyncEngine engine = new PocketBaseSyncEngine(getApplicationContext());
+            boolean success = engine.synchronize();
+            if (success) {
+                sendMessage(outMessenger, SyncServiceMessage.SYNC_COMPLETE);
+            } else {
+                PocketBaseClient pbClient = PocketBaseClient.getInstance(getApplicationContext());
+                if (!pbClient.isAuthenticated()) {
+                    // Start the login activity
+                    Intent loginIntent = new Intent(getApplicationContext(), PocketBaseSetupActivity.class);
+                    loginIntent.putExtra(PocketBaseSetupActivity.EXTRA_RE_LOGIN, true);
+                    loginIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getApplicationContext().startActivity(loginIntent);
+                }
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            }
+            return;
+        }
+
         DatabaseMetadata currentDb = this.recentDatabasesProvider.get(localFile.getAbsolutePath());
         FileStorageHelper storage = new FileStorageHelper(getApplicationContext());
+        // download remote file into tmp (this forces also a refresh of the meta data)
+        if (!storage.pullDatabaseToTmpFile(currentDb)) {
+            Timber.w("Failed to pull remote database to temporary file. Aborting sync.");
+            sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            return;
+        }
         boolean isLocalModified = currentDb.isLocalFileChanged();
         boolean isRemoteModified = currentDb.isRemoteFileChanged(getApplicationContext());
         Timber.d("Local file has changed: %b, Remote file has changed: %b", isLocalModified, isRemoteModified);
-        Uri uri = Uri.parse(currentDb.remotePath);
+
+        // for debug
+//         if (true) {
+//             isLocalModified = true;
+//             isRemoteModified = true;
+//         }
 
         // possible outcomes:
         if (!isLocalModified && !isRemoteModified) {
             sendMessage(outMessenger, SyncServiceMessage.FILE_NOT_CHANGED);
 //            sendStopEvent();
-            MmexApplication.getAmplitude().track("synchronize", new HashMap<String, String>() {{
-                put("authority", uri.getAuthority());
-                put("result", "no change");
-            }});
             return;
         }
 
-        if (isLocalModified && isRemoteModified) {
-            // if both changed, there is a conflict!
-            Timber.w(getString(R.string.both_files_modified));
-            sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
- //           sendStopEvent();
-            MmexApplication.getAmplitude().track("synchronize", new HashMap<String, String>() {{
-                put("authority", uri.getAuthority());
-                put("result", "Conflict");
-            }});
-            showNotificationForConflict();
-            return;
-        }
+            if (isLocalModified && isRemoteModified) {
+                // EXPERIMENTAL setting to merge on sync
+                if (prefMergeOnSync) {
+                    // TODO duplicate local database in case the user aborts merge and want to resume
+                    // start merge changes from remote to local
+                    DataMerger merger = new DataMerger(outMessenger, getApplicationContext());
+                    try {
+                        getContentResolver();
+                        merger.merge(currentDb, storage);
+                        Timber.d("Local file %s, Remote file %s merged. Triggering upload.", localFile.getPath(), currentDb.remotePath);
+                        // upload file
+                        storage.pushDatabase(currentDb);
+                        sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
+                        // reload app
+                        Intent intent = IntentFactory.getMainActivityNew(getApplicationContext());
+                        // Send info to not check for updates as it is redundant in this case.
+                        intent.putExtra(MainActivity.EXTRA_SKIP_REMOTE_CHECK, true);
+                        getApplicationContext().startActivity(intent);
+                    } catch (Exception e) {
+                        Timber.e(e, "Could not complete sync");
+                        sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
+                        //           sendStopEvent();
+                        showNotificationForConflict();
+                    }
+                } else {
+                    showNotificationForConflict();
+                }
+                return;
+            }
         if (isRemoteModified) {
             Timber.d("Remote file %s changed. Triggering download.", currentDb.remotePath);
             // download file
@@ -190,9 +311,12 @@ public class SyncService
         if (isLocalModified) {
             Timber.d("Local file %s changed. Triggering upload.", localFile.getPath());
             // upload file
-            storage.pushDatabase(currentDb);
-            sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
-            return;
+            try {
+                storage.pushDatabase(currentDb);
+                sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
+            } catch (Exception e) {
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+            }
         }
     }
 

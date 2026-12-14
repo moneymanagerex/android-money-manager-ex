@@ -17,7 +17,7 @@
 
 package com.money.manager.ex.datalayer;
 
-import static android.database.sqlite.SQLiteDatabase.CONFLICT_FAIL;
+import static android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE;
 
 import android.content.ContentValues;
 import android.database.Cursor;
@@ -42,7 +42,7 @@ abstract class SqlRepositoryBase<T extends EntityBase> {
     public String tableName;
 
     public long insert(ContentValues values) {
-        return database.insert(tableName, CONFLICT_FAIL, values);
+        return database.insert(tableName, CONFLICT_REPLACE, values);
     }
 
     public long delete(String where, String... whereArgs) {
@@ -52,14 +52,20 @@ abstract class SqlRepositoryBase<T extends EntityBase> {
     }
 
     public boolean exists(Select query) {
-        Cursor c = database.query(query.toString(), query.selectionArgs);
-        if (c == null) return false;
+        Cursor c = null;
+        try {
+            c = database.query(query.toString(), query.selectionArgs);
+            if (c == null) return false;
 
-        boolean result = c.getCount() > 0;
-
-        c.close();
-
-        return result;
+            return c.getCount() > 0;
+        } catch (Exception e) {
+            Timber.e(e, "checking existence");
+            return false;
+        } finally {
+            if (c != null) {
+                c.close();
+            }
+        }
     }
 
     public T first(Class<T> resultType, String[] projection, String selection, String[] args, String sort) {
@@ -71,8 +77,9 @@ abstract class SqlRepositoryBase<T extends EntityBase> {
             .orderBy(sort)
             .toString();
 
+        Cursor c = null;
         try {
-            Cursor c = database.query(sql, args);
+            c = database.query(sql, args);
             if (c == null) return null;
 
             if (c.moveToNext()) {
@@ -84,9 +91,12 @@ abstract class SqlRepositoryBase<T extends EntityBase> {
                     Timber.e(e, "creating %s", resultType.getName());
                 }
             }
-            c.close();
         } catch (Exception ex) {
             Timber.e(ex, "fetching first record");
+        } finally {
+            if (c != null) {
+                c.close();
+            }
         }
 
         return entity;
@@ -104,7 +114,7 @@ abstract class SqlRepositoryBase<T extends EntityBase> {
         values.remove("_id");
 
         long updateResult = database.update(tableName,
-                CONFLICT_FAIL,
+                CONFLICT_REPLACE,
                 values,
                 where,
                 selectionArgs

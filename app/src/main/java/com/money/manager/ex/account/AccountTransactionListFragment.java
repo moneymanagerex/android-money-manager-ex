@@ -24,6 +24,9 @@ import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuHost;
+import androidx.core.view.MenuProvider;
+import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -44,6 +47,7 @@ import com.money.manager.ex.R;
 import com.money.manager.ex.account.events.RunningBalanceCalculatedEvent;
 import com.money.manager.ex.common.AllDataListFragment;
 import com.money.manager.ex.common.MmxCursorLoader;
+import com.money.manager.ex.core.DateRange;
 import com.money.manager.ex.core.DefinedDateRange;
 import com.money.manager.ex.core.DefinedDateRangeName;
 import com.money.manager.ex.core.DefinedDateRanges;
@@ -56,16 +60,25 @@ import com.money.manager.ex.database.QueryAllData;
 import com.money.manager.ex.database.WhereStatementGenerator;
 import com.money.manager.ex.datalayer.AccountRepository;
 import com.money.manager.ex.datalayer.Select;
+import com.money.manager.ex.datalayer.StockRepository;
 import com.money.manager.ex.domainmodel.Account;
+import com.money.manager.ex.domainmodel.Stock;
 import com.money.manager.ex.home.MainActivity;
 import com.money.manager.ex.servicelayer.AccountService;
 import com.money.manager.ex.settings.AppSettings;
 import com.money.manager.ex.settings.LookAndFeelSettings;
 import com.money.manager.ex.settings.PreferenceConstants;
+import com.money.manager.ex.investment.PortfolioFragment;
+import com.money.manager.ex.reports.ReportDateRangeSupport;
 import com.money.manager.ex.transactions.CheckingTransactionEditActivity;
 import com.money.manager.ex.transactions.EditTransactionActivityConstants;
 import com.money.manager.ex.utils.MmxDate;
 import com.money.manager.ex.utils.MmxDateTimeUtils;
+
+import java.util.Date;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -95,6 +108,7 @@ public class AccountTransactionListFragment
 
     private static final int ID_LOADER_SUMMARY = 2;
     private static final String TAG_FILTER_DIALOG = "FilterDialogTag";
+    private static final int MENU_VIEW_PORTFOLIO = 2001;
 
     /**
      * @param accountId Id of the Account to be displayed
@@ -150,10 +164,44 @@ public class AccountTransactionListFragment
         mFilter.transactionStatus = new StatusFilter();
 
         restoreInstanceState(savedInstanceState);
+
+    }
+
+    private void setupMenuProviders() {
+        MenuHost menuHost = requireActivity();
+
+        // MenuProvider comune
+        menuHost.addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                old_onCreateOptionsMenu(menu, menuInflater);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                return old_onOptionsItemSelected(menuItem);
+            }
+
+            @Override
+            public void onPrepareMenu(@NonNull Menu menu) {
+                old_onPrepareOptionsMenu(menu);
+            }
+
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+
+        // Chiamata al metodo che le classi derivate possono sovrascrivere
+        addCustomMenuProviders(menuHost);
+    }
+
+    // Metodo hook che le classi derivate possono sovrascrivere
+    protected void addCustomMenuProviders(MenuHost menuHost) {
+        // Implementazione di default vuota
     }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        setupMenuProviders();
+
         if ((savedInstanceState != null) && savedInstanceState.containsKey(KEY_CONTENT)) {
             mAccountId = savedInstanceState.getLong(KEY_CONTENT);
         }
@@ -179,7 +227,7 @@ public class AccountTransactionListFragment
             setImageViewFavorite();
         }
 
-        setHasOptionsMenu(true);
+        // setHasOptionsMenu(true);
 
         return view;
     }
@@ -224,9 +272,7 @@ public class AccountTransactionListFragment
 
     // Menu
 
-    @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
+    public void old_onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
 
         // hide the title
         if (getActivity() instanceof AppCompatActivity) {
@@ -246,12 +292,14 @@ public class AccountTransactionListFragment
         initializeFilterMenu(menu);
 
         // call create option menu of fragment
-        mAllDataListFragment.onCreateOptionsMenu(menu, inflater);
+        mAllDataListFragment.old_onCreateOptionsMenu(menu, inflater);
+
+        if (menu.findItem(MENU_VIEW_PORTFOLIO) == null) {
+            menu.add(Menu.NONE, MENU_VIEW_PORTFOLIO, Menu.NONE, R.string.portfolio);
+        }
     }
 
-    @Override
-    public void onPrepareOptionsMenu(Menu menu) {
-        super.onPrepareOptionsMenu(menu);
+    public void old_onPrepareOptionsMenu(Menu menu) {
 
         //force show add transaction
         MenuItem itemAddTransaction = menu.findItem(R.id.menu_add_transaction_account);
@@ -279,12 +327,18 @@ public class AccountTransactionListFragment
             }
         }
 
+        MenuItem itemPortfolio = menu.findItem(MENU_VIEW_PORTFOLIO);
+        if (itemPortfolio != null) {
+            boolean isInvestment = mAccount != null &&
+                    mAccount.getType() == AccountTypes.INVESTMENT;
+            itemPortfolio.setVisible(isInvestment);
+        }
+
         selectCurrentPeriod(menu);
         selectCurrentStatus(menu);
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
+    public boolean old_onOptionsItemSelected(MenuItem item) {
         boolean result;
 
         result = datePeriodItemSelected(item);
@@ -296,27 +350,28 @@ public class AccountTransactionListFragment
         result = isFilterSelected(item);
         if (result) return true;
 
-        switch (item.getItemId()) {
-            case R.id.menu_add_transaction_account:
-                startCheckingAccountActivity();
-                result = true;
-                break;
-            case R.id.menu_export_to_csv:
-                if (mAllDataListFragment != null && mAccount != null)
-                    mAllDataListFragment.exportDataToCSVFile(mAccount.getName());
-                result = true;
-                break;
-
-            default:
-                result = false;
-                break;
+        int itemId = item.getItemId();
+        if (itemId == R.id.menu_add_transaction_account) {
+            startCheckingAccountActivity();
+            result = true;
+        } else if (itemId == R.id.menu_export_to_csv) {
+            if (mAllDataListFragment != null && mAccount != null)
+                mAllDataListFragment.exportDataToCSVFile(mAccount.getName());
+            result = true;
+        } else if (itemId == MENU_VIEW_PORTFOLIO) {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).showPortfolioFragment(mAccountId);
+            }
+            result = true;
+        } else {
+            result = false;
         }
 
         // If not consumed here (true), send for further processing to the parent.
         if (result) {
             return result;
         } else {
-            return super.onOptionsItemSelected(item);
+            return false;
         }
     }
 
@@ -356,9 +411,9 @@ public class AccountTransactionListFragment
         switch (loader.getId()) {
             case ID_LOADER_SUMMARY:
                 if (data != null && data.moveToFirst()) {
-                    String balance = Double.toString(data.getDouble(data.getColumnIndex(QueryAccountBills.TOTAL)));
+                    String balance = Double.toString(data.getDouble(data.getColumnIndexOrThrow(QueryAccountBills.TOTAL)));
                     mAccountBalance = MoneyFactory.fromString(balance);
-                    String reconciled = Double.toString(data.getDouble(data.getColumnIndex(QueryAccountBills.RECONCILED)));
+                    String reconciled = Double.toString(data.getDouble(data.getColumnIndexOrThrow(QueryAccountBills.RECONCILED)));
                     mAccountReconciled = MoneyFactory.fromString(reconciled);
                 } else {
                     mAccountBalance = MoneyFactory.fromString("0");
@@ -418,6 +473,11 @@ public class AccountTransactionListFragment
     private boolean datePeriodItemSelected(MenuItem item) {
         long itemId = item.getItemId();
 
+        if (itemId == R.id.menu_custom_dates) {
+            showCustomDatesDialog(item);
+            return true;
+        }
+
         DefinedDateRanges dateRanges = new DefinedDateRanges(getActivity());
         DefinedDateRange range = dateRanges.getByMenuId(itemId);
         if (range == null) return false;
@@ -425,6 +485,8 @@ public class AccountTransactionListFragment
 
         LookAndFeelSettings settings = new AppSettings(getActivity()).getLookAndFeelSettings();
         settings.setShowTransactions(range.key);
+        // Switching to a pre-defined period clears any previously selected custom range.
+        settings.setShowTransactionsCustomRange(null, null);
 
         // Save the selected period.
         mFilter.dateRange = new MmxDateTimeUtils().getDateRangeForPeriod(getActivity(), stringId);
@@ -434,6 +496,35 @@ public class AccountTransactionListFragment
         loadTransactions();
 
         return true;
+    }
+
+    /**
+     * Show the shared custom date-range picker (reused from the reports) and apply the
+     * selected range to the transactions list.
+     */
+    private void showCustomDatesDialog(MenuItem item) {
+        Date fromDate = mFilter.dateRange != null ? mFilter.dateRange.dateFrom : null;
+        Date toDate = mFilter.dateRange != null ? mFilter.dateRange.dateTo : null;
+
+        // Match the reports' behavior: when "All time" is the active period there is no
+        // meaningful range to prefill, so fall back to today/today (handled by the dialog
+        // when both dates are null).
+        LookAndFeelSettings settings = new AppSettings(getActivity()).getLookAndFeelSettings();
+        if (settings.getShowTransactionsCustomRange() == null
+                && settings.getShowTransactions() == DefinedDateRangeName.ALL_TIME) {
+            fromDate = null;
+            toDate = null;
+        }
+
+        ReportDateRangeSupport.showCustomDateDialog(getActivity(), fromDate, toDate, (from, to) -> {
+            mFilter.dateRange = new DateRange(from, to);
+
+            settings.setShowTransactionsCustomRange(from, to);
+
+            item.setChecked(true);
+
+            loadTransactions();
+        });
     }
 
     private Spinner getAccountsSpinner() {
@@ -508,10 +599,22 @@ public class AccountTransactionListFragment
         this.viewHolder.listHeader = (ViewGroup) inflater.inflate(R.layout.account_header_fragment, null, false);
 
         // take reference text view from layout
+        this.viewHolder.txtAccountBalanceTitle = this.viewHolder.listHeader.findViewById(R.id.textViewAccountBalanceTitle);
         this.viewHolder.txtAccountBalance = this.viewHolder.listHeader.findViewById(R.id.textViewAccountBalance);
         this.viewHolder.txtAccountReconciled = this.viewHolder.listHeader.findViewById(R.id.textViewAccountReconciled);
         this.viewHolder.txtAccountReconciledTitle = this.viewHolder.listHeader.findViewById(R.id.textViewAccountReconciledTitle);
         this.viewHolder.txtAccountDifference = this.viewHolder.listHeader.findViewById(R.id.textViewDifference);
+
+        // investment header rows
+        this.viewHolder.tableRowCashBalance = this.viewHolder.listHeader.findViewById(R.id.tableRowCashBalance);
+        this.viewHolder.txtCashBalance = this.viewHolder.listHeader.findViewById(R.id.textViewCashBalance);
+        this.viewHolder.tableRowMarketValue = this.viewHolder.listHeader.findViewById(R.id.tableRowMarketValue);
+        this.viewHolder.txtMarketValue = this.viewHolder.listHeader.findViewById(R.id.textViewMarketValue);
+        this.viewHolder.tableRowInvested = this.viewHolder.listHeader.findViewById(R.id.tableRowInvested);
+        this.viewHolder.txtInvested = this.viewHolder.listHeader.findViewById(R.id.textViewInvested);
+        this.viewHolder.tableRowGainLoss = this.viewHolder.listHeader.findViewById(R.id.tableRowGainLoss);
+        this.viewHolder.txtGainLoss = this.viewHolder.listHeader.findViewById(R.id.textViewGainLoss);
+
         // favorite icon
         this.viewHolder.imgAccountFav = this.viewHolder.listHeader.findViewById(R.id.imageViewAccountFav);
 
@@ -547,26 +650,19 @@ public class AccountTransactionListFragment
         // turn filters on/off
         TransactionStatuses status = null;
 
-        switch(id) {
-            case R.id.menu_none:
-                status = TransactionStatuses.NONE;
-                break;
-            case R.id.menu_reconciled:
-                status = TransactionStatuses.RECONCILED;
-                break;
-            case R.id.menu_void:
-                status = TransactionStatuses.VOID;
-                break;
-            case R.id.menu_follow_up:
-                status = TransactionStatuses.FOLLOWUP;
-                break;
-            case R.id.menu_duplicate:
-                status = TransactionStatuses.DUPLICATE;
-                break;
-            default:
-                // not handled here.
-                result = false;
-                break;
+        if (id == R.id.menu_none) {
+            status = TransactionStatuses.NONE;
+        } else if (id == R.id.menu_reconciled) {
+            status = TransactionStatuses.RECONCILED;
+        } else if (id == R.id.menu_void) {
+            status = TransactionStatuses.VOID;
+        } else if (id == R.id.menu_follow_up) {
+            status = TransactionStatuses.FOLLOWUP;
+        } else if (id == R.id.menu_duplicate) {
+            status = TransactionStatuses.DUPLICATE;
+        } else {
+            // not handled here.
+            result = false;
         }
 
         if (result) {
@@ -669,7 +765,7 @@ public class AccountTransactionListFragment
         where.addStatement(QueryAllData.Date, ">=", new MmxDate(mFilter.dateRange.dateFrom)
                 .toIsoDateString());
         where.addStatement(QueryAllData.Date, "<=", new MmxDate(mFilter.dateRange.dateTo)
-                .toIsoDateString());
+                .toIsoDateString()+"T23:59:59");
 
         // Status
         where.addStatement(QueryAllData.STATUS, "IN", mFilter.transactionStatus.getSqlParameters());
@@ -714,23 +810,115 @@ public class AccountTransactionListFragment
     }
 
     /**
-     * Show the account balances (current & reconciled) in the header.
+     * Show the account balances in the header. For Investment accounts, shows the
+     * investment summary (total, cash, market value, invested, gain/loss). For all
+     * other account types shows the standard balance and reconciled balance.
      */
     private void setTextViewBalance() {
-        // Reload account info as it can be changed via dropdown. Need a currency info here.
         reloadAccountInfo();
+        if (mAccount == null) return;
 
-        // write account balance
-        if (mAccount != null) {
+        // Reconciled-row visibility must honor the HideReconciledAmounts preference rather than
+        // being forced visible by this data reload (#2989).
+        applyReconciledVisibility();
+
+        if (mAccount.getType() == AccountTypes.INVESTMENT) {
+            configureInvestmentHeader();
+        } else {
+            // Ensure investment-only rows are hidden and labels are reset (defensive reset
+            // against view reuse across account types).
+            if (this.viewHolder.txtAccountBalanceTitle != null)
+                this.viewHolder.txtAccountBalanceTitle.setText(R.string.account_balance);
+            setGone(this.viewHolder.tableRowCashBalance);
+            setGone(this.viewHolder.tableRowMarketValue);
+            setGone(this.viewHolder.tableRowInvested);
+            setGone(this.viewHolder.tableRowGainLoss);
+            if (this.viewHolder.txtAccountDifference != null) {
+                View diffRow = (View) this.viewHolder.txtAccountDifference.getParent();
+                if (diffRow != null) diffRow.setVisibility(View.GONE);
+            }
+
             CurrencyService currencyService = new CurrencyService(getActivity().getApplicationContext());
-
             this.viewHolder.txtAccountBalance.setText(currencyService.getCurrencyFormatted(
-                mAccount.getCurrencyId(), mAccountBalance));
+                    mAccount.getCurrencyId(), mAccountBalance));
             this.viewHolder.txtAccountReconciled.setText(currencyService.getCurrencyFormatted(
-                mAccount.getCurrencyId(), mAccountReconciled));
+                    mAccount.getCurrencyId(), mAccountReconciled));
             this.viewHolder.txtAccountDifference.setText(currencyService.getCurrencyFormatted(
-                mAccount.getCurrencyId(), mAccountReconciled.subtract(mAccountBalance)));
+                    mAccount.getCurrencyId(), mAccountReconciled.subtract(mAccountBalance)));
         }
+    }
+
+    private void configureInvestmentHeader() {
+        CurrencyService currencyService = new CurrencyService(getActivity().getApplicationContext());
+        long currencyId = mAccount.getCurrencyId();
+
+        // Make the difference row visible (balance values are set after stock loading).
+        if (this.viewHolder.txtAccountDifference != null) {
+            View diffRow = (View) this.viewHolder.txtAccountDifference.getParent();
+            if (diffRow != null) diffRow.setVisibility(View.VISIBLE);
+        }
+
+        // Show market value and invested rows; leave cash balance and gain/loss hidden.
+        setVisible(this.viewHolder.tableRowMarketValue);
+        setVisible(this.viewHolder.tableRowInvested);
+
+        loadInvestmentSummary(currencyId, currencyService);
+    }
+
+    private void loadInvestmentSummary(long currencyId, CurrencyService currencyService) {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        executor.execute(() -> {
+            StockRepository repo = new StockRepository(requireContext());
+            List<Stock> stocks = repo.loadByAccount(mAccountId);
+
+            Money marketValue = MoneyFactory.fromDouble(0);
+            Money invested = MoneyFactory.fromDouble(0);
+            for (Stock s : stocks) {
+                marketValue = marketValue.add(s.getCurrentPrice().multiply(s.getNumberOfShares()));
+                // invested uses cost basis (VALUE field) which includes commission
+                invested = invested.add(s.getValue());
+            }
+
+            // mAccountBalance and mAccountReconciled from QueryAccountBills both include market
+            // value in their totals. Subtract it to get true cash-only figures.
+            final Money finalMarketValue = marketValue;
+            final Money finalInvested = invested;
+            final Money cashBalance = mAccountBalance.subtract(marketValue);
+            final Money reconciledBalance = mAccountReconciled.subtract(marketValue);
+            final Money difference = cashBalance.subtract(reconciledBalance);
+
+            requireActivity().runOnUiThread(() -> {
+                if (this.viewHolder.txtAccountBalance != null) {
+                    this.viewHolder.txtAccountBalance.setText(
+                            currencyService.getCurrencyFormatted(currencyId, cashBalance));
+                }
+                if (this.viewHolder.txtAccountReconciled != null) {
+                    this.viewHolder.txtAccountReconciled.setText(
+                            currencyService.getCurrencyFormatted(currencyId, reconciledBalance));
+                }
+                if (this.viewHolder.txtAccountDifference != null) {
+                    this.viewHolder.txtAccountDifference.setText(
+                            currencyService.getCurrencyFormatted(currencyId, difference));
+                }
+                if (this.viewHolder.txtMarketValue != null) {
+                    this.viewHolder.txtMarketValue.setText(
+                            currencyService.getCurrencyFormatted(currencyId, finalMarketValue));
+                }
+                if (this.viewHolder.txtInvested != null) {
+                    this.viewHolder.txtInvested.setText(
+                            currencyService.getCurrencyFormatted(currencyId, finalInvested));
+                }
+            });
+        });
+        executor.shutdown();
+    }
+
+    private void setVisible(View view) {
+        if (view != null) view.setVisibility(View.VISIBLE);
+    }
+
+    private void setGone(View view) {
+        if (view != null) view.setVisibility(View.GONE);
     }
 
     /**
@@ -749,7 +937,7 @@ public class AccountTransactionListFragment
 
         for (int i = 0; i < adapter.getCount(); i++) {
             cursor.moveToPosition(i);
-            String accountIdString = cursor.getString(cursor.getColumnIndex(Account.ACCOUNTID));
+            String accountIdString = cursor.getString(cursor.getColumnIndexOrThrow(Account.ACCOUNTID));
             long accountId = Long.parseLong(accountIdString);
             if (accountId == mAccountId) {
                 position = i;
@@ -768,6 +956,14 @@ public class AccountTransactionListFragment
 
         // on init, mark the default item as checked
         AppSettings settings = new AppSettings(getActivity());
+
+        // A custom date range, when set, takes precedence over the pre-defined periods.
+        if (settings.getLookAndFeelSettings().getShowTransactionsCustomRange() != null) {
+            MenuItem customItem = subMenu.findItem(R.id.menu_custom_dates);
+            if (customItem != null) customItem.setChecked(true);
+            return;
+        }
+
         DefinedDateRangeName rangeName = settings.getLookAndFeelSettings().getShowTransactions();
         if (rangeName == null) return;
 
@@ -803,6 +999,8 @@ public class AccountTransactionListFragment
 
         // switch account. Reload transactions.
         mAccountId = accountId;
+        reloadAccountInfo();
+        requireActivity().invalidateOptionsMenu();
         mAllDataListFragment.accountId = accountId;
         mAllDataListFragment.loadData(prepareQuery());
 
@@ -877,24 +1075,43 @@ public class AccountTransactionListFragment
     private void refreshSettings() {
         LookAndFeelSettings mLookAndFeelSettings = new AppSettings(getActivity()).getLookAndFeelSettings();
         mSortTransactionsByType = mLookAndFeelSettings.getSortTransactionsByType();
-        boolean mHideReconciled = mLookAndFeelSettings.getHideReconciledAmounts();
 
         updateFilterDateRange();
         updateAllDataListFragmentShowBalance();
 
         getActivity().invalidateOptionsMenu();
 
+        applyReconciledVisibility();
+    }
+
+    /**
+     * Apply the HideReconciledAmounts preference to the reconciled balance row. This is the
+     * single place that decides the reconciled-row visibility so that data reloads (which call
+     * {@link #setTextViewBalance()}) do not override the user's setting (#2989).
+     */
+    private void applyReconciledVisibility() {
+        if (getActivity() == null) return;
+        boolean hideReconciled = new AppSettings(getActivity()).getLookAndFeelSettings().getHideReconciledAmounts();
+        int visibility = hideReconciled ? View.GONE : View.VISIBLE;
         if (this.viewHolder.txtAccountReconciled != null) {
-            this.viewHolder.txtAccountReconciled.setVisibility(mHideReconciled ? View.GONE : View.VISIBLE);
+            this.viewHolder.txtAccountReconciled.setVisibility(visibility);
         }
         if (this.viewHolder.txtAccountReconciledTitle != null) {
-            this.viewHolder.txtAccountReconciledTitle.setVisibility(mHideReconciled ? View.GONE : View.VISIBLE);
+            this.viewHolder.txtAccountReconciledTitle.setVisibility(visibility);
         }
     }
 
     private void updateFilterDateRange() {
-        DefinedDateRangeName rangeName = new AppSettings(getActivity()).getLookAndFeelSettings()
-            .getShowTransactions();
+        LookAndFeelSettings settings = new AppSettings(getActivity()).getLookAndFeelSettings();
+
+        // A custom date range, when set, takes precedence over the pre-defined periods.
+        DateRange customRange = settings.getShowTransactionsCustomRange();
+        if (customRange != null) {
+            mFilter.dateRange = customRange;
+            return;
+        }
+
+        DefinedDateRangeName rangeName = settings.getShowTransactions();
         DefinedDateRanges ranges = new DefinedDateRanges(getActivity());
         DefinedDateRange range = ranges.get(rangeName);
 

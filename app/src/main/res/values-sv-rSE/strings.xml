@@ -109,7 +109,6 @@
     <string name="bi_weekly">Varannan vecka</string>
     <string name="monthly">Månadsvis</string>
     <string name="bi_monthly">Varannan månad</string>
-    <string name="quaterly">Kvartalsvis</string>
     <string name="half_year">Halvårsvis</string>
     <string name="yearly">Årsvis</string>
     <string name="four_months">Fyra månader</string>
@@ -146,8 +145,16 @@
     <!-- Warnings -->
     <!-- Errors -->
     <!-- Select database screen -->
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <!-- Settings -->
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

@@ -47,7 +47,6 @@
     <!-- preferences -->
     <string name="preferences_general">Загальні</string>
     <string name="preferences_perdatabase">База даних</string>
-    <string name="preferences_dispaly">Зовнішній вигляд</string>
     <string name="preferences_behaviour">Поведінка</string>
     <string name="base_currency">Основна валюта</string>
     <string name="base_currency_changed">Базова валюта змінена</string>
@@ -68,6 +67,7 @@
     <string name="auto_sync_via_wifi_summary">Авто-синхронізуватися лише коли є Wi-Fi підключення.</string>
     <string name="sync_on_app_start">Синхронізувати при старті додатку.</string>
     <string name="sync_on_start">Синхронізувати при старті</string>
+    <string name="sync_merge_dialog_msg_format">Об’єднання всього %1$s%2$s</string>
     <!-- Receive SMS strings -->
     <string name="title_sms_auto_trans">Обробляти SMS з операціями від банку </string>
     <string name="summary_sms_auto_trans">Зчитувати SMS з операціями від банку та автоматично створювати транзакції</string>
@@ -85,6 +85,7 @@
     <string name="account_empty_list">Рахунки не виявлено. Для створення натисніть зелений плюс.</string>
     <string name="account_balance">Залишок на рахунку</string>
     <string name="account_reconciled_balance">Погоджений баланс</string>
+    <string name="pie_other">Інше</string>
     <string name="delete_account">Видалити рахунок</string>
     <string name="account_name">Назва рахунку</string>
     <string name="account_type">Тип рахунку</string>
@@ -210,7 +211,6 @@
     <string name="current_year">Поточний рік</string>
     <string name="future_transactions">Майбутні операції</string>
     <string name="show_transaction">Показати транзакцію</string>
-    <string name="changelog">Журнал змін</string>
     <string name="transaction_number">Номер транзакції</string>
     <string name="widget_summary">Підсумок</string>
     <string name="widget_all_accounts">Всі рахунки</string>
@@ -223,7 +223,6 @@
     <string name="bi_weekly">Двічі на тиждень</string>
     <string name="monthly">Щомісяця</string>
     <string name="bi_monthly">Двічі на місяць</string>
-    <string name="quaterly">Щоквартально</string>
     <string name="half_year">Щопівроку</string>
     <string name="yearly">Щорічно</string>
     <string name="four_months">Чотири місяці</string>
@@ -281,8 +280,8 @@
     <string name="no_stock_data">Немає даних біржі для цього рахунку.</string>
     <string name="month">Місяць</string>
     <string name="year">Рік</string>
-    <string name="menu_reports">Звіти</string>
     <string name="menu_report_income_vs_expenses">Доходи проти витрат</string>
+    <string name="asset_current_value">Поточне значення</string>
     <string name="total">Всього</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">За весь час</string>
@@ -425,7 +424,6 @@
     <string name="montly_last_bussines_day">Щомісяця (останній робочий день)</string>
     <!-- languages -->
     <string name="locale_application">Мова програми</string>
-    <string name="locale_ar">Арабська</string>
     <string name="transaction_cancel_confirm">Ви дійсно бажаєте скасувати зміни?</string>
     <string name="keep_editing">Продовжити редагування</string>
     <string name="discard">Відмінити</string>
@@ -463,7 +461,6 @@
     <string name="update_prices">Оновлення цін</string>
     <string name="update_price">Оновлення ціни</string>
     <string name="download_price">Завантажити ціни</string>
-    <string name="edit_price">Редагувати ціни</string>
     <string name="price_updated">Ціну оновлено</string>
     <string name="all_prices_updated">Всі ціни були поновлені.</string>
     <string name="download_complete">Завантаження завершено.</string>
@@ -542,7 +539,6 @@
     <string name="watchlist">Список перегляду</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Дата придбання</string>
-    <string name="stock_name">Назва фонду</string>
     <string name="symbol">Символ</string>
     <string name="number_of_shares">Кількість акцій</string>
     <string name="purchase_price">Ціна купівлі</string>
@@ -595,7 +591,6 @@
     <string name="budget_name">Назва бюджету</string>
     <string name="budget_year">Рік бюджету</string>
     <string name="budget_month">Місяць бюджету</string>
-    <string name="copy">Копіювати</string>
     <string name="app_restart">Додаток буде закритий, щоб задіяти зміни. Будь ласка перезавантажте.</string>
     <string name="print">Друкувати</string>
     <string name="min_19">Необхідний принаймні Android 4.4, щоб надрукувати документ.</string>
@@ -692,6 +687,7 @@
     <string name="intro_text">Щоб почати використовувати Money Manager Ex, вам потрібно мати файл бази даних для зберігання ваших даних. Будь ласка, виберіть один з доступних параметрів нижче.</string>
     <string name="intro_create_db">Ви можете створити новий файл і встановити початкові налаштування.</string>
     <string name="intro_open_db">Або ви можете вибрати існуючий файл з вашого пристрою.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Щоб користуватися хмарними послугами, відкрийте файл з вибраного сховища.</string>
     <!-- Create Database screen -->
     <string name="select_language">Виберіть мову</string>
@@ -709,10 +705,8 @@
     <string name="currency">Валюта</string>
     <string name="menu_create_database">Створити базу даних</string>
     <string name="create_database">Створити базу даних</string>
-    <string name="pref_anonymous_usage">Анонимна статистика</string>
     <string name="summary_anonymous_usage">Увімкніть аби допомогти нам, надсилаючи анонімні дані про використання MMEX</string>
     <string name="title_anonymous_usage">Надсилати анонімні дані про використання</string>
-    <string name="pref_auto_transaction_number">Автонумерація операцій</string>
     <string name="title_auto_transaction_number">Автоматично заповнювати номер операції</string>
     <!-- Notification Setting -->
     <string name="title_notifications_repeating_transaction">Сповіщення про протерміновану заплановану операцію</string>
@@ -724,4 +718,13 @@
     <string name="notification_channel_fileoperation_complete">Завантаження Mmex завершено</string>
     <string name="notification_channel_fileoperation_conflict">Конфлікт синхронізації Mmex</string>
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Всі рахунки</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Журнал змін</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

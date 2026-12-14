@@ -127,8 +127,25 @@
                 <item
                     android:id="@+id/menu_report_cashflow"
                     android:title="@string/menu_report_cashflow"/>
+                <item
+                    android:id="@+id/menu_report_summary_of_accounts"
+                    android:title="@string/menu_report_summary_of_accounts"/>
+                <item
+                    android:id="@+id/menu_report_summary_of_stocks"
+                    android:title="@string/menu_report_summary_of_stocks"/>
+                <item
+                    android:id="@+id/menu_report_summary_of_assets"
+                    android:title="@string/menu_report_summary_of_assets"/>
             </menu>
         </item>
+        <item
+            android:id="@+id/menu_general_report_group"
+            android:orderInCategory="1021"
+            android:title="@string/menu_general_report_group"/>
+        <item
+            android:id="@+id/menu_general_report"
+            android:orderInCategory="1022"
+            android:title="To be Replaced in run time"/>
     </group>
 
     <item

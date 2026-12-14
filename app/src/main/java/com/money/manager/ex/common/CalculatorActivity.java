@@ -52,7 +52,7 @@ import timber.log.Timber;
 /**
  * Activity for the full-screen numeric input.
  * Additional functionality includes currency conversion.
- * The result is returned in onActivityResult in the calling activity.
+ * The result is returned through the calling activity's result launcher.
  */
 
 public class CalculatorActivity extends MmxBaseFragmentActivity {
@@ -156,7 +156,7 @@ public class CalculatorActivity extends MmxBaseFragmentActivity {
                 mAmount = MoneyFactory.fromString(Double.toString(result)).truncate(precision);
             } catch (IllegalArgumentException ex) {
                 displayFormattedAmount();
-                txtTop.setTextColor(getResources().getColor(R.color.material_amber_800));
+                txtTop.setTextColor(getResources().getColor(R.color.material_amber_800, null));
                 return false;
             } catch (Exception e) {
                 Timber.e(e, "evaluating expression");
@@ -307,7 +307,7 @@ public class CalculatorActivity extends MmxBaseFragmentActivity {
                         formatUtilitiesLazy.get().getDecimalSeparatorForAppLocale(),
                         formatUtilitiesLazy.get().getGroupingSeparatorForAppLocale());
             } else {
-                result = formatUtilitiesLazy.get().formatNumber(amount, Constants.DEFAULT_PRECISION,
+                result = FormatUtilities.formatNumber(amount, Constants.DEFAULT_PRECISION,
                         displayCurrency.getDecimalSeparator(), displayCurrency.getGroupSeparator(),
                         null, null);
             }

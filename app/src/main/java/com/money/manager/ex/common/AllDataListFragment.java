@@ -19,10 +19,9 @@ package com.money.manager.ex.common;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentValues;
-import android.content.DialogInterface;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
-import android.database.DatabaseUtils;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -33,16 +32,19 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.AdapterView.OnItemClickListener;
 import android.widget.LinearLayout;
 import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
+import androidx.core.view.MenuHost;
+import androidx.core.view.MenuProvider;
 import androidx.cursoradapter.widget.CursorAdapter;
+import androidx.lifecycle.Lifecycle;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.content.Loader;
 
@@ -62,20 +64,25 @@ import com.money.manager.ex.database.QueryMobileData;
 import com.money.manager.ex.datalayer.AccountTransactionRepository;
 import com.money.manager.ex.datalayer.Select;
 import com.money.manager.ex.datalayer.SplitCategoryRepository;
-import com.money.manager.ex.datalayer.TagRepository;
 import com.money.manager.ex.datalayer.TaglinkRepository;
 import com.money.manager.ex.domainmodel.AccountTransaction;
+import com.money.manager.ex.domainmodel.RefType;
 import com.money.manager.ex.domainmodel.SplitCategory;
-import com.money.manager.ex.domainmodel.Taglink;
 import com.money.manager.ex.home.DrawerMenuItem;
 import com.money.manager.ex.home.DrawerMenuItemAdapter;
+import com.money.manager.ex.investment.InvestmentTransactionEditActivity;
 import com.money.manager.ex.search.SearchActivity;
 import com.money.manager.ex.servicelayer.qif.QifExport;
+import com.money.manager.ex.settings.AppSettings;
 import com.money.manager.ex.transactions.CheckingTransactionEditActivity;
 import com.money.manager.ex.transactions.EditTransactionActivityConstants;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import info.javaperformance.money.Money;
 import info.javaperformance.money.MoneyFactory;
@@ -85,14 +92,22 @@ import timber.log.Timber;
  * Fragment that displays the transactions.
  */
 public class AllDataListFragment
-    extends BaseListFragment
-    implements LoaderManager.LoaderCallbacks<Cursor>, IAllDataMultiChoiceModeListenerCallbacks {
+        extends BaseListFragment
+        implements LoaderManager.LoaderCallbacks<Cursor>, IAllDataMultiChoiceModeListenerCallbacks {
 
     private static final String ARG_ACCOUNT_ID = "AccountId";
     private static final String ARG_SHOW_FLOATING_BUTTON = "ShowFloatingButton";
+    private static final String ARG_USE_MOBILE_DATA = "UseMobileData";
+
+    private static final int SORT_BY_DATE_DESC = 0;
+    private static final int SORT_BY_DATE_ASC = 1;
 
     public static AllDataListFragment newInstance(long accountId) {
-        return newInstance(accountId, true);
+        return newInstance(accountId, true, false);
+    }
+
+    public static AllDataListFragment newInstance(long accountId, boolean showFloatingButton) {
+        return newInstance(accountId, showFloatingButton, false);
     }
 
     /**
@@ -101,12 +116,13 @@ public class AllDataListFragment
      * @param accountId Id of account to display. If generic shown set -1
      * @return new instance AllDataListFragment
      */
-    public static AllDataListFragment newInstance(long accountId, boolean showFloatingButton) {
+    public static AllDataListFragment newInstance(long accountId, boolean showFloatingButton, boolean useMobileData) {
         AllDataListFragment fragment = new AllDataListFragment();
 
         Bundle args = new Bundle();
         args.putLong(ARG_ACCOUNT_ID, accountId);
         args.putBoolean(ARG_SHOW_FLOATING_BUTTON, showFloatingButton);
+        args.putBoolean(ARG_USE_MOBILE_DATA, useMobileData);
         fragment.setArguments(args);
 
         return fragment;
@@ -136,6 +152,7 @@ public class AllDataListFragment
         setListShown(false);
 
         // Read arguments
+        assert getArguments() != null;
         this.accountId = getArguments().getLong(ARG_ACCOUNT_ID);
 
         // Read header indicator directly from the activity.
@@ -158,15 +175,11 @@ public class AllDataListFragment
         getListView().setMultiChoiceModeListener(mMultiChoiceModeListener);
 
         // e item click
-        getListView().setOnItemClickListener(new OnItemClickListener() {
-
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                if (getListAdapter() != null && getListAdapter() instanceof AllDataAdapter) {
-                    Cursor cursor = ((AllDataAdapter) getListAdapter()).getCursor();
-                    if (cursor.moveToPosition(position - (mListHeader != null ? 1 : 0))) {
-                        startEditAccountTransactionActivity(cursor.getLong(cursor.getColumnIndex(QueryAllData.ID)));
-                    }
+        getListView().setOnItemClickListener((parent, view, position, id) -> {
+            if (getListAdapter() != null && getListAdapter() instanceof AllDataAdapter) {
+                Cursor cursor = ((AllDataAdapter) getListAdapter()).getCursor();
+                if (cursor.moveToPosition(position - (mListHeader != null ? 1 : 0))) {
+                    startEditAccountTransactionActivity(cursor);
                 }
             }
         });
@@ -194,8 +207,7 @@ public class AllDataListFragment
         boolean showAddButton = getArguments().getBoolean(ARG_SHOW_FLOATING_BUTTON);
         if (showAddButton) {
             // Show floating action button.
-            setFloatingActionButtonVisible(true);
-            attachFloatingActionButtonToListView();
+            setFabVisible(true);
         }
 
         // start loader if asked to do so by the caller.
@@ -208,17 +220,97 @@ public class AllDataListFragment
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        setHasOptionsMenu(true);
+//        // setHasOptionsMenu(true);
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return super.onCreateView(inflater, container, savedInstanceState);
     }
 
-    // Loader event handlers
 
     @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // Get the MenuHost from the parent Activity
+        MenuHost menuHost = requireActivity();
+        // Add the MenuProvider to the MenuHost
+        menuHost.addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                Activity activity = getActivity();
+                if (activity == null) return;
+
+                // Inflate the menu resource
+                MenuItem itemExportToCsv = menu.findItem(R.id.menu_export_to_csv);
+                if (itemExportToCsv != null) itemExportToCsv.setVisible(true);
+                MenuItem itemSearch = menu.findItem(R.id.menu_search_transaction);
+
+                if (itemSearch != null) {
+                    itemSearch.setVisible(!activity.getClass().getSimpleName()
+                            .equals(SearchActivity.class.getSimpleName()));
+                }
+
+                // show this on all transactions lists later?
+                // show this menu only when on Search Activity for now.
+                if (activity.getClass().getSimpleName().equals(SearchActivity.class.getSimpleName())) {
+                    // Add default menu options. todo: check why this is executed twice.
+                    // Includes menu item for .qif export
+                    MenuItem qifExport = menu.findItem(R.id.menu_qif_export);
+                    if (qifExport == null) {
+                        menuInflater.inflate(R.menu.menu_alldata_operations, menu);
+                    }
+
+                    // add sort menu in transaction list
+                    menuInflater.inflate(R.menu.menu_sort_transaction, menu);
+                    if (new AppSettings(getContext()).getTransactionSort() == SORT_BY_DATE_ASC) {
+                        menu.findItem(R.id.menu_sort_date_asc).setChecked(true);
+                    } else {
+                        menu.findItem(R.id.menu_sort_date_desc).setChecked(true);
+                    }
+                }
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                // Handle menu item clicks here
+                int itemId = menuItem.getItemId();
+
+                if (itemId == R.id.menu_export_to_csv) {
+                    exportDataToCSVFile();
+                    return true;
+                }
+                if (itemId == R.id.menu_qif_export) {
+                    // export visible transactions.
+                    exportToQif();
+                }
+
+                if (itemId == R.id.menu_sort_date_desc) {
+                    menuItem.setChecked(true);
+                    (new AppSettings(getContext())).setTransactionSort(SORT_BY_DATE_DESC);
+                    updateSearchSortArguments();
+                    // restart search
+                    restartLoader();
+                    return true;
+                }
+                if (itemId == R.id.menu_sort_date_asc) {
+                    menuItem.setChecked(true);
+                    (new AppSettings(getContext())).setTransactionSort(SORT_BY_DATE_ASC);
+                    updateSearchSortArguments();
+                    // restart search
+                    restartLoader();
+                    return true;
+                }
+
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
+        // Loader event handlers
+
+    @Override
+    @NonNull
     public Loader<Cursor> onCreateLoader(int id, Bundle args) {
         if (getSearchResultFragmentLoaderCallbacks() != null)
             getSearchResultFragmentLoaderCallbacks().onCreateLoader(id, args);
@@ -236,30 +328,36 @@ public class AllDataListFragment
 //                    whereParams = whereParamsList.toArray(whereParams);
 //                }
 
-            // set sort
-            String sort = "";
-            if (args != null && args.containsKey(KEY_ARGUMENTS_SORT)) {
-                sort = args.getString(KEY_ARGUMENTS_SORT);
-            }
-            // create loader
-            Dataset allData;
-            if (args.containsKey(ARG_SHOW_FLOATING_BUTTON)) {
-                // coming from report, use mobile data
-                allData = new QueryMobileData(getActivity());
+            boolean useMobileData = getArguments() != null && getArguments().getBoolean(ARG_USE_MOBILE_DATA, false);
+            Dataset dataset;
+            if (useMobileData) {
+                dataset = new QueryMobileData(getActivity());
             } else {
-                allData = new QueryAllData(getActivity());
+                dataset = new QueryAllData(getActivity());
             }
-            Select query = new Select(allData.getAllColumns())
+
+            // set sort
+            String sort = (args != null) ? args.getString(KEY_ARGUMENTS_SORT) : null;
+
+            //#2810: Transaction list order is inconsistent for transactions created on the same day
+            if (TextUtils.isEmpty(sort)) {
+                String sortDirection = (new AppSettings(getContext())).getTransactionSort() == 0 ? "DESC" : "ASC";
+                String dateCol = useMobileData ? QueryMobileData.Date : QueryAllData.Date;
+                String idCol = useMobileData ? QueryMobileData.ID : QueryAllData.ID;
+                sort = dateCol + " " + sortDirection + ", " + idCol + " " + sortDirection;
+            }
+
+            Select query = new Select(dataset.getAllColumns())
                     .where(selection)
                     .orderBy(sort);
 
-            return new MmxCursorLoader(getActivity(), allData.getUri(), query);
+            return new MmxCursorLoader(getActivity(), dataset.getUri(), query);
         }
         return null;
     }
 
     @Override
-    public void onLoaderReset(Loader<Cursor> loader) {
+    public void onLoaderReset(@NonNull Loader<Cursor> loader) {
         LoaderManager.LoaderCallbacks<Cursor> parent = getSearchResultFragmentLoaderCallbacks();
         if (parent != null) parent.onLoaderReset(loader);
 
@@ -268,7 +366,7 @@ public class AllDataListFragment
     }
 
     @Override
-    public void onLoadFinished(Loader<Cursor> loader, Cursor data) {
+    public void onLoadFinished(@NonNull Loader<Cursor> loader, Cursor data) {
         LoaderManager.LoaderCallbacks<Cursor> parent = getSearchResultFragmentLoaderCallbacks();
         if (parent != null) parent.onLoadFinished(loader, data);
 
@@ -279,7 +377,7 @@ public class AllDataListFragment
             if (isResumed()) {
                 setListShown(true);
                 if (data != null && data.getCount() <= 0 && getFloatingActionButton() != null)
-                    getFloatingActionButton().show(true);
+                    setFabVisible(true);
             } else {
                 setListShownNoAnimation(true);
             }
@@ -299,40 +397,6 @@ public class AllDataListFragment
     }
 
     // End loader event handlers
-
-    /**
-     * Add options to the action bar of the host activity.
-     * This is not called in ActionBar Activity, i.e. Search.
-     * @param menu
-     * @param inflater
-     */
-    @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-
-        Activity activity = getActivity();
-        if (activity == null) return;
-
-        MenuItem itemExportToCsv = menu.findItem(R.id.menu_export_to_csv);
-        if (itemExportToCsv != null) itemExportToCsv.setVisible(true);
-        MenuItem itemSearch = menu.findItem(R.id.menu_search_transaction);
-
-        if (itemSearch != null) {
-            itemSearch.setVisible(!activity.getClass().getSimpleName()
-                    .equals(SearchActivity.class.getSimpleName()));
-        }
-
-        // show this on all transactions lists later?
-        // show this menu only when on Search Activity for now.
-        if (activity.getClass().getSimpleName().equals(SearchActivity.class.getSimpleName())) {
-            // Add default menu options. todo: check why this is executed twice.
-            // Includes menu item for .qif export
-            MenuItem qifExport = menu.findItem(R.id.menu_qif_export);
-            if (qifExport == null) {
-                inflater.inflate(R.menu.menu_alldata_operations, menu);
-            }
-        }
-    }
 
     @Override
     public void onDestroy() {
@@ -354,7 +418,7 @@ public class AllDataListFragment
             MmxBaseFragmentActivity activity = (MmxBaseFragmentActivity) getActivity();
             if (activity != null) {
                 ActionBar actionBar = activity.getSupportActionBar();
-                if(actionBar != null) {
+                if (actionBar != null) {
                     View customView = actionBar.getCustomView();
                     if (customView != null) {
                         actionBar.setCustomView(null);
@@ -366,20 +430,31 @@ public class AllDataListFragment
         }
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        long itemId = item.getItemId();
+    private void restartLoader() {
+        LoaderManager.getInstance(this).restartLoader(ID_LOADER_ALL_DATA_DETAIL, getLatestArguments(), this);
+    }
 
-        if (itemId == R.id.menu_export_to_csv) {
-            exportDataToCSVFile();
-            return true;
-        }
-        if (itemId == R.id.menu_qif_export) {
-            // export visible transactions.
-            exportToQif();
+    private void updateSearchSortArguments() {
+        Activity activity = getActivity();
+        if (!(activity instanceof SearchActivity)) return;
+
+        Bundle latestArguments = getLatestArguments();
+        if (latestArguments == null || !latestArguments.containsKey(KEY_ARGUMENTS_SORT)) return;
+
+        latestArguments.putString(KEY_ARGUMENTS_SORT, getSearchResultsSortOrder(requireContext()));
+        setLatestArguments(latestArguments);
+    }
+
+    public static String getSearchResultsSortOrder(@NonNull Context context) {
+        AppSettings settings = new AppSettings(context);
+        String sortDirection = settings.getTransactionSort() == SORT_BY_DATE_DESC ? "DESC" : "ASC";
+
+        if (settings.getSearchResultsGroupByAccount()) {
+            return QueryAllData.TOACCOUNTID + ", " + QueryAllData.Date + " " + sortDirection
+                    + ", " + QueryAllData.TransactionType + ", " + QueryAllData.ID + " " + sortDirection;
         }
 
-        return super.onOptionsItemSelected(item);
+        return QueryAllData.Date + " " + sortDirection + ", " + QueryAllData.ID + " " + sortDirection;
     }
 
     @Override
@@ -389,7 +464,7 @@ public class AllDataListFragment
 
     @Override
     public void onFloatingActionButtonClicked() {
-        startEditAccountTransactionActivity(null);
+        startEditAccountTransactionActivity();
     }
 
     // Multi-choice-mode listener callback handlers.
@@ -462,7 +537,7 @@ public class AllDataListFragment
 
     public void displayRunningBalances(HashMap<Long, Money> balances) {
         AllDataAdapter adapter = getAllDataAdapter();
-        if(adapter == null) return;
+        if (adapter == null) return;
 
         adapter.setBalances(balances);
     }
@@ -538,7 +613,7 @@ public class AllDataListFragment
         // set the current arguments / account id
         setLatestArguments(arguments);
         // reload data with the latest arguments.
-        getLoaderManager().restartLoader(ID_LOADER_ALL_DATA_DETAIL, arguments, this);
+         LoaderManager.getInstance(this).restartLoader(ID_LOADER_ALL_DATA_DETAIL, arguments, this);
     }
 
     /**
@@ -599,94 +674,199 @@ public class AllDataListFragment
         listView.addFooterView(footer);
     }
 
-    private void updateFooter(Cursor data) {
-        if (data == null) return;
+    public static class TotalsSummary {
+        public final Money baseTotal;
+        public final Map<Long, Money> totalsByCurrency;
 
-        String display;
-
-        // number of records
-         display = data.getCount() + " " + getString(R.string.records) + ", ";
-
-        // sum
-
-        Money total = MoneyFactory.fromString("0");
-
-        if (data.getCount() != 0) {
-            total = getTotalFromCursor(data);
+        public TotalsSummary(Money baseTotal, Map<Long, Money> totalsByCurrency) {
+            this.baseTotal = baseTotal != null ? baseTotal : MoneyFactory.fromString("0");
+            this.totalsByCurrency = totalsByCurrency != null
+                    ? Collections.unmodifiableMap(new LinkedHashMap<>(totalsByCurrency))
+                    : Collections.emptyMap();
         }
-
-        TextView txtColumn2 = this.footer.findViewById(R.id.textViewColumn2);
-
-        CurrencyService currencyService = new CurrencyService(getContext());
-        display += currencyService.getBaseCurrencyFormatted(total);
-
-        txtColumn2.setText(display);
     }
 
-    private Money getTotalFromCursor(Cursor cursor) {
-        Money total = MoneyFactory.fromString("0");
-        int originalPosition = cursor.getPosition();
-        AllDataAdapter adapter = getAllDataAdapter();
-        CurrencyService currencyService = new CurrencyService(getContext());
-        long baseCurrencyId = currencyService.getBaseCurrencyId();
-        ContentValues values = new ContentValues();
+    private static final class CurrencyAmount {
+        final long currencyId;
+        final Money amount;
 
-        long searchForAccount = accountId;
+        CurrencyAmount(long currencyId, Money amount) {
+            this.currencyId = currencyId;
+            this.amount = amount;
+        }
+    }
 
-        long currencyId;
-        Money amount;
-        Money converted;
-        String transType;
-        TransactionTypes transactionType;
+    public static TotalsSummary calculateTotalsFromCursor(Cursor cursor, long searchForAccount,
+                                                          CurrencyService currencyService) {
+        Money baseTotal = MoneyFactory.fromString("0");
+        Map<Long, Money> totalsByCurrency = new LinkedHashMap<>();
 
-        cursor.moveToPosition(Constants.NOT_SET_INT);
-
-        while(cursor.moveToNext()) {
-            values.clear();
-
-            // Read needed data.
-            DatabaseUtils.cursorStringToContentValues(cursor, adapter.TRANSACTIONTYPE, values);
-            DatabaseUtils.cursorLongToContentValues(cursor, adapter.CURRENCYID, values);
-            DatabaseUtils.cursorLongToContentValues(cursor, adapter.TOCURRENCYID, values);
-            DatabaseUtils.cursorDoubleToCursorValues(cursor, adapter.AMOUNT, values);
-            DatabaseUtils.cursorDoubleToCursorValues(cursor, adapter.TOAMOUNT, values);
-
-            DatabaseUtils.cursorStringToContentValues(cursor, adapter.STATUS, values);
-            if ( values.getAsString(adapter.STATUS).equalsIgnoreCase("V")) {
-                // void. skip
-                continue;
-            }
-            DatabaseUtils.cursorLongToContentValues(cursor, adapter.ACCOUNTID, values);
-
-            transType = values.getAsString(adapter.TRANSACTIONTYPE);
-            transactionType = TransactionTypes.valueOf(transType);
-
-            if (transactionType.equals(TransactionTypes.Transfer)) {
-                currencyId = values.getAsLong(adapter.TOCURRENCYID);
-                // Issue 2054 adapt sign based on current account and direction
-                // check mArguments(Account)
-                if ( searchForAccount == Constants.NOT_SET ) {
-                    // ignore transaction since this as + and -
-                    continue;
-                } else if ( searchForAccount == values.getAsLong(adapter.ACCOUNTID) ) {
-                    // source
-                    amount = MoneyFactory.fromString(values.getAsString(adapter.AMOUNT));
-                } else {
-                    // Dest
-                    amount = MoneyFactory.fromString(values.getAsString(adapter.TOAMOUNT));
-                }
-            } else {
-                currencyId = values.getAsLong(adapter.CURRENCYID);
-                amount = MoneyFactory.fromString(values.getAsString(adapter.AMOUNT));
-            }
-
-            converted = currencyService.doCurrencyExchange(baseCurrencyId, amount, currencyId);
-            total = total.add(converted);
+        if (cursor == null || cursor.getCount() == 0) {
+            return new TotalsSummary(baseTotal, totalsByCurrency);
         }
 
-        cursor.moveToPosition(originalPosition);
+        int originalPosition = cursor.getPosition();
+        long baseCurrencyId = currencyService.getBaseCurrencyId();
 
-        return total;
+        try {
+            cursor.moveToPosition(Constants.NOT_SET_INT);
+
+            while (cursor.moveToNext()) {
+                CurrencyAmount rowAmount = extractRowCurrencyAmount(cursor, searchForAccount);
+                if (rowAmount == null) {
+                    continue;
+                }
+
+                addCurrencyTotal(totalsByCurrency, rowAmount.currencyId, rowAmount.amount);
+
+                Money converted = currencyService.doCurrencyExchange(
+                        baseCurrencyId, rowAmount.amount, rowAmount.currencyId);
+                baseTotal = baseTotal.add(converted);
+            }
+        } finally {
+            cursor.moveToPosition(originalPosition);
+        }
+
+        return new TotalsSummary(baseTotal, totalsByCurrency);
+    }
+
+    private static CurrencyAmount extractRowCurrencyAmount(Cursor cursor, long searchForAccount) {
+        if (isVoidTransaction(cursor)) {
+            return null;
+        }
+
+        String transType = getStringColumn(cursor, QueryAllData.TransactionType);
+        if (transType == null || transType.isEmpty()) {
+            return null;
+        }
+        TransactionTypes transactionType = TransactionTypes.valueOf(transType);
+
+        if (isStockTransfer(cursor)) {
+            // Treat only transfer-marked stock cash movements as transfer-like in list totals.
+            return null;
+        }
+
+        if (transactionType.equals(TransactionTypes.Transfer)) {
+            return extractTransferCurrencyAmount(cursor, searchForAccount);
+        }
+
+        return new CurrencyAmount(
+                getLongColumn(cursor, QueryAllData.CURRENCYID, Constants.NOT_SET),
+                getMoneyColumn(cursor, QueryAllData.AMOUNT));
+    }
+
+    private static boolean isVoidTransaction(Cursor cursor) {
+        String status = getStringColumn(cursor, QueryAllData.STATUS);
+        return "V".equalsIgnoreCase(status);
+    }
+
+    private static boolean isStockTransfer(Cursor cursor) {
+        long isStockLinked = getLongColumn(cursor, QueryAllData.ISSTOCKLINKED, 0L);
+        long toAccountId = getLongColumn(cursor, QueryAllData.TXTOACCOUNTID, Constants.NOT_SET);
+        return isStockLinked == 1L && toAccountId != Constants.NOT_SET;
+    }
+
+    private static CurrencyAmount extractTransferCurrencyAmount(Cursor cursor, long searchForAccount) {
+        // Issue 2054 adapt sign based on current account and direction
+        if (searchForAccount == Constants.NOT_SET) {
+            // ignore transaction since this has + and -
+            return null;
+        }
+
+        long rowAccountId = getLongColumn(cursor, QueryAllData.ACCOUNTID, Constants.NOT_SET);
+        if (searchForAccount == rowAccountId) {
+            // source
+            return new CurrencyAmount(
+                    getLongColumn(cursor, QueryAllData.CURRENCYID, Constants.NOT_SET),
+                    getMoneyColumn(cursor, QueryAllData.AMOUNT));
+        }
+
+        // destination
+        return new CurrencyAmount(
+                getLongColumn(cursor, QueryAllData.ToCurrencyId, Constants.NOT_SET),
+                getMoneyColumn(cursor, QueryAllData.ToAmount));
+    }
+
+    private static void addCurrencyTotal(Map<Long, Money> totalsByCurrency, long currencyId, Money amount) {
+        if (currencyId == Constants.NOT_SET) {
+            return;
+        }
+        Money existing = totalsByCurrency.get(currencyId);
+        totalsByCurrency.put(currencyId, existing == null ? amount : existing.add(amount));
+    }
+
+    public static String formatFooterTotals(int recordCount, String recordsLabel,
+                                            TotalsSummary totals, CurrencyService currencyService) {
+        Money baseTotal = totals != null ? totals.baseTotal : MoneyFactory.fromString("0");
+        StringBuilder display = new StringBuilder();
+        display.append(recordCount)
+                .append(" ")
+                .append(recordsLabel)
+                .append(", ")
+                .append(currencyService.getBaseCurrencyFormatted(baseTotal));
+
+        if (totals == null || totals.totalsByCurrency == null || totals.totalsByCurrency.isEmpty()) {
+            return display.toString();
+        }
+
+        long baseCurrencyId = currencyService.getBaseCurrencyId();
+        List<Long> secondaryCurrencyIds = getSortedSecondaryCurrencyIds(
+                totals.totalsByCurrency, baseCurrencyId);
+        if (secondaryCurrencyIds.isEmpty()) {
+            return display.toString();
+        }
+
+        appendNativeCurrencyTotals(display, totals.totalsByCurrency, baseCurrencyId,
+                secondaryCurrencyIds, currencyService);
+        return display.toString();
+    }
+
+    private static List<Long> getSortedSecondaryCurrencyIds(Map<Long, Money> totalsByCurrency,
+                                                            long baseCurrencyId) {
+        List<Long> secondaryCurrencyIds = new ArrayList<>();
+        for (Long currencyId : totalsByCurrency.keySet()) {
+            if (currencyId != null && currencyId != baseCurrencyId) {
+                secondaryCurrencyIds.add(currencyId);
+            }
+        }
+        Collections.sort(secondaryCurrencyIds);
+        return secondaryCurrencyIds;
+    }
+
+    private static void appendNativeCurrencyTotals(StringBuilder display,
+                                                   Map<Long, Money> totalsByCurrency,
+                                                   long baseCurrencyId,
+                                                   List<Long> secondaryCurrencyIds,
+                                                   CurrencyService currencyService) {
+        if (totalsByCurrency.containsKey(baseCurrencyId)) {
+            appendFormattedCurrencyLine(display, baseCurrencyId,
+                    totalsByCurrency.get(baseCurrencyId), currencyService);
+        }
+
+        for (Long currencyId : secondaryCurrencyIds) {
+            appendFormattedCurrencyLine(display, currencyId,
+                    totalsByCurrency.get(currencyId), currencyService);
+        }
+    }
+
+    private static void appendFormattedCurrencyLine(StringBuilder display, long currencyId,
+                                                    Money amount, CurrencyService currencyService) {
+        display.append("\n(")
+                .append(currencyService.getCurrencyFormatted(currencyId, amount))
+                .append(")");
+    }
+
+    private void updateFooter(Cursor data) {
+        if (data == null || this.footer == null) return;
+
+        TextView txtColumn2 = this.footer.findViewById(R.id.textViewColumn2);
+        if (txtColumn2 == null) return;
+
+        CurrencyService currencyService = new CurrencyService(getContext());
+        TotalsSummary totals = calculateTotalsFromCursor(data, this.accountId, currencyService);
+        String display = formatFooterTotals(data.getCount(), getString(R.string.records), totals, currencyService);
+
+        txtColumn2.setText(display);
     }
 
     private boolean setStatusCheckingAccount(long[] transId, String status) {
@@ -728,73 +908,90 @@ public class AllDataListFragment
                 .setIcon(ui.getIcon(GoogleMaterial.Icon.gmd_warning))
                 .setMessage(getResources().getQuantityString(R.plurals.plurals_delete_transactions,
                         transactionIds.size(), transactionIds.size()))
-                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
 
-                        for (long transactionId : transactionIds) {
-                            // First delete any splits. See if there are any split records.
-                            SplitCategoryRepository splitRepo = new SplitCategoryRepository(getActivity());
-                            Cursor curSplit = getActivity().getContentResolver().query(splitRepo.getUri(), null,
-                                    SplitCategory.TRANSID + "=" + transactionId,
-                                    null, SplitCategory.SPLITTRANSID);
-                            long splitCount = curSplit.getCount();
-                            curSplit.close();
-
-                            if (splitCount > 0) {
-                                long deleteResult = getActivity().getContentResolver().delete(splitRepo.getUri(),
-                                        SplitCategory.TRANSID + "=?",
-                                        new String[]{Long.toString(transactionId)});
-                                if (deleteResult != splitCount) {
-                                    Toast.makeText(getActivity(), R.string.db_delete_failed, Toast.LENGTH_SHORT).show();
-
-                                    return;
-                                }
+                    for (long transactionId : transactionIds) {
+                        // First delete any splits. See if there are any split records.
+                        SplitCategoryRepository splitRepo = new SplitCategoryRepository(getActivity());
+                        long splitCount = 0;
+                        try (Cursor curSplit = getActivity().getContentResolver().query(splitRepo.getUri(), null,
+                                SplitCategory.TRANSID + "=" + transactionId,
+                                null, SplitCategory.SPLITTRANSID)) {
+                            if (curSplit != null) {
+                                splitCount = curSplit.getCount();
                             }
+                        }
 
-                            // Delete Tags
-                            TaglinkRepository tagLinkRepo = new TaglinkRepository(getActivity());
-                            tagLinkRepo.deleteForType(transactionId, Taglink.REFTYPE_TRANSACTION);
-
-                            // Delete the transaction.
-                            AccountTransactionRepository repo = new AccountTransactionRepository(getActivity());
-
-                            long deleteResult = getActivity().getContentResolver().delete(repo.getUri(),
-                                    AccountTransaction.TRANSID + "=?",
+                        if (splitCount > 0) {
+                            long deleteResult = getActivity().getContentResolver().delete(splitRepo.getUri(),
+                                    SplitCategory.TRANSID + "=?",
                                     new String[]{Long.toString(transactionId)});
-                            if (deleteResult == 0) {
+                            if (deleteResult != splitCount) {
                                 Toast.makeText(getActivity(), R.string.db_delete_failed, Toast.LENGTH_SHORT).show();
 
                                 return;
                             }
                         }
 
-                        // restart loader
-                        loadData();
+                        // Delete Tags
+                        TaglinkRepository tagLinkRepo = new TaglinkRepository(getActivity());
+                        tagLinkRepo.deleteForType(transactionId, RefType.TRANSACTION);
+
+                        // Delete the transaction.
+                        AccountTransactionRepository repo = new AccountTransactionRepository(getActivity());
+
+                        long deleteResult = getActivity().getContentResolver().delete(repo.getUri(),
+                                AccountTransaction.TRANSID + "=?",
+                                new String[]{Long.toString(transactionId)});
+                        if (deleteResult == 0) {
+                            Toast.makeText(getActivity(), R.string.db_delete_failed, Toast.LENGTH_SHORT).show();
+
+                            return;
+                        }
                     }
+
+                    // restart loader
+                    loadData();
                 })
-                .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        dialog.cancel();
-                    }
-                })
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.cancel())
                 .show();
     }
 
     /**
-     * start the activity of transaction management
-     *
-     * @param transId null set if you want to do a new transaction, or transaction id
+     * Start insert flow for a new cash transaction.
      */
-    private void startEditAccountTransactionActivity(Long transId) {
-        // create intent, set Account ID
-        Intent intent = new Intent(getActivity(), CheckingTransactionEditActivity.class);
+    private void startEditAccountTransactionActivity() {
+        startEditAccountTransactionActivity(null);
+    }
 
-        //Set the source
+    /**
+     * Start edit flow for the selected ledger row.
+     */
+    private void startEditAccountTransactionActivity(Cursor cursor) {
+        Long transId = null;
+        if (cursor != null) {
+            transId = cursor.getLong(cursor.getColumnIndexOrThrow(QueryAllData.ID));
+        }
+
+        if (cursor != null && transId != null && isInvestmentLinked(cursor)) {
+            long stockId = getLongColumn(cursor, QueryAllData.STOCKID, Constants.NOT_SET);
+            long stockAccountId = getLongColumn(cursor, QueryAllData.STOCKACCOUNTID, Constants.NOT_SET);
+
+            if (stockId != Constants.NOT_SET && stockAccountId != Constants.NOT_SET) {
+                Intent intent = new Intent(getActivity(), InvestmentTransactionEditActivity.class);
+                intent.putExtra(InvestmentTransactionEditActivity.ARG_ACCOUNT_ID, stockAccountId);
+                intent.putExtra(InvestmentTransactionEditActivity.ARG_STOCK_ID, stockId);
+                intent.putExtra(InvestmentTransactionEditActivity.ARG_TRANS_ID, transId);
+                intent.setAction(Intent.ACTION_EDIT);
+                startActivity(intent);
+                return;
+            }
+        }
+
+        // Fallback to standard cash transaction editor.
+        Intent intent = new Intent(getActivity(), CheckingTransactionEditActivity.class);
         intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_SOURCE, "AllDataListFragment.java");
 
-        // check transId not null
         if (transId != null) {
             intent.putExtra(EditTransactionActivityConstants.KEY_TRANS_ID, transId);
             intent.setAction(Intent.ACTION_EDIT);
@@ -802,15 +999,43 @@ public class AllDataListFragment
             intent.putExtra(EditTransactionActivityConstants.KEY_ACCOUNT_ID, this.accountId);
             intent.setAction(Intent.ACTION_INSERT);
         }
-        // launch activity
+
         startActivity(intent);
+    }
+
+    private boolean isInvestmentLinked(Cursor cursor) {
+        return getLongColumn(cursor, QueryAllData.ISSTOCKLINKED, 0L) == 1L;
+    }
+
+    private static long getLongColumn(Cursor cursor, String columnName, long defaultValue) {
+        int index = cursor.getColumnIndex(columnName);
+        if (index < 0 || cursor.isNull(index)) {
+            return defaultValue;
+        }
+        return cursor.getLong(index);
+    }
+
+    private static String getStringColumn(Cursor cursor, String columnName) {
+        int index = cursor.getColumnIndex(columnName);
+        if (index < 0 || cursor.isNull(index)) {
+            return null;
+        }
+        return cursor.getString(index);
+    }
+
+    private static Money getMoneyColumn(Cursor cursor, String columnName) {
+        int index = cursor.getColumnIndex(columnName);
+        if (index < 0 || cursor.isNull(index)) {
+            return MoneyFactory.fromString("0");
+        }
+        return MoneyFactory.fromString(Double.toString(cursor.getDouble(index)));
     }
 
     private AllDataAdapter getAllDataAdapter() {
         AllDataAdapter adapter = null;
 
         ListAdapter listAdapter = getListAdapter();
-        if (listAdapter != null && listAdapter instanceof AllDataAdapter) {
+        if (listAdapter instanceof AllDataAdapter) {
             adapter = (AllDataAdapter) getListAdapter();
         }
 
@@ -819,7 +1044,7 @@ public class AllDataListFragment
 
     private void selectAllRecords() {
         AllDataAdapter adapter = getAllDataAdapter();
-        if(adapter == null) return;
+        if (adapter == null) return;
 
         // Clear selection first.
         adapter.clearPositionChecked();
@@ -832,11 +1057,11 @@ public class AllDataListFragment
         adapter.notifyDataSetChanged();
     }
 
-    private ArrayList<Long> getTransactionIds(){
+    private ArrayList<Long> getTransactionIds() {
         final ArrayList<Long> transIds = new ArrayList<>();
 
         AllDataAdapter adapter = getAllDataAdapter();
-        if(adapter == null) return transIds;
+        if (adapter == null) return transIds;
 
         Cursor cursor = adapter.getCursor();
         if (cursor != null) {
@@ -849,11 +1074,8 @@ public class AllDataListFragment
 
             for (int i = 0; i < checkedItemsCount; i++) {
                 int position = positionChecked.keyAt(i);
-                // This screws up the selection?
-//                    if (getListHeader() != null)
-//                        position--;
                 if (cursor.moveToPosition(position)) {
-                    transIds.add(cursor.getLong(cursor.getColumnIndex(QueryAllData.ID)));
+                    transIds.add(cursor.getLong(cursor.getColumnIndexOrThrow(QueryAllData.ID)));
                 }
             }
         }
@@ -861,7 +1083,7 @@ public class AllDataListFragment
         return transIds;
     }
 
-    private void changeTransactionStatus(final ArrayList<Long> transIds){
+    private void changeTransactionStatus(final ArrayList<Long> transIds) {
         final DrawerMenuItemAdapter adapter = new DrawerMenuItemAdapter(getActivity());
 //        final Core core = new Core(getActivity().getApplicationContext());
         final Boolean isDarkTheme = new UIHelper(getActivity()).isUsingDarkTheme();
@@ -893,24 +1115,21 @@ public class AllDataListFragment
         builder.setTitle(getString(R.string.change_status));
 
         // Set the adapter
-        builder.setAdapter(adapter, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int position) {
-                DrawerMenuItem item = adapter.getItem(position);
-                switch (item.getId()) {
-                    case R.id.menu_none:
-                    case R.id.menu_reconciled:
-                    case R.id.menu_follow_up:
-                    case R.id.menu_duplicate:
-                    case R.id.menu_void:
-                        String status = item.getShortcut();
-                        if (setStatusCheckingAccount(convertArrayListToArray(transIds), status)) {
-                            ((AllDataAdapter) getListAdapter()).clearPositionChecked();
-                            loadData();
-                        }
+        builder.setAdapter(adapter, (dialog, position) -> {
+            DrawerMenuItem item = adapter.getItem(position);
+            int itemId = item.getId();
+            if (itemId == R.id.menu_none
+                    || itemId == R.id.menu_reconciled
+                    || itemId == R.id.menu_follow_up
+                    || itemId == R.id.menu_duplicate
+                    || itemId == R.id.menu_void) {
+                String status = item.getShortcut();
+                if (setStatusCheckingAccount(convertArrayListToArray(transIds), status)) {
+                    ((AllDataAdapter) getListAdapter()).clearPositionChecked();
+                    loadData();
                 }
-                dialog.dismiss();
             }
+            dialog.dismiss();
         });
 
         // Create and show the AlertDialog
@@ -936,7 +1155,7 @@ public class AllDataListFragment
 
     // end multi-choice-mode listener callback handlers.
 
-    private void exportToQif(){
+    private void exportToQif() {
         AllDataAdapter adapter = (AllDataAdapter) getListAdapter();
         QifExport qif = new QifExport(getActivity());
         qif.export(adapter);
@@ -950,13 +1169,6 @@ public class AllDataListFragment
         return result;
     }
 
-    /**
-     * Returns the latest-set arguments. This is because the original arguments, when the
-     * fragment was created, can not be altered.
-     * But, when an account changes, we need to modify them. The new arguments are passed
-     * through the call to loadData().
-     * @return
-     */
     private Bundle getLatestArguments() {
         if (mArguments == null) {
             mArguments = getArguments();

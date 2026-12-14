@@ -23,14 +23,17 @@ buildscript {
         maven { url 'https://jitpack.io' }
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.5.1'
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.10"
+        classpath libs.kotlin.gradle.plugin
     }
 }
 
+plugins {
+    alias(libs.plugins.android.application) apply false
+}
+
 ext {
-    compileSdk = 34
-    targetSdk = 34
+    compileSdk = 36
+    targetSdk = 36
     minSdkVersion = 29 // Android 10
     ext.kotlin_version = '1.9.10'
 }
@@ -53,6 +56,7 @@ allprojects {
         }
         // removes warnings about commons-logging on build.
         exclude group: 'commons-logging', module: 'commons-logging'
+        exclude group: 'com.android.support'
     }
 
     //

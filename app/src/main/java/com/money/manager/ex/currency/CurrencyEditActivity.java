@@ -16,22 +16,26 @@
  */
 package com.money.manager.ex.currency;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.widget.Spinner;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.widget.Toast;
 
 import com.money.manager.ex.Constants;
 import com.money.manager.ex.R;
 import com.money.manager.ex.common.MmxBaseFragmentActivity;
+import com.money.manager.ex.core.MenuHelper;
 import com.money.manager.ex.domainmodel.Currency;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.util.Arrays;
+
+import timber.log.Timber;
 
 /**
  * Edit currency
@@ -80,8 +84,8 @@ public class CurrencyEditActivity
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.currency_edit_activity);
-        showStandardToolbarActions();
-
+//        showStandardToolbarActions();
+        setDisplayHomeAsUpEnabled(true);
 
         this.holder = CurrencyEditViewHolder.initialize(this);
 
@@ -121,15 +125,26 @@ public class CurrencyEditActivity
     }
 
     @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        new MenuHelper(this, menu).addSaveToolbarIcon();
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == MenuHelper.save) {
+            return onActionDoneClick();
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
 
         outState.putLong(KEY_CURRENCY_ID, mCurrencyId);
         outState.putString(KEY_CURRENCY_NAME, holder.edtCurrencyName.getText().toString());
-        if (holder.spinCurrencySymbol.getSelectedItemPosition() != Spinner.INVALID_POSITION) {
-            outState.putString(KEY_CURRENCY_SYMBOL, getResources()
-                .getStringArray(R.array.currencies_code)[holder.spinCurrencySymbol.getSelectedItemPosition()]);
-        }
+        outState.putString(KEY_CURRENCY_SYMBOL, holder.editCurrencySymbol.getText().toString());
         outState.putString(KEY_UNIT_NAME, holder.edtCurrencyName.getText().toString());
         outState.putString(KEY_CENTS_NAME, holder.edtCentsName.getText().toString());
         outState.putString(KEY_PREFIX_SYMBOL, holder.edtPrefix.getText().toString());
@@ -142,28 +157,26 @@ public class CurrencyEditActivity
 
     private boolean loadData(long currencyId) {
         CurrencyRepository repo = new CurrencyRepository(this);
-        Cursor cursor = getContentResolver().query(repo.getUri(),
+        try (Cursor cursor = getContentResolver().query(repo.getUri(),
                 repo.getAllColumns(),
                 Currency.CURRENCYID + "=?",
-                new String[]{Long.toString(currencyId)}, null);
-        // check if cursor is valid and open
-        if ((cursor == null) || (!cursor.moveToFirst())) {
-            return false;
+                new String[]{Long.toString(currencyId)}, null)) {
+            // check if cursor is valid and open
+            if ((cursor == null) || (!cursor.moveToFirst())) {
+                return false;
+            }
+            // populate values
+            holder.edtCurrencyName.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.CURRENCYNAME)));
+            holder.editCurrencySymbol.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.CURRENCY_SYMBOL)));
+            holder.edtUnitName.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.UNIT_NAME)));
+            holder.edtCentsName.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.CENT_NAME)));
+            holder.edtPrefix.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.PFX_SYMBOL)));
+            holder.edtSuffix.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.SFX_SYMBOL)));
+            holder.edtDecimal.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.DECIMAL_POINT)));
+            holder.edtGroup.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.GROUP_SEPARATOR)));
+            holder.edtScale.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.SCALE)));
+            holder.edtConversion.setText(cursor.getString(cursor.getColumnIndexOrThrow(Currency.BASECONVRATE)));
         }
-        // populate values
-        holder.edtCurrencyName.setText(cursor.getString(cursor.getColumnIndex(Currency.CURRENCYNAME)));
-        holder.spinCurrencySymbol.setSelection(Arrays.asList(getResources().getStringArray(R.array.currencies_code))
-            .indexOf(cursor.getString(cursor.getColumnIndex(Currency.CURRENCY_SYMBOL))), true);
-        holder.edtUnitName.setText(cursor.getString(cursor.getColumnIndex(Currency.UNIT_NAME)));
-        holder.edtCentsName.setText(cursor.getString(cursor.getColumnIndex(Currency.CENT_NAME)));
-        holder.edtPrefix.setText(cursor.getString(cursor.getColumnIndex(Currency.PFX_SYMBOL)));
-        holder.edtSuffix.setText(cursor.getString(cursor.getColumnIndex(Currency.SFX_SYMBOL)));
-        holder.edtDecimal.setText(cursor.getString(cursor.getColumnIndex(Currency.DECIMAL_POINT)));
-        holder.edtGroup.setText(cursor.getString(cursor.getColumnIndex(Currency.GROUP_SEPARATOR)));
-        holder.edtScale.setText(cursor.getString(cursor.getColumnIndex(Currency.SCALE)));
-        holder.edtConversion.setText(cursor.getString(cursor.getColumnIndex(Currency.BASECONVRATE)));
-
-        cursor.close();
 
         return true;
     }
@@ -172,8 +185,7 @@ public class CurrencyEditActivity
         mCurrencyId = savedInstanceState.getLong(KEY_CURRENCY_ID);
 
         holder.edtCurrencyName.setText(savedInstanceState.getString(KEY_CURRENCY_NAME));
-        holder.spinCurrencySymbol.setSelection(Arrays.asList(getResources().getStringArray(R.array.currencies_code))
-            .indexOf(savedInstanceState.getString(KEY_CURRENCY_SYMBOL)), true);
+        holder.editCurrencySymbol.setText(savedInstanceState.getString(KEY_CURRENCY_SYMBOL));
         holder.edtUnitName.setText(savedInstanceState.getString(KEY_UNIT_NAME));
         holder.edtCentsName.setText(savedInstanceState.getString(KEY_CENTS_NAME));
         holder.edtPrefix.setText(savedInstanceState.getString(KEY_PREFIX_SYMBOL));
@@ -210,15 +222,8 @@ public class CurrencyEditActivity
         Currency currency = new Currency();
 
         currency.setName(holder.edtCurrencyName.getText().toString().trim());
-
-        if (holder.spinCurrencySymbol.getSelectedItemPosition() != Spinner.INVALID_POSITION) {
-            String code = getResources()
-                .getStringArray(R.array.currencies_code)[holder.spinCurrencySymbol.getSelectedItemPosition()];
-            currency.setCode(code);
-        }
-
+        currency.setCode(holder.editCurrencySymbol.getText().toString().trim());
         currency.setUnitName(holder.edtUnitName.getText().toString().trim());
-
         currency.setCentName(holder.edtCentsName.getText().toString().trim());
         currency.setPfxSymbol(holder.edtPrefix.getText().toString().trim());
         currency.setSfxSymbol(holder.edtSuffix.getText().toString().trim());
@@ -245,18 +250,21 @@ public class CurrencyEditActivity
 
             // update data
             if (mIntentAction.equals(Intent.ACTION_INSERT)) {
-                success = repo.insert(currency);
+                success = repo.add(currency) > 0L;
 
                 // todo: use ACTION_EDIT explicitly.
             } else {// Add Id value only when updating.
                 if (mCurrencyId != Constants.NOT_SET) {
-                    currency.setCurrencyid(mCurrencyId);
+                    currency.setId(mCurrencyId);
                 }
 
                 success = repo.update(currency);
             }
         } catch (Exception e) {
             success = false;
+        }
+        if (!success) {
+            Timber.i(getString(R.string.currency_save_error),currency.getCode());
         }
         return success;
     }

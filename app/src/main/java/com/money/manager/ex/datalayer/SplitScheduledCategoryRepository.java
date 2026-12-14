@@ -22,8 +22,8 @@ import android.database.Cursor;
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.database.ISplitTransaction;
 import com.money.manager.ex.database.WhereStatementGenerator;
+import com.money.manager.ex.domainmodel.RefType;
 import com.money.manager.ex.domainmodel.SplitRecurringCategory;
-import com.money.manager.ex.domainmodel.Taglink;
 
 import java.util.ArrayList;
 
@@ -31,22 +31,41 @@ import java.util.ArrayList;
  * Repository for Recurring Split Categories (TableBudgetSplitTransactions).
  */
 public class SplitScheduledCategoryRepository
-    extends RepositoryBase
+    extends RepositoryBase <SplitRecurringCategory>
     implements IRepository {
 
+    private static final String TABLE_NAME = SplitRecurringCategory.TABLE_NAME;
+    private static final String ID_COLUMN = SplitRecurringCategory.SPLITTRANSID;
+    private static final String NAME_COLUMN = "";
+
     public SplitScheduledCategoryRepository(Context context) {
-        super(context, SplitRecurringCategory.TABLE_NAME, DatasetType.TABLE, "budgetsplittransactions");
+        super(context, TABLE_NAME, DatasetType.TABLE, "budgetsplittransactions", ID_COLUMN, NAME_COLUMN);
+    }
+
+    @Override
+    public SplitRecurringCategory createEntity() {
+        return new SplitRecurringCategory();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String[] {"SPLITTRANSID AS _id",
+        return new String[] { ID_COLUMN + " AS _id",
             SplitRecurringCategory.SPLITTRANSID,
             SplitRecurringCategory.TRANSID,
             SplitRecurringCategory.CATEGID,
-            SplitRecurringCategory.SUBCATEGID,
+//            SplitRecurringCategory.SUBCATEGID,   // no loger exist
             SplitRecurringCategory.SPLITTRANSAMOUNT,
             SplitRecurringCategory.NOTES };
+    }
+
+    @Override
+    protected RefType refType () {
+        return RefType.RECURRING_TRANSACTION_SPLIT;
     }
 
     /**
@@ -55,28 +74,23 @@ public class SplitScheduledCategoryRepository
      * @return list of split categories for the given transaction.
      */
     public ArrayList<ISplitTransaction> loadSplitCategoriesFor(long transId) {
-        Cursor curSplit = getContext().getContentResolver().query(getUri(), null,
-            SplitRecurringCategory.TRANSID + "=" + transId,
-            null,
-            SplitRecurringCategory.SPLITTRANSID);
-        if (curSplit == null) return null;
-
         ArrayList<ISplitTransaction> listSplitTrans = new ArrayList<>();
 
-        TaglinkRepository taglinkRepo = new TaglinkRepository(getContext());
+        try (Cursor curSplit = getContext().getContentResolver().query(getUri(), null,
+            SplitRecurringCategory.TRANSID + "=" + transId,
+            null,
+            SplitRecurringCategory.SPLITTRANSID)) {
+            if (curSplit == null) return null;
 
-        while (curSplit.moveToNext()) {
-            SplitRecurringCategory splitRecurringCategory = new SplitRecurringCategory();
-            splitRecurringCategory.loadFromCursor(curSplit);
+            while (curSplit.moveToNext()) {
+                SplitRecurringCategory splitRecurringCategory = new SplitRecurringCategory();
+                splitRecurringCategory.loadFromCursor(curSplit);
 
-            splitRecurringCategory.setTags(
-                    // array taglinks
-                    taglinkRepo.loadTaglinksFor(splitRecurringCategory.getId(), Taglink.REFTYPE_RECURRING_TRANSACTION_SPLIT)
-            );
+                splitRecurringCategory.setTagLinks(loadTagLinks(splitRecurringCategory.getId()));
 
-            listSplitTrans.add(splitRecurringCategory);
+                listSplitTrans.add(splitRecurringCategory);
+            }
         }
-        curSplit.close();
 
         return listSplitTrans;
     }
@@ -85,7 +99,7 @@ public class SplitScheduledCategoryRepository
         // Remove any existing id value.
         item.contentValues.remove(SplitRecurringCategory.SPLITTRANSID);
 
-        long id = this.insert(item.contentValues);
+        long id = this.add(item);
         item.setId(id);
 
         return id > 0;
@@ -96,13 +110,6 @@ public class SplitScheduledCategoryRepository
         where.addStatement(SplitRecurringCategory.SPLITTRANSID, "=", entity.getId());
 
         return update(entity, where.getWhere());
-    }
-
-    public boolean delete (long id) {
-        long deleted = super.delete(SplitRecurringCategory.SPLITTRANSID + "=?",
-                new String[]{ Long.toString(id) });
-
-        return deleted == 1;
     }
 
     public boolean delete(ISplitTransaction entity) {

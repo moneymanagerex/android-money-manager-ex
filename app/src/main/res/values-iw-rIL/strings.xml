@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">כללי</string>
     <string name="preferences_perdatabase">למסד נתונים</string>
-    <string name="preferences_dispaly">נראה ומרגיש</string>
     <string name="preferences_behaviour">התנהגות</string>
     <string name="base_currency">מטבע בסיס</string>
     <string name="base_currency_changed">מטבע בסיסי השתנה</string>
@@ -73,6 +72,7 @@
     <string name="account_empty_list">לא נמצאו חשבונות. כדי ליצור חשבון, הקש על כפתור סימן הפלוס הירוק.</string>
     <string name="account_balance">יתרת חשבון</string>
     <string name="account_reconciled_balance">יתרה מותאמת</string>
+    <string name="pie_other">אחר</string>
     <string name="delete_account">מחק חשבון</string>
     <string name="account_name">שם חשבון</string>
     <string name="account_type">סוג חשבון</string>
@@ -197,7 +197,6 @@
     <string name="current_year">שנה נוכחית</string>
     <string name="future_transactions">תנועות עתידיות</string>
     <string name="show_transaction">הצג תנועה</string>
-    <string name="changelog">יומן שינוים</string>
     <string name="transaction_number">מספר תנועה</string>
     <string name="widget_summary">סיכום</string>
     <string name="widget_all_accounts">כל החשבונות</string>
@@ -210,7 +209,6 @@
     <string name="bi_weekly">דו שבועי</string>
     <string name="monthly">חודשי</string>
     <string name="bi_monthly">דו-חודשי</string>
-    <string name="quaterly">רבעוני</string>
     <string name="half_year">חצי שנתי</string>
     <string name="yearly">שנתי</string>
     <string name="four_months">ארבעה חודשים</string>
@@ -264,8 +262,8 @@
     <string name="no_stock_data">אין נתוני מניות עבור חשבון זה.</string>
     <string name="month">חודש</string>
     <string name="year">השנה</string>
-    <string name="menu_reports">דוחות</string>
     <string name="menu_report_income_vs_expenses">הכנסה לעומת הוצאות</string>
+    <string name="asset_current_value">ערך נוכחי</string>
     <string name="total">סך הכל</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">בכל הזמנים</string>
@@ -403,7 +401,6 @@
     <string name="montly_last_bussines_day">אחת לחודש (ביום העסקים האחרון)</string>
     <!-- languages -->
     <string name="locale_application">שפת יישום</string>
-    <string name="locale_ar">ערבית</string>
     <string name="transaction_cancel_confirm">האם אתה בטוח כי ברצונך למחוק את השינויים?</string>
     <string name="keep_editing">המשך בעריכה</string>
     <string name="discard">בטל</string>
@@ -440,7 +437,6 @@
     <string name="update_prices">עדכן מחירים</string>
     <string name="update_price">עדכן מחיר</string>
     <string name="download_price">הורד מחיר</string>
-    <string name="edit_price">ערוך מחיר</string>
     <string name="price_updated">עדכן מחיר</string>
     <string name="all_prices_updated">כל המחירים עודכנו.</string>
     <string name="download_complete">הורדה הושלמה.</string>
@@ -513,7 +509,6 @@
     <string name="watchlist">רשימת מעקב</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">תאריך הרכישה</string>
-    <string name="stock_name">שם המניה</string>
     <string name="symbol">סמל</string>
     <string name="number_of_shares">מספר מניות</string>
     <string name="purchase_price">מחיר הרכישה</string>
@@ -566,7 +561,6 @@
     <string name="budget_name">שם תקציב</string>
     <string name="budget_year">שנת תקציב</string>
     <string name="budget_month">חודש תקציב</string>
-    <string name="copy">העתק</string>
     <string name="app_restart">היישום ייסגר כעת כדי להחיל את השינויים. בבקשה תפעיל אותו מחדש.</string>
     <string name="print">הדפס</string>
     <string name="min_19">אתה צריך לפחות אנדרואיד 4.4 כדי להיות מסוגל להדפיס את המסמך.</string>
@@ -663,6 +657,7 @@
     <string name="intro_text">כדי להתחיל להשתמש ב Money Manager Ex, אתה צריך קובץ מסד נתונים לאחסון הנתונים. אנא בחר באחת האפשרויות הזמינות להלן.</string>
     <string name="intro_create_db">אתה יכול ליצור קובץ חדש ולהגדיר את העדפות הראשונית.</string>
     <string name="intro_open_db">לחלופין, באפשרותך לבחור קובץ קיים מהמכשיר שלך.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">בחר שפה</string>
     <string name="run">הרץ את Money Manager Ex</string>
@@ -678,4 +673,13 @@
     <string name="shares_accounts">חשבון מניות</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">כל החשבונות</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">יומן שינוים</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

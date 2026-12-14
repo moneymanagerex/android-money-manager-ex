@@ -23,7 +23,10 @@ import com.money.manager.ex.Constants;
 import com.money.manager.ex.currency.CurrencyService;
 import com.money.manager.ex.domainmodel.Currency;
 
+import java.math.RoundingMode;
+
 import info.javaperformance.money.Money;
+import info.javaperformance.money.MoneyFactory;
 
 /**
  * Various methods that help out working with numbers.
@@ -103,7 +106,7 @@ public class NumericHelper {
         int scale = currency.getScale();
         int precision = getNumberOfDecimals(scale);
 
-        return amount.truncate(precision);
+        return MoneyFactory.fromBigDecimal(amount.toBigDecimal().setScale(precision, RoundingMode.DOWN));
     }
 
     /**

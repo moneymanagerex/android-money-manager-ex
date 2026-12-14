@@ -32,6 +32,7 @@ import org.parceler.Parcel;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Objects;
 
 import info.javaperformance.money.Money;
 import info.javaperformance.money.MoneyFactory;
@@ -47,7 +48,8 @@ public class RecurringTransaction
     public static final String BDID = "BDID";
     public static final String REPEATS = "REPEATS";
 
-    private ArrayList<Taglink> taglinks = null;
+    private ArrayList<Attachment> mAttachments;
+    private ArrayList<TagLink> tagLinks = null;
     private ArrayList<ISplitTransaction> splitTransactions;
 
     /**
@@ -63,7 +65,7 @@ public class RecurringTransaction
         RecurringTransaction tx = new RecurringTransaction();
 
         tx.setAmount(MoneyFactory.fromDouble(0));
-        tx.setAmountTo(MoneyFactory.fromDouble(0));
+        tx.setToAmount(MoneyFactory.fromDouble(0));
 
         return tx;
     }
@@ -86,12 +88,9 @@ public class RecurringTransaction
         DatabaseUtils.cursorDoubleToContentValuesIfPresent(c, this.contentValues, ITransactionEntity.TOTRANSAMOUNT);
     }
 
-    public Long getId() {
-        return getLong(BDID);
-    }
-
-    public void setId(Long id) {
-        setLong(BDID, id);
+    @Override
+    public String getPrimaryKeyColumn() {
+        return BDID;  // This returns the column name
     }
 
     public boolean hasId() {
@@ -107,17 +106,17 @@ public class RecurringTransaction
     }
 
     @Override
-    public Long getAccountToId() {
+    public Long getToAccountId() {
         return getLong(ITransactionEntity.TOACCOUNTID);
     }
 
     @Override
-    public void setAccountToId(Long value) {
+    public void setToAccountId(Long value) {
         setLong(ITransactionEntity.TOACCOUNTID, value);
     }
 
-    public boolean hasAccountTo() {
-        return getAccountToId() != null && getAccountToId() != Constants.NOT_SET;
+    public boolean hasToAccount() {
+        return getToAccountId() != null && getToAccountId() != Constants.NOT_SET;
     }
 
     public Money getAmount() {
@@ -133,7 +132,7 @@ public class RecurringTransaction
         setMoney(ITransactionEntity.TRANSAMOUNT, value);
     }
 
-    public Money getAmountTo() {
+    public Money getToAmount() {
         Double amount = getDouble(ITransactionEntity.TOTRANSAMOUNT);
         if (amount == null) {
             amount = 0D;
@@ -142,7 +141,17 @@ public class RecurringTransaction
         return result;
     }
 
-    public void setAmountTo(Money value) {
+    public Money getRealSignedAmount() {
+        if ( this.getStatus().equals("V") || this.getTransactionType().equals(TransactionTypes.Transfer) ) {
+            return MoneyFactory.fromDouble(0);
+        } else if (getTransactionType().equals(TransactionTypes.Deposit)) {
+            return getAmount();
+        } else {
+            return getAmount().multiply(-1);
+        }
+    }
+
+    public void setToAmount(Money value) {
         setMoney(ITransactionEntity.TOTRANSAMOUNT, value);
     }
 
@@ -206,13 +215,16 @@ public class RecurringTransaction
 //        return MmxJodaDateTimeUtils.from(dateString);
 //    }
 
-    public Date getPaymentDate() {
+    public MmxDate getPaymentDateAsMmxDate() {
         String dateString = getString(NEXTOCCURRENCEDATE);
         if (TextUtils.isEmpty(dateString)) {
             return null;
         }
+        return new MmxDate(dateString);
+    }
 
-        return new MmxDate(dateString).toDate();
+    public Date getPaymentDate() {
+        return getPaymentDateAsMmxDate().toDate();
     }
 
     public String getPaymentDateString() {
@@ -305,16 +317,17 @@ public class RecurringTransaction
         setString(ITransactionEntity.STATUS, value);
     }
 
-    public Long getToAccountId() {
-        return getLong(ITransactionEntity.TOACCOUNTID);
-    }
+    // duplicate of getToAccountId()
+//    public Long getToAccountId() {
+//        return getLong(ITransactionEntity.TOACCOUNTID);
+//    }
 
     public String getTransactionCode() {
         return getString(ITransactionEntity.TRANSCODE);
     }
 
     public String getTransactionNumber() {
-        return getString(ITransactionEntity.TRANSACTIONNUMBER);
+        return Objects.requireNonNullElse(getString(ITransactionEntity.TRANSACTIONNUMBER),"");
     }
 
     public void setTransactionNumber(String value) {
@@ -331,18 +344,28 @@ public class RecurringTransaction
     }
 
     @Override
-    public String getTransactionModel() {
-        return Taglink.REFTYPE_RECURRING_TRANSACTION;
+    public RefType getTransactionModel() {
+        return RefType.RECURRING_TRANSACTION;
     }
 
     @Override
-    public void setTags(ArrayList<Taglink> tags) {
-        taglinks = tags;
+    public void setAttachments(ArrayList<Attachment> attachments) {
+        this.mAttachments = attachments;
     }
 
     @Override
-    public ArrayList<Taglink> getTags() {
-        return taglinks;
+    public ArrayList<Attachment> getAttachments() {
+        return this.mAttachments;
+    }
+
+    @Override
+    public void setTagLinks(ArrayList<TagLink> tagLinks) {
+        this.tagLinks = tagLinks;
+    }
+
+    @Override
+    public ArrayList<TagLink> getTagLinks() {
+        return tagLinks;
     }
 
     // EP handle recurring mode
@@ -380,6 +403,18 @@ public class RecurringTransaction
     @Override
     public ArrayList<ISplitTransaction> getSplit() {
         return splitTransactions;
+    }
+
+    @Override
+    public String toString() {
+        return "RecurringTransaction{" +
+                "id=" + getId() +
+                ", payementDate=" + getPaymentDateString() +
+                ", categoryId=" + getCategoryId() +
+                ", payeeId=" + getPayeeId() +
+                ", amount=" + getAmount() +
+                ", note="+getNotes()+
+                "}";
     }
 
 }

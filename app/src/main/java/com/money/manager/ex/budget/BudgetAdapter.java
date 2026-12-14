@@ -19,34 +19,38 @@ package com.money.manager.ex.budget;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.database.Cursor;
-import android.database.sqlite.SQLiteQueryBuilder;
 
 import androidx.core.content.ContextCompat;
 
-import android.text.TextUtils;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CursorAdapter;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import com.money.manager.ex.Constants;
 import com.money.manager.ex.MmexApplication;
 import com.money.manager.ex.R;
-import com.money.manager.ex.core.InfoKeys;
 import com.money.manager.ex.core.UIHelper;
 import com.money.manager.ex.currency.CurrencyService;
-import com.money.manager.ex.database.QueryMobileData;
 import com.money.manager.ex.datalayer.BudgetEntryRepository;
+import com.money.manager.ex.datalayer.BudgetRepository;
+import com.money.manager.ex.domainmodel.Budget;
 import com.money.manager.ex.domainmodel.BudgetEntry;
+import com.money.manager.ex.nestedcategory.NestedCategoryEntity;
 import com.money.manager.ex.nestedcategory.QueryNestedCategory;
-import com.money.manager.ex.servicelayer.InfoService;
+import com.money.manager.ex.scheduled.ScheduleTransactionForecastList;
+import com.money.manager.ex.scheduled.ScheduledTransactionForecastListServices;
 import com.money.manager.ex.settings.AppSettings;
+import com.money.manager.ex.settings.BudgetSettings;
 import com.money.manager.ex.utils.MmxDate;
 import com.squareup.sqlbrite3.BriteDatabase;
 
-import java.util.Date;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 
 import javax.inject.Inject;
 
@@ -60,19 +64,26 @@ import timber.log.Timber;
  * Adapter for budgets.
  */
 public class BudgetAdapter
-    extends SimpleCursorAdapter {
+        extends SimpleCursorAdapter {
 
-    @Inject
-    Lazy<BriteDatabase> databaseLazy;
+    private final Context mContext;
+
     private final int mLayout;
-    private String mBudgetName;
-    private long mBudgetYearId;
+    private Budget mBudget;
     private HashMap<String, BudgetEntry> mBudgetEntries;
 
     // budget financial year
-    private boolean useBudgetFinancialYear = false;
-    private MmxDate dateFrom;
-    private MmxDate dateTo;
+    private BudgetSettings budgetSettings;
+
+    //private ScheduleTransactionForecastList mScheduleTransactionForecastList;
+    private final ScheduledTransactionForecastListServices scheduledTransactionForecastListServices;
+    //private CompletableFuture<ScheduleTransactionForecastList> mScheduleTransactionForecastListFuture;
+    private final List<View> fieldRequestUpdate = new ArrayList<>();
+    private final HashMap<Long, Double> categoryIdAmountAvailable = new HashMap<>();
+    private final HashMap<Long, Double> categoryIdForecastAmount = new HashMap<>();
+    private final CurrencyService currencyService;
+
+    private final ArrayList<Integer> mVisibleColumn = new ArrayList<>();
 
     /**
      * Standard constructor.
@@ -90,23 +101,83 @@ public class BudgetAdapter
      */
     public BudgetAdapter(Context context, Cursor cursor, String[] from, int[] to, int flags) {
         super(context, R.layout.item_budget, cursor, from, to, flags);
+        mContext = context;
+
+        // get Budget financial
+        budgetSettings = (new AppSettings(getContext())).getBudgetSettings();
 
         // switch to simple layout if the showSimpleView is set
-        AppSettings settings = new AppSettings(getContext());
-        mLayout = (settings.getBudgetSettings().getShowSimpleView())
+        mLayout = (budgetSettings.getShowSimpleView())
                 ? R.layout.item_budget_simple
                 : R.layout.item_budget;
 
-        mContext = context;
+        currencyService = new CurrencyService(mContext);
 
-        MmexApplication.getApp().iocComponent.inject(this);
+        scheduledTransactionForecastListServices = ScheduledTransactionForecastListServices.getInstance();
 
-        // get Budget financial
-        try {
-            useBudgetFinancialYear = (new AppSettings(getContext()).getBudgetSettings().getBudgetFinancialYear());
-        } catch (Exception e) {
+        if (mLayout == R.layout.item_budget_simple) {
+            addVisibleColumn(R.id.amountAvailableTextView);
+        } else {
+            // read from setting
+            if (budgetSettings.getColumnVisible(R.id.frequencyTextView, true)) addVisibleColumn(R.id.frequencyTextView);
+            if (budgetSettings.getColumnVisible(R.id.amountTextView, true)) addVisibleColumn(R.id.amountTextView);
+            if (budgetSettings.getColumnVisible(R.id.estimatedForPeriodTextView, false)) addVisibleColumn(R.id.estimatedForPeriodTextView);
+            if (budgetSettings.getColumnVisible(R.id.actualTextView, true)) addVisibleColumn(R.id.actualTextView);
+            if (budgetSettings.getColumnVisible(R.id.amountAvailableTextView, false)) addVisibleColumn(R.id.amountAvailableTextView);
+            if (budgetSettings.getColumnVisible(R.id.forecastRemainTextView, false)) addVisibleColumn(R.id.forecastRemainTextView);
+        }
+    }
+
+    private void createForecastEntry(){
+        if (!mVisibleColumn.contains(R.id.forecastRemainTextView))
+            return;
+        if (!scheduledTransactionForecastListServices.isReady()) {
+            Toast.makeText(mContext, R.string.forecast_calculate, Toast.LENGTH_LONG).show();
+            scheduledTransactionForecastListServices
+                    .setDateTo(budgetSettings.getBudgetDateToForYear(mBudget.getYear()))
+                    .createScheduledTransactionForecastAsync(mContext, result -> {
+                        Handler mHandler = new Handler(Looper.getMainLooper());
+                        mHandler.post(() -> processForecast((ScheduleTransactionForecastList) result));
+                        return result;
+                    });
         }
 
+    }
+
+    public void processForecast(ScheduleTransactionForecastList result){
+        for (int i = 0; i < fieldRequestUpdate.size(); i++) {
+            View view = fieldRequestUpdate.get(i);
+            long categoryId = (long) view.getTag();
+            double forecastRemain;
+            if (categoryIdForecastAmount.containsKey( categoryId ) ) {
+                // reuse from cache
+                forecastRemain = categoryIdAmountAvailable.get(categoryId) - categoryIdForecastAmount.get(categoryId);
+            } else {
+                double totalFromSchedule = getEstimateFromRecurringTransaction(categoryId);
+                double amountAvailable = categoryIdAmountAvailable.get(categoryId);
+                forecastRemain = amountAvailable - totalFromSchedule;
+            }
+            setViewElement(view, R.id.forecastRemainTextView, forecastRemain, currencyService, forecastRemain > 0);
+            view.postInvalidate();
+        }
+        fieldRequestUpdate.clear();
+    }
+
+    public void addVisibleColumn(int column) {
+        if (!mVisibleColumn.contains(column))
+            mVisibleColumn.add(column);
+    }
+
+    public void removeVisibleColumn(int column) {
+        if (mVisibleColumn.contains(column))
+            mVisibleColumn.remove(column);
+    }
+
+    public MmxDate getDateFrom() { return budgetSettings.getBudgetDateFromForYear(mBudget.getYear()) ;}
+    public MmxDate getDateTo() { return budgetSettings.getBudgetDateToForYear(mBudget.getYear());}
+
+    ArrayList<Integer> getVisibleColumn() {
+        return mVisibleColumn;
     }
 
     @Override
@@ -115,273 +186,218 @@ public class BudgetAdapter
         return inflater.inflate(mLayout, parent, false);
     }
 
+    public void setVisibleTextFieldsForView(View view) {
+        setVisibleTextFieldForView(view, R.id.frequencyTextView);
+        setVisibleTextFieldForView(view, R.id.amountTextView);
+        setVisibleTextFieldForView(view, R.id.estimatedForPeriodTextView);
+        setVisibleTextFieldForView(view, R.id.actualTextView);
+        setVisibleTextFieldForView(view, R.id.amountAvailableTextView);
+        setVisibleTextFieldForView(view, R.id.forecastRemainTextView);
+    }
+
+    private void setVisibleTextFieldForView(View view, int resId) {
+        try {
+            view.findViewById(resId).setVisibility(getVisibleColumn().contains(resId) ? View.VISIBLE : View.GONE);
+        } catch (Exception e) {
+            // column not visible
+        }
+
+    }
+
+    private void setViewElement(View view, int resId, String text) {
+        setViewElement(view, resId, text, false, false);
+    }
+
+    private void setViewElement(View view, int resId, String text, Boolean withColor, boolean witchColor) {
+        TextView textView = view.findViewById(resId);
+        if (textView != null) {
+            try {
+                textView.setText(text);
+                if (withColor) {
+                    UIHelper uiHelper = new UIHelper(mContext);
+                    if (witchColor) {
+                        textView.setTextColor(
+                                ContextCompat.getColor(mContext, uiHelper.resolveAttribute(R.attr.holo_red_color_theme))
+                        );
+                    } else {
+                        textView.setTextColor(
+                                ContextCompat.getColor(mContext, uiHelper.resolveAttribute(R.attr.holo_green_color_theme))
+                        );
+                    }
+                }
+            } catch ( Exception e ) {
+                Timber.e(e, "setViewElement");
+            }
+        }
+    }
+
+    private void setViewElement(View view, int resId, double amount, CurrencyService currencyService, Boolean withColor) {
+        setViewElement(view, resId, currencyService.getBaseCurrencyFormatted(MoneyFactory.fromDouble(amount)), true, withColor);
+    }
+
+    private void setViewElement(View view, int resId, double amount, CurrencyService currencyService) {
+        setViewElement(view, resId, currencyService.getBaseCurrencyFormatted(MoneyFactory.fromDouble(amount)), false, false);
+    }
+
+
     @SuppressLint("Range")
     @Override
     public void bindView(View view, Context context, Cursor cursor) {
-        // Category
+        // Category categoryTextView
 
-        boolean hasSubcategory;
-        hasSubcategory = false;
+        setVisibleTextFieldsForView(view);
 
-        TextView categoryTextView = view.findViewById(R.id.categoryTextView);
-        if (categoryTextView != null) {
-            int categoryColumnIndex = cursor.getColumnIndex(QueryNestedCategory.CATEGNAME);
-            categoryTextView.setText(cursor.getString(categoryColumnIndex));
+        boolean useSubCategory = budgetSettings.get(R.id.menu_budget_category_with_sub, false);
+
+        setViewElement(view, R.id.categoryTextView, cursor.getString(cursor.getColumnIndexOrThrow(QueryNestedCategory.CATEGNAME)));
+        long categoryId = cursor.getLong(cursor.getColumnIndexOrThrow(BudgetNestedQuery.CATEGID));
+
+        // get BudgetEntry
+        BudgetEntry budgetEntry = getBudgetEntry(categoryId);
+        if (budgetEntry == null) {
+            // create fake default entry
+            budgetEntry = new BudgetEntry();
+            budgetEntry.setActive(false);
         }
 
-        long categoryId;
-        categoryId = cursor.getInt(cursor.getColumnIndex(BudgetNestedQuery.CATEGID));
+        // Frequency frequencyTextView
+        setViewElement(view, R.id.frequencyTextView, BudgetPeriods.getPeriodTranslationForEnum(mContext, budgetEntry.getPeriodEnum()));
 
-        // Frequency
-        BudgetPeriodEnum periodEnum = getBudgetPeriodFor(categoryId);
+        // amountTextView
+        double amount ;
+        amount = budgetEntry.getAmount();
+        setViewElement(view, R.id.amountTextView, amount, currencyService);
 
-        TextView frequencyTextView = view.findViewById(R.id.frequencyTextView);
-        if (frequencyTextView != null) {
-            frequencyTextView.setText(BudgetPeriods.getPeriodTranslationForEnum(mContext, periodEnum));
-        }
+        // Estimated estimatedForPeriodTextView
+        double estimatedForPeriod = mBudget.isMonthlyBudget()
+                ? budgetEntry.getMonthlyAmount()
+                : budgetEntry.getYearlyAmount();
 
-        CurrencyService currencyService = new CurrencyService(mContext);
-
-        // Amount
-        TextView amountTextView = view.findViewById(R.id.amountTextView);
-        double amount = getBudgetAmountFor(categoryId);
-        if (amountTextView != null) {
-            String text = currencyService.getBaseCurrencyFormatted(MoneyFactory.fromDouble(amount));
-            amountTextView.setText(text);
-        }
-
-        // Estimated
-        double estimated = isMonthlyBudget(mBudgetName)
-                ? BudgetPeriods.getMonthlyEstimate(periodEnum, amount)
-                : BudgetPeriods.getYearlyEstimate(periodEnum, amount);
-
-        // Actual
-        TextView actualTextView = view.findViewById(R.id.actualTextView);
-        double actual = getActualAmount(hasSubcategory, cursor);
-        if (actualTextView != null) {
-            String actualString = currencyService.getBaseCurrencyFormatted(MoneyFactory.fromDouble(actual));
-            actualTextView.setText(actualString);
-
-            // colour the amount depending on whether it is above/below the budgeted amount to 2 decimal places
-            UIHelper uiHelper = new UIHelper(context);
-            if ((int) (actual * 100) < (int) (estimated * 100)) {
-                actualTextView.setTextColor(
-                   ContextCompat.getColor(context, uiHelper.resolveAttribute(R.attr.holo_red_color_theme))
-                );
-            } else {
-                actualTextView.setTextColor(
-                    ContextCompat.getColor(context, uiHelper.resolveAttribute(R.attr.holo_green_color_theme))
-                );
+        if ( useSubCategory) {
+            List<NestedCategoryEntity> children = (new QueryNestedCategory(context)).getChildrenNestedCategoryEntities(categoryId);
+            for (NestedCategoryEntity child : children) {
+                if ( child.getId() != categoryId ) { // already computed
+                    BudgetEntry childBudgetEntry = getBudgetEntry(child.getCategoryId());
+                    double childEstimatedForPeriod = 0;
+                    if ( childBudgetEntry != null ) {
+                        childEstimatedForPeriod = mBudget.isMonthlyBudget()
+                                ? childBudgetEntry.getMonthlyAmount()
+                                : childBudgetEntry.getYearlyAmount();
+                    }
+                    estimatedForPeriod += childEstimatedForPeriod;
+                }
             }
         }
+        setViewElement(view, R.id.estimatedForPeriodTextView, estimatedForPeriod, currencyService);
 
-        // Amount Available
-        TextView amountAvailableTextView = view.findViewById(R.id.amountAvailableTextView);
-        if (amountAvailableTextView != null) {
-            double amountAvailable = -(estimated - actual);
-            String amountAvailableString = currencyService.getBaseCurrencyFormatted(MoneyFactory.fromDouble(amountAvailable));
-            amountAvailableTextView.setText(amountAvailableString);
+        // Actual actualTextView
+        double actual = getActualAmount(useSubCategory, cursor);
+        setViewElement(view, R.id.actualTextView, actual, currencyService, (int) (actual * 100) < (int) (estimatedForPeriod * 100));
 
-            // colour the amount depending on whether it is above/below the budgeted amount to 2 decimal places
-            UIHelper uiHelper = new UIHelper(context);
-            long amountAvailablelong = (long) amountAvailable * 100;
-            if (amountAvailablelong < 0) {
-                amountAvailableTextView.setTextColor(
-                    ContextCompat.getColor(context, uiHelper.resolveAttribute(R.attr.holo_red_color_theme))
-                );
-            } else if (amountAvailablelong > 0) {
-                amountAvailableTextView.setTextColor(
-                    ContextCompat.getColor(context, uiHelper.resolveAttribute(R.attr.holo_green_color_theme))
-                );
-            }
+        // Amount Available amountAvailableTextView
+        double amountAvailable = (estimatedForPeriod - actual);
+        if (Double.isInfinite(amountAvailable)) {
+            setViewElement(view, R.id.amountAvailableTextView, "<setup a period>");
+            amountAvailable = 0.0;
+        } else {
+            setViewElement(view, R.id.amountAvailableTextView, amountAvailable, currencyService);
         }
+        categoryIdAmountAvailable.put(categoryId, amountAvailable);
+
+        // forecastRemainTextView
+        if (!ScheduledTransactionForecastListServices.getInstance().isReady()){
+            setViewElement(view, R.id.forecastRemainTextView, "<...>");
+            view.setTag(categoryId);
+            fieldRequestUpdate.add(view);
+        } else {
+            double totalFromSchedule = getEstimateFromRecurringTransaction(categoryId);
+            double forecastRemain = amountAvailable - totalFromSchedule;
+            setViewElement(view, R.id.forecastRemainTextView, forecastRemain, currencyService, forecastRemain > 0);
+        }
+    }
+
+    private double getEstimateFromRecurringTransaction(long categoryId) {
+        if (categoryIdForecastAmount.isEmpty()) {
+            Timber.i("Calculate local cache");
+        }
+        // Get Value for this category from recurring transaction
+        if ( categoryIdForecastAmount.containsKey(categoryId) ) {
+            return categoryIdForecastAmount.get(categoryId);
+        }
+
+        if ( ! scheduledTransactionForecastListServices.isReady() ) return 0;
+
+        // budget is based on year, Year financial, or monthly
+        MmxDate date = new MmxDate(getDateTo().toDate());
+        Double total = 0.0;
+        ScheduleTransactionForecastList list = scheduledTransactionForecastListServices.getRecurringTransactions();
+        while (date.toDate().compareTo(getDateTo().toDate()) < 0) {
+            total += list.getForecastAmountFromCache(categoryId, date.getYear(), date.getMonth());
+            date.addMonth(1);
+        }
+        categoryIdForecastAmount.put(categoryId, total);
+        return categoryIdForecastAmount.get(categoryId);
     }
 
     public Context getContext() {
         return mContext;
     }
 
-    public void setBudgetName(String budgetName) {
-        mBudgetName = budgetName;
-        if (useBudgetFinancialYear) {
-            dateFrom = getStartDateForFinancialYear(mBudgetName);
-            dateTo = new MmxDate(dateFrom.toDate());
-            dateTo.addYear(1).minusDays(1);
-        }
-    }
-
     /**
      * As a side effect of the setter the budget entry thread cache is populated.
      *
-     * @param budgetYearId
+     * @param budgetYearId The budget year id
      */
     public void setBudgetYearId(long budgetYearId) {
-        this.mBudgetYearId = budgetYearId;
+        BudgetRepository repo = new BudgetRepository(getContext());
+        mBudget = repo.load(budgetYearId);
 
         if (mBudgetEntries != null) {
             mBudgetEntries.clear();
         }
         // populate thread cache HashMap
         mBudgetEntries = populateThreadCache();
+        // populate forecast entry
+        createForecastEntry();
     }
 
-    private double getActualAmount(boolean hasSubcategory, Cursor cursor) {
+    private double getActualAmount(Boolean useSubCategory, Cursor cursor) {
         double actual;
-        // wolfsolver since category can be neested we need to consider always category as master
-        long categoryId = cursor.getLong(cursor.getColumnIndex(BudgetNestedQuery.CATEGID));
-        actual = getAmountForCategory(categoryId);
+        // WolfSolver since category can be nested we need to consider always category as master
+        long categoryId = cursor.getLong(cursor.getColumnIndexOrThrow(BudgetNestedQuery.CATEGID));
+        String categoryName = cursor.getString(cursor.getColumnIndexOrThrow(BudgetNestedQuery.CATEGNAME));
+        actual = getAmountForCategory(useSubCategory, categoryId, categoryName);
 
         return actual;
     }
 
-    /**
-     * Returns the budgeted amount for the category and subcategory, or zero, if there is none.
-     *
-     * @param categoryId
-     * @return
-     */
-    private double getBudgetAmountFor(long categoryId) {
-        String key = BudgetEntryRepository.getKeyForCategories(categoryId);
-        return mBudgetEntries.containsKey(key)
-                ? mBudgetEntries.get(key).getDouble(BudgetQuery.AMOUNT)
-                : 0;
-    }
 
     /**
-     * Returns the period of the budgeted amount or NONE if there isn't any.
-     *
-     * @param categoryId
-     * @return
+     * @param categoryId Category id
+     * @return Budget entry for category
      */
-    private BudgetPeriodEnum getBudgetPeriodFor(long categoryId) {
+    private BudgetEntry getBudgetEntry(long categoryId) {
         String key = BudgetEntryRepository.getKeyForCategories(categoryId);
-        return mBudgetEntries.containsKey(key)
-                ? BudgetPeriods.getEnum(mBudgetEntries.get(key).getString(BudgetQuery.PERIOD))
-                : BudgetPeriodEnum.NONE;
+        return mBudgetEntries.getOrDefault(key, null);
     }
 
     /**
      * Builds a thread cache from the database for every category and subcategory present in
      * this budget.
      *
-     * @return
+     * @return HashMap of budget entries
      */
     private HashMap<String, BudgetEntry> populateThreadCache() {
         BudgetEntryRepository repo = new BudgetEntryRepository(mContext);
-        return repo.loadForYear(mBudgetYearId);
+        return repo.loadForYear(mBudget.getId());
     }
 
-    private double getAmountForCategory(long categoryId) {
-        double total = loadTotalFor(QueryMobileData.CATEGID + "=" + categoryId);
-        return total;
-    }
-
-    private double loadTotalFor(String where) {
-        double total = 0;
-
-        // if month use month budget
-        // if year check if financianl or calendar
-        long year = getYearFromBudgetName(mBudgetName);
-        long month = getMonthFromBudgetName(mBudgetName);
-        if (month != Constants.NOT_SET) {
-            // month
-            where += " AND " + QueryMobileData.Month + "=" + month;
-        } else
-        if (!useBudgetFinancialYear || dateFrom == null || dateTo == null ) {
-            // annual
-            where += " AND " + QueryMobileData.Year + "=" + year;
-        } else {
-            // financial
-            where += " AND " + QueryMobileData.Date + " BETWEEN '" + dateFrom.toIsoDateString() + "' AND '" + dateTo.toIsoDateString() + "'";
+    private double getAmountForCategory(Boolean useSubCategory, long categoryId, String categoryName) {
+        BudgetService service = new BudgetService(getContext());
+        if (useSubCategory) {
+            return service.getActualValueForCategoryAndChildrenAndPeriod(categoryId, categoryName, mBudget.getYear(), mBudget.getMonth());
         }
-
-        try {
-            // wolfsolver adapt query for nested category
-            String query = prepareQuery(where);
-            Cursor cursor = databaseLazy.get().query(query);
-            if (cursor == null) return 0;
-            // add all the categories and subcategories together.
-            while (cursor.moveToNext()) {
-                total += cursor.getDouble(cursor.getColumnIndex("TOTAL"));
-            }
-            cursor.close();
-        } catch (IllegalStateException ise) {
-            Timber.e(ise, "loading category total");
-        }
-
-        return total;
-    }
-
-    private String prepareQuery(String whereClause) {
-        SQLiteQueryBuilder builder = new SQLiteQueryBuilder();
-        QueryMobileData mobileData = new QueryMobileData(getContext());
-
-        //data to compose builder
-        String[] projectionIn = new String[]{
-                "ID AS _id", QueryMobileData.CATEGID, QueryMobileData.Category,
-                "SUM(" + QueryMobileData.AmountBaseConvRate + ") AS TOTAL"
-        };
-
-        String selection = QueryMobileData.Status + "<>'V' AND " +
-                QueryMobileData.TransactionType + " IN ('Withdrawal', 'Deposit')";
-        if (!TextUtils.isEmpty(whereClause)) {
-            selection += " AND " + whereClause;
-        }
-
-        String groupBy = QueryMobileData.CATEGID + ", " + QueryMobileData.Category;
-
-        String having = null;
-//        if (!TextUtils.isEmpty(((CategoriesReportActivity) context).mFilter)) {
-//            String filter = ((CategoriesReportActivity) context).mFilter;
-//            if (TransactionTypes.valueOf(filter).equals(TransactionTypes.Withdrawal)) {
-//                having = "SUM(" + QueryMobileData.AmountBaseConvRate + ") < 0";
-//            } else {
-//                having = "SUM(" + QueryMobileData.AmountBaseConvRate + ") > 0";
-//            }
-//        }
-
-        String sortOrder = QueryMobileData.Category;
-        String limit = null;
-
-        builder.setTables(mobileData.getSource());
-
-        return builder.buildQuery(projectionIn, selection, groupBy, having, sortOrder, limit);
-    }
-
-    private long getYearFromBudgetName(String budgetName) {
-        String yearString = budgetName.substring(0, 4);
-        long year = Integer.parseInt(yearString);
-        return year;
-    }
-
-    private MmxDate getStartDateForFinancialYear(String budgetName) {
-        MmxDate newDate = MmxDate.newDate();
-        try {
-            InfoService infoService = new InfoService(getContext());
-            int financialYearStartDay = Integer.valueOf(infoService.getInfoValue(InfoKeys.FINANCIAL_YEAR_START_DAY, "1"));
-            int financialYearStartMonth = Integer.valueOf(infoService.getInfoValue(InfoKeys.FINANCIAL_YEAR_START_MONTH, "0")) - 1;
-            newDate.setYear((int) getYearFromBudgetName(budgetName));
-            newDate.setDate(financialYearStartDay);
-            newDate.setMonth(financialYearStartMonth);
-        } catch (Exception e) {
-        }
-        return newDate;
-    }
-
-    private boolean isMonthlyBudget(String budgetName) {
-        return budgetName.contains("-");
-    }
-
-    private long getMonthFromBudgetName(String budgetName) {
-        long result = Constants.NOT_SET;
-
-        if (!isMonthlyBudget(budgetName)) return result;
-
-        int separatorLocation = budgetName.indexOf("-");
-        String monthString = budgetName.substring(separatorLocation + 1, separatorLocation + 3);
-
-        result = Integer.parseInt(monthString);
-        return result;
+        return service.getActualValueForCategoryAndChildrenAndPeriod(categoryId, null, mBudget.getYear(), mBudget.getMonth());
     }
 
 }

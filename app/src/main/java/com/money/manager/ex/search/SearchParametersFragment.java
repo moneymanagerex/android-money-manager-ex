@@ -36,14 +36,18 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.MenuHost;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.money.manager.ex.Constants;
 import com.money.manager.ex.MmexApplication;
-import com.money.manager.ex.nestedcategory.NestedCategoryEntity;
-import com.money.manager.ex.nestedcategory.QueryNestedCategory;
 import com.money.manager.ex.payee.PayeeActivity;
 import com.money.manager.ex.R;
 import com.money.manager.ex.common.Calculator;
@@ -58,7 +62,6 @@ import com.money.manager.ex.database.WhereStatementGenerator;
 import com.money.manager.ex.domainmodel.Account;
 import com.money.manager.ex.domainmodel.Currency;
 import com.money.manager.ex.servicelayer.AccountService;
-import com.money.manager.ex.servicelayer.InfoService;
 import com.money.manager.ex.settings.AppSettings;
 import com.money.manager.ex.settings.LookAndFeelSettings;
 import com.money.manager.ex.tag.TagActivity;
@@ -84,6 +87,17 @@ import timber.log.Timber;
  */
 public class SearchParametersFragment
     extends Fragment {
+
+        private static final String KEY_PENDING_REQUEST_CODE = "SearchParametersFragment:pendingRequestCode";
+        private int pendingRequestCode;
+        private final ActivityResultLauncher<Intent> resultLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), result ->
+                        handleActivityResult(pendingRequestCode, result.getResultCode(), result.getData()));
+
+        private void launchActivityForResult(Intent intent, int requestCode) {
+            pendingRequestCode = requestCode;
+            resultLauncher.launch(intent);
+        }
 
     private static final String KEY_SEARCH_CRITERIA = "KEY_SEARCH_CRITERIA";
     public static final String DATEPICKER_TAG = "datepicker";
@@ -122,18 +136,48 @@ public class SearchParametersFragment
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        if (savedInstanceState != null && savedInstanceState.containsKey(KEY_PENDING_REQUEST_CODE)) {
+            pendingRequestCode = savedInstanceState.getInt(KEY_PENDING_REQUEST_CODE);
+        }
+
         MmexApplication.getApp().iocComponent.inject(this);
 
-        setHasOptionsMenu(true);
+        // setHasOptionsMenu(true);
 
         if (getSearchParameters() == null) {
             setSearchParameters(new SearchParameters());
         }
     }
 
+    private void setupMenuProviders() {
+        MenuHost menuHost = requireActivity();
+
+        // MenuProvider comune
+        menuHost.addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                old_onCreateOptionsMenu(menu, menuInflater);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                return old_onOptionsItemSelected(menuItem);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+
+        // Chiamata al metodo che le classi derivate possono sovrascrivere
+        addCustomMenuProviders(menuHost);
+    }
+
+    // Metodo hook che le classi derivate possono sovrascrivere
+    protected void addCustomMenuProviders(MenuHost menuHost) {
+        // Implementazione di default vuota
+    }
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         if (container == null) return null;
+        setupMenuProviders();
 
         View view = inflater.inflate(R.layout.search_parameters_fragment, container, false);
 
@@ -174,7 +218,7 @@ public class SearchParametersFragment
             for (Currency currency : mCurrencies) {
                 if (currency != null) {
                     mCurrencySymbolList.add(currency.getCode());
-                    mCurrencyIdList.add(currency.getCurrencyId());
+                    mCurrencyIdList.add(currency.getId());
                 } else {
                     mCurrencySymbolList.add("");
                     mCurrencyIdList.add(Constants.NOT_SET);
@@ -192,33 +236,24 @@ public class SearchParametersFragment
         viewHolder.txtAmountTo.setOnClickListener(v -> onAmountToClicked());
 
         //Payee
-        viewHolder.txtSelectPayee.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(getContext(), PayeeActivity.class);
-                intent.setAction(Intent.ACTION_PICK);
-                startActivityForResult(intent, RequestCodes.PAYEE);
-            }
+        viewHolder.txtSelectPayee.setOnClickListener(v -> {
+            Intent intent = new Intent(getContext(), PayeeActivity.class);
+            intent.setAction(Intent.ACTION_PICK);
+            launchActivityForResult(intent, RequestCodes.PAYEE);
         });
 
         //tag
-        viewHolder.txtSelectTag.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(getContext(), TagActivity.class);
-                intent.setAction(Intent.ACTION_PICK);
-                startActivityForResult(intent, RequestCodes.TAG);
-            }
+        viewHolder.txtSelectTag.setOnClickListener(v -> {
+            Intent intent = new Intent(getContext(), TagActivity.class);
+            intent.setAction(Intent.ACTION_PICK);
+            launchActivityForResult(intent, RequestCodes.TAG);
         });
 
         //Category
-        txtSelectCategory.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(getContext(), CategoryListActivity.class);
-                intent.setAction(Intent.ACTION_PICK);
-                startActivityForResult(intent, RequestCodes.CATEGORY);
-            }
+        txtSelectCategory.setOnClickListener(v -> {
+            Intent intent = new Intent(getContext(), CategoryListActivity.class);
+            intent.setAction(Intent.ACTION_PICK);
+            launchActivityForResult(intent, RequestCodes.CATEGORY);
         });
 
         // Status
@@ -245,9 +280,7 @@ public class SearchParametersFragment
         return view;
     }
 
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
+    private void handleActivityResult(int requestCode, int resultCode, Intent data) {
 
         if ((resultCode == AppCompatActivity.RESULT_CANCELED) || data == null) return;
 
@@ -256,36 +289,46 @@ public class SearchParametersFragment
 
         switch (requestCode) {
             case RequestCodes.PAYEE:
-                viewHolder.txtSelectPayee.setTag(data.getLongExtra(PayeeActivity.INTENT_RESULT_PAYEEID, Constants.NOT_SET));
-                viewHolder.txtSelectPayee.setText(data.getStringExtra(PayeeActivity.INTENT_RESULT_PAYEENAME));
+                long payeeId = data.getLongExtra(PayeeActivity.INTENT_RESULT_PAYEEID, Constants.NOT_SET);
+                String payeeName = data.getStringExtra(PayeeActivity.INTENT_RESULT_PAYEENAME);
+
+                searchParameters = collectSearchCriteria();
+                searchParameters.payeeId = (payeeId == Constants.NOT_SET) ? null : payeeId;
+                searchParameters.payeeName = payeeName;
+                setSearchParameters(searchParameters);
                 break;
             case RequestCodes.TAG:
-                viewHolder.txtSelectTag.setTag(data.getLongExtra(TagActivity.INTENT_RESULT_TAGID, Constants.NOT_SET));
-                viewHolder.txtSelectTag.setText(data.getStringExtra(TagActivity.INTENT_RESULT_TAGNAME));
+                long tagId = data.getLongExtra(TagActivity.INTENT_RESULT_TAGID, Constants.NOT_SET);
+                String tagName = data.getStringExtra(TagActivity.INTENT_RESULT_TAGNAME);
+
+                searchParameters = collectSearchCriteria();
+                searchParameters.tagId = (tagId == Constants.NOT_SET) ? null : tagId;
+                searchParameters.tagName = tagName;
+                setSearchParameters(searchParameters);
                 break;
             case RequestCodes.CATEGORY:
                 //create class for store data
                 CategorySub categorySub = new CategorySub();
                 categorySub.categId = data.getLongExtra(CategoryListActivity.INTENT_RESULT_CATEGID, Constants.NOT_SET);
                 categorySub.categName = data.getStringExtra(CategoryListActivity.INTENT_RESULT_CATEGNAME);
-                //update into button
-                displayCategory(categorySub);
+
+                searchParameters = collectSearchCriteria();
+                searchParameters.category = categorySub;
+                setSearchParameters(searchParameters);
                 break;
 
             case RequestCodes.AMOUNT_FROM:
                 stringExtra = data.getStringExtra(CalculatorActivity.RESULT_AMOUNT);
-                searchParameters = getSearchParameters();
+                searchParameters = collectSearchCriteria();
                 searchParameters.amountFrom = MoneyFactory.fromString(stringExtra);
                 setSearchParameters(searchParameters);
-                displayAmountFrom();
                 break;
 
             case RequestCodes.AMOUNT_TO:
                 stringExtra = data.getStringExtra(CalculatorActivity.RESULT_AMOUNT);
-                searchParameters = getSearchParameters();
+                searchParameters = collectSearchCriteria();
                 searchParameters.amountTo = MoneyFactory.fromString(stringExtra);
                 setSearchParameters(searchParameters);
-                displayAmountTo();
                 break;
         }
     }
@@ -293,6 +336,8 @@ public class SearchParametersFragment
     @Override
     public void onSaveInstanceState(Bundle savedInstanceState) {
         super.onSaveInstanceState(savedInstanceState);
+
+        savedInstanceState.putInt(KEY_PENDING_REQUEST_CODE, pendingRequestCode);
 
         View view = getView();
         if (view != null) {
@@ -304,8 +349,7 @@ public class SearchParametersFragment
         savedInstanceState.putParcelable(KEY_SEARCH_CRITERIA, Parcels.wrap(searchParameters));
     }
 
-    @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
+    public void old_onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
         UIHelper ui = new UIHelper(getActivity());
 
         // 'Reset' toolbar item
@@ -314,17 +358,15 @@ public class SearchParametersFragment
         item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         item.setIcon(ui.getIcon(GoogleMaterial.Icon.gmd_clear));
 
-        super.onCreateOptionsMenu(menu,inflater);
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
+    public boolean old_onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.clearMenuItem) {
             setSearchParameters(new SearchParameters());
             displaySearchCriteria();
             return true;
         }
-        return super.onOptionsItemSelected(item);
+        return false;
     }
 
     /*
@@ -338,8 +380,7 @@ public class SearchParametersFragment
         Parcelable searchParcel = arguments.getParcelable(KEY_SEARCH_CRITERIA);
         if (searchParcel == null) return null;
 
-        SearchParameters parameters = Parcels.unwrap(searchParcel);
-        return parameters;
+        return Parcels.unwrap(searchParcel);
     }
 
     public String getWhereStatement() {
@@ -369,12 +410,9 @@ public class SearchParametersFragment
                     public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
                         MmxDate date = new MmxDate(year, month, dayOfMonth);
 
-                        SearchParameters parameters = getSearchParameters();
+                        SearchParameters parameters = collectSearchCriteria();
                         parameters.dateFrom = date.toDate();
                         setSearchParameters(parameters);
-
-                        String displayText = new MmxDateTimeUtils().getUserFormattedDate(getActivity(), date.toDate());
-                        viewHolder.txtDateFrom.setText(displayText);
                     }
                 },
                 currentValue.getYear(),
@@ -395,12 +433,9 @@ public class SearchParametersFragment
                     public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
                         MmxDate date = new MmxDate(year, month, dayOfMonth);
 
-                        SearchParameters parameters = getSearchParameters();
+                        SearchParameters parameters = collectSearchCriteria();
                         parameters.dateTo = date.toDate();
                         setSearchParameters(parameters);
-
-                        String displayText = new MmxDateTimeUtils().getUserFormattedDate(getActivity(), date.toDate());
-                        viewHolder.txtDateTo.setText(displayText);
                     }
                 },
                 currentValue.getYear(),
@@ -417,7 +452,7 @@ public class SearchParametersFragment
             amount = MoneyFactory.fromDouble(0);
         }
 
-        Calculator.forFragment(this).amount(amount).show(RequestCodes.AMOUNT_FROM);
+        launchActivityForResult(Calculator.forFragment(this).amount(amount).buildIntent(), RequestCodes.AMOUNT_FROM);
     }
 
     private void onAmountToClicked() {
@@ -426,7 +461,7 @@ public class SearchParametersFragment
             amount = MoneyFactory.fromDouble(0);
         }
 
-        Calculator.forFragment(this).amount(amount).show(RequestCodes.AMOUNT_TO);
+        launchActivityForResult(Calculator.forFragment(this).amount(amount).buildIntent(), RequestCodes.AMOUNT_TO);
     }
 
     // Private
@@ -449,6 +484,10 @@ public class SearchParametersFragment
             );
         }
 
+        if (!TextUtils.isEmpty(searchParameters.accountFilterWhere)) {
+            where.addStatement(searchParameters.accountFilterWhere);
+        }
+
         // currency
         if (searchParameters.currencyId != null && searchParameters.currencyId != Constants.NOT_SET) {
             where.addStatement(QueryAllData.CURRENCYID, "=", searchParameters.currencyId);
@@ -463,9 +502,9 @@ public class SearchParametersFragment
         }
 
         // status
-        if (searchParameters.status != null &&
-                !searchParameters.status.equals(SearchParameters.STRING_NULL_VALUE) &&
-                !searchParameters.status.isEmpty()) {
+        if (searchParameters.status != null  &&
+                !searchParameters.status.equals(SearchParameters.STRING_NULL_VALUE) ) { // &&
+//                !searchParameters.status.isEmpty()) {
             where.addStatement(QueryAllData.STATUS, "=", searchParameters.status);
         }
 
@@ -479,7 +518,8 @@ public class SearchParametersFragment
         // to date
         if (searchParameters.dateTo != null) {
             where.addStatement(QueryAllData.Date, " <= ",
-                    new MmxDate(searchParameters.dateTo).toIsoDateString());
+                    // since date in db can have time we need to force end of day
+                    new MmxDate(searchParameters.dateTo).setTimeToEndOfDay().toIsoString());
         }
         // payee
         if (searchParameters.payeeId != null) {
@@ -492,23 +532,7 @@ public class SearchParametersFragment
             // Category. Also check the splits.
             if (searchParameters.searchSubCategory) {
                 // build where also for sub category
-                String whereSubCategory = null;
-                QueryNestedCategory subQuery = new QueryNestedCategory(this.getActivity());
-                List<NestedCategoryEntity> subCat = subQuery.getChildrenNestedCategoryEntities(categId);
-                for( NestedCategoryEntity child : subCat) {
-                    if (whereSubCategory != null ) {
-                        whereSubCategory += ", ";
-                    } else {
-                        whereSubCategory = "";
-                    }
-                    whereSubCategory += Long.toString(child.getCategoryId());
-                }
-                whereSubCategory = "(" + whereSubCategory + ")" ;
-
-                // now using QueryMobileData that have split directly at cateId (uniformed both from transaction or Split)
-                where.addStatement(
-                        "(" + QueryAllData.CATEGID + " in " + whereSubCategory + ") "
-                        );
+                where.addStatement(QueryAllData.FULLCATID, " LIKE ", "%:" + categId + ":%");
             } else {
                 // now using QueryMobileData that have split directly at cateId (uniformed both from transaction or Split)
                 where.addStatement(
@@ -585,15 +609,16 @@ public class SearchParametersFragment
         }
 
         SearchParameters searchParameters = getSearchParameters();
+        if (searchParameters == null) {
+            searchParameters = new SearchParameters();
+        }
 
         // Account
         if (this.spinAccount != null) {
             int selectedAccountPosition = spinAccount.getSelectedItemPosition();
             if (selectedAccountPosition != AdapterView.INVALID_POSITION) {
                 long selectedAccountId = mAccountIdList.get(selectedAccountPosition);
-                if (selectedAccountId != Constants.NOT_SET) {
-                    searchParameters.accountId = selectedAccountId;
-                }
+                searchParameters.accountId = (selectedAccountId == Constants.NOT_SET) ? null : selectedAccountId;
             }
         }
 
@@ -602,9 +627,7 @@ public class SearchParametersFragment
             int position = spinCurrency.getSelectedItemPosition();
             if (position != AdapterView.INVALID_POSITION) {
                 long currencyId = mCurrencyIdList.get(position);
-                if (currencyId != Constants.NOT_SET) {
-                    searchParameters.currencyId = currencyId;
-                }
+                searchParameters.currencyId = (currencyId == Constants.NOT_SET) ? null : currencyId;
             }
         }
 
@@ -614,7 +637,7 @@ public class SearchParametersFragment
         searchParameters.withdrawal = cbxWithdrawal.isChecked();
 
         // Status
-        if (spinStatus.getSelectedItemPosition() > 0) {
+        if (spinStatus != null && spinStatus.getSelectedItemPosition() >= 0) {
             searchParameters.status = mStatusValues.get(spinStatus.getSelectedItemPosition());
         }
 
@@ -622,11 +645,15 @@ public class SearchParametersFragment
         Object tag = viewHolder.txtAmountFrom.getTag();
         if (tag != null) {
             searchParameters.amountFrom = MoneyFactory.fromString((String) tag);
+        } else {
+            searchParameters.amountFrom = null;
         }
         // Amount to
         tag = viewHolder.txtAmountTo.getTag();
         if (tag != null) {
             searchParameters.amountTo = MoneyFactory.fromString((String) tag);
+        } else {
+            searchParameters.amountTo = null;
         }
 
 //        // Date from
@@ -638,28 +665,37 @@ public class SearchParametersFragment
 //            String dateString = viewHolder.txtDateTo.getTag().toString();
 //            searchParameters.dateTo = new MmxDate(dateString).toDate();
 //        }
+
         // Payee
         if (viewHolder.txtSelectPayee.getTag() != null) {
             searchParameters.payeeId = Long.parseLong(viewHolder.txtSelectPayee.getTag().toString());
             searchParameters.payeeName = viewHolder.txtSelectPayee.getText().toString();
+        } else {
+            searchParameters.payeeId = null;
+            searchParameters.payeeName = null;
         }
         // tag
         if (viewHolder.txtSelectTag.getTag() != null) {
             searchParameters.tagId = Long.parseLong(viewHolder.txtSelectTag.getTag().toString());
             searchParameters.tagName = viewHolder.txtSelectTag.getText().toString();
+        } else {
+            searchParameters.tagId = null;
+            searchParameters.tagName = null;
         }
         // Category
         if (txtSelectCategory.getTag() != null) {
-            searchParameters.category = (CategorySub) txtSelectCategory.getTag();
-            searchParameters.searchSubCategory = cbxSearchSubCategory.isChecked();
+        searchParameters.category = (CategorySub) txtSelectCategory.getTag();
+        searchParameters.searchSubCategory = cbxSearchSubCategory.isChecked();
         }
+
         // Transaction number
         if (!TextUtils.isEmpty(viewHolder.txtTransNumber.getText())) {
-            searchParameters.transactionNumber = viewHolder.txtTransNumber.getText().toString();
+        searchParameters.transactionNumber = viewHolder.txtTransNumber.getText().toString();
         }
+		
         // Notes
         if (!TextUtils.isEmpty(txtNotes.getText())) {
-            searchParameters.notes = txtNotes.getText().toString();
+        searchParameters.notes = txtNotes.getText().toString();
         }
 
         return searchParameters;
@@ -697,8 +733,20 @@ public class SearchParametersFragment
         SearchParameters searchParameters = getSearchParameters();
 
         // Account
-        this.spinAccount.setSelection(0);
-        this.spinCurrency.setSelection(0);
+        if (searchParameters.accountId != null) {
+            int index = mAccountIdList.indexOf(searchParameters.accountId);
+            this.spinAccount.setSelection(index >= 0 ? index : 0);
+        } else {
+            this.spinAccount.setSelection(0);
+        }
+
+        // Currency
+        if (searchParameters.currencyId != null) {
+            int index = mCurrencyIdList.indexOf(searchParameters.currencyId);
+            this.spinCurrency.setSelection(index >= 0 ? index : 0);
+        } else {
+            this.spinCurrency.setSelection(0);
+        }
 
         // Transaction Type
         viewHolder.cbxDeposit.setChecked(searchParameters.deposit);
@@ -706,7 +754,12 @@ public class SearchParametersFragment
         cbxWithdrawal.setChecked(searchParameters.withdrawal);
 
         // Status
-        this.spinStatus.setSelection(0);
+        if (searchParameters.status != null) {
+            int index = mStatusValues.indexOf(searchParameters.status);
+            this.spinStatus.setSelection(index >= 0 ? index : 0);
+        } else {
+            this.spinStatus.setSelection(0);
+        }
 
         // Amount from
         if (searchParameters.amountFrom != null) {
@@ -741,13 +794,17 @@ public class SearchParametersFragment
         viewHolder.txtSelectPayee.setText(searchParameters.payeeName);
         // Category
         displayCategory(searchParameters.category);
-        cbxSearchSubCategory.setEnabled(true);
-        cbxSearchSubCategory.setChecked(true);
+        cbxSearchSubCategory.setChecked(searchParameters.searchSubCategory);
+        cbxSearchSubCategory.setEnabled(searchParameters.category != null);
 
         // Transaction number
         viewHolder.txtTransNumber.setText(searchParameters.transactionNumber);
         // Notes
         txtNotes.setText(searchParameters.notes);
+
+        // Tag
+        viewHolder.txtSelectTag.setTag(searchParameters.tagId);
+        viewHolder.txtSelectTag.setText(searchParameters.tagName);
 
         // color
         TransactionColorUtils tsc = new TransactionColorUtils(getContext());

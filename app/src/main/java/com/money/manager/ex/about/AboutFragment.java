@@ -51,6 +51,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Calendar;
+import java.util.Objects;
 
 import javax.inject.Inject;
 
@@ -58,16 +59,11 @@ import dagger.Lazy;
 import timber.log.Timber;
 
 public class AboutFragment extends Fragment {
-    private static Fragment mInstance;
     @Inject
     Lazy<RecentDatabasesProvider> mDatabases;
 
     public static Fragment newInstance() {
-        if (mInstance == null) {
-            mInstance = new AboutFragment();
-        }
-
-        return mInstance;
+        return new AboutFragment();
     }
 
     @SuppressLint("SetTextI18n")
@@ -198,8 +194,9 @@ public class AboutFragment extends Fragment {
         // donate
         Button donateInAppButton = view.findViewById(R.id.buttonDonateInApp);
         OnClickListenerUrl donateUrl = new OnClickListenerUrl();
-        donateUrl.setUrl("https://www.paypal.com/donate/?cmd=_donations&business=moneymanagerex@gmail.com&currency_code=USD");
-        donateInAppButton.setOnClickListener( donateUrl );
+        // donateUrl.setUrl("https://www.paypal.com/donate/?cmd=_donations&business=moneymanagerex@gmail.com&currency_code=USD");
+    donateUrl.setUrl("https://www.buymeacoffee.com/wolfsolver");
+       donateInAppButton.setOnClickListener( donateUrl );
 
         return view;
     }
@@ -284,7 +281,18 @@ public class AboutFragment extends Fragment {
             Timber.e(e, "reading stdout");
         }
 
-        return output.toString();
+        String rtn;
+        try {
+            final int maxLogcatLength = 100000;
+            if (output.length() > maxLogcatLength) {
+                rtn = "...[truncated]...\n" + output.substring(output.length() - maxLogcatLength);
+            } else {
+                rtn = output.toString();
+            }
+        } catch ( Exception e) {
+            rtn = "Too big.";
+        }
+        return rtn;
     }
 
     /**
@@ -305,7 +313,10 @@ public class AboutFragment extends Fragment {
         String body;
         Core core = new Core(getActivity());
         int build = core.getAppVersionCode();
-        DatabaseMetadata db = mDatabases.get().getCurrent();
+        DatabaseMetadata db = null;
+        if ( mDatabases != null &&
+                mDatabases.get() != null)
+            db = Objects.requireNonNull(mDatabases.get()).getCurrent();
 
         body = "[Put here your description]\n" +
                 "App Version: " + core.getAppVersionName() + " (" + build + ")\n"+

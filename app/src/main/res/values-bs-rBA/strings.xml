@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">Uopšteno</string>
     <string name="preferences_perdatabase">Po bazi podataka</string>
-    <string name="preferences_dispaly">Izgled</string>
     <string name="preferences_behaviour">Ponašanje</string>
     <string name="base_currency">Osnovna valuta</string>
     <string name="base_currency_changed">Osnovna valuta promijenjena</string>
@@ -73,6 +72,7 @@
     <string name="account_empty_list">Nemate računa. Da biste napravili jedan, dodirnite zeleno plus dugme.</string>
     <string name="account_balance">Stanje računa</string>
     <string name="account_reconciled_balance">Poravnati bilans</string>
+    <string name="pie_other">Drugo</string>
     <string name="delete_account">Obriši račun</string>
     <string name="account_name">Ime računa</string>
     <string name="account_type">Tip računa</string>
@@ -197,7 +197,6 @@
     <string name="current_year">Tekuća godina</string>
     <string name="future_transactions">Buduće transakcije</string>
     <string name="show_transaction">Prikaži transakciju</string>
-    <string name="changelog">Log promjena</string>
     <string name="transaction_number">Broj transakcije</string>
     <string name="widget_summary">Sažetak</string>
     <string name="widget_all_accounts">Svi računi</string>
@@ -210,7 +209,6 @@
     <string name="bi_weekly">Dvo-sedmično</string>
     <string name="monthly">Mjesečno</string>
     <string name="bi_monthly">Dvomjesečno</string>
-    <string name="quaterly">Kvartalno</string>
     <string name="half_year">Polugodišnje</string>
     <string name="yearly">Godišnje</string>
     <string name="four_months">Četveromjesečno</string>
@@ -264,8 +262,8 @@
     <string name="no_stock_data">Na ovom računu nemate unesenih dionica.</string>
     <string name="month">Mjesec</string>
     <string name="year">Godina</string>
-    <string name="menu_reports">Izvještaji</string>
     <string name="menu_report_income_vs_expenses">Prihodi / Rashodi</string>
+    <string name="asset_current_value">Trenutna vrijednost</string>
     <string name="total">Ukupno</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">Svo vrijeme</string>
@@ -403,7 +401,6 @@
     <string name="montly_last_bussines_day">Mjesečno (posljednji radni dan)</string>
     <!-- languages -->
     <string name="locale_application">Jezik aplikacije</string>
-    <string name="locale_ar">Arapski</string>
     <string name="transaction_cancel_confirm">Jeste li sigurni da želite odbaciti promjene?</string>
     <string name="keep_editing">Nastavi izmjene</string>
     <string name="discard">Odbaci</string>
@@ -440,7 +437,6 @@
     <string name="update_prices">Osvježi cijene</string>
     <string name="update_price">Osvježi cijenu</string>
     <string name="download_price">Preuzmi cijenu</string>
-    <string name="edit_price">Uređivanje cijene</string>
     <string name="price_updated">Cijena ažurirana</string>
     <string name="all_prices_updated">Sve cijene su ažurirane.</string>
     <string name="download_complete">Preuzimanje je završeno.</string>
@@ -513,7 +509,6 @@
     <string name="watchlist">Pregled</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Datum kupovine</string>
-    <string name="stock_name">Naziv dionica</string>
     <string name="symbol">Simbol</string>
     <string name="number_of_shares">Broj dionica</string>
     <string name="purchase_price">Kupovna cijena</string>
@@ -566,7 +561,6 @@
     <string name="budget_name">Naziv budžeta</string>
     <string name="budget_year">Budžetska godina</string>
     <string name="budget_month">Mjesec budžeta</string>
-    <string name="copy">Kopiraj</string>
     <string name="app_restart">App će se sada zatvoriti da primeni promjene. Molimo pokrenite ponovo.</string>
     <string name="print">Ispis</string>
     <string name="min_19">Trebate imati bar Android 4.4 da biste mogli printati dokument.</string>
@@ -663,6 +657,7 @@
     <string name="intro_text">Da biste počeli koristiti Money Manager Ex trebate imati bazu podataka gdje će vaši podaci biti spremljeni. Molim odaberite jednu od opcija ispod.</string>
     <string name="intro_create_db">Možete kreirati novu datoteku i inicijalne preference.</string>
     <string name="intro_open_db">Ili možete odabrati postojeću datoteku sa vašeg uređaja.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Odaberite jezik</string>
     <string name="run">Pokreni Money Manager Ex</string>
@@ -678,4 +673,13 @@
     <string name="shares_accounts">Računi dionica</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Svi računi</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Log promjena</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

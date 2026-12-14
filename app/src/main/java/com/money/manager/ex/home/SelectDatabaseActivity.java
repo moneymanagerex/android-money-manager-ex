@@ -19,6 +19,7 @@ package com.money.manager.ex.home;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 
 import androidx.annotation.NonNull;
@@ -31,6 +32,10 @@ import com.money.manager.ex.core.IntentFactory;
 import com.money.manager.ex.core.RequestCodes;
 import com.money.manager.ex.core.docstorage.FileStorageHelper;
 import com.money.manager.ex.database.PasswordActivity;
+import com.money.manager.ex.sync.PocketBaseSetupActivity;
+import com.money.manager.ex.sync.PocketBaseSyncEngine;
+import com.money.manager.ex.sync.SyncManager;
+import com.money.manager.ex.utils.MmxDatabaseUtils;
 import com.money.manager.ex.utils.MmxFileUtils;
 
 import javax.inject.Inject;
@@ -57,6 +62,11 @@ public class SelectDatabaseActivity extends MmxBaseFragmentActivity {
         Toolbar mToolbar = findViewById(R.id.toolbar);
         Button createDatabaseButton = findViewById(R.id.createDatabaseButton);
         Button openDatabaseButton = findViewById(R.id.openDatabaseButton);
+        Button openCloudDatabaseButton = findViewById(R.id.openCloudDatabaseButton);
+        View textCloudElement = findViewById(R.id.openCloudDatabaseText);
+        
+        openCloudDatabaseButton.setVisibility(View.VISIBLE);
+        textCloudElement.setVisibility(View.VISIBLE);
 
         // Request external storage permissions for Android 6+.
         MmxFileUtils fileUtils = new MmxFileUtils(this);
@@ -67,11 +77,11 @@ public class SelectDatabaseActivity extends MmxBaseFragmentActivity {
         // Set up click listeners for buttons
         createDatabaseButton.setOnClickListener(v -> onCreateDatabaseClick());
         openDatabaseButton.setOnClickListener(v -> onOpenDatabaseClick());
+        openCloudDatabaseButton.setOnClickListener(v -> onOpenCloudDatabaseClick());
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
+    protected void handleActivityResult(int requestCode, int resultCode, Intent data) {
 
         if (resultCode != RESULT_OK) {
             Timber.w("The activity result is not OK");
@@ -84,7 +94,9 @@ public class SelectDatabaseActivity extends MmxBaseFragmentActivity {
             onDatabaseSelected();
         } else if (requestCode == RequestCodes.CREATE_DOCUMENT) {
             FileStorageHelper storageHelper = new FileStorageHelper(this);
-            storageHelper.createDatabase(data);
+            if ( storageHelper.createDatabase(data) == null ) {
+                return;
+            }
             onDatabaseSelected();
         }
     }
@@ -98,14 +110,24 @@ public class SelectDatabaseActivity extends MmxBaseFragmentActivity {
 
     private void onCreateDatabaseClick() {
         startActivity(new Intent(this, PasswordActivity.class));
-        FileStorageHelper helper = new FileStorageHelper(this);
-        helper.showCreateFilePicker();
+        launchActivityForResult(FileStorageHelper.buildCreateFileIntent(), RequestCodes.CREATE_DOCUMENT);
     }
 
     private void onOpenDatabaseClick() {
         startActivity(new Intent(this, PasswordActivity.class));
         FileStorageHelper helper = new FileStorageHelper(this);
-        helper.showStorageFilePicker();
+        launchActivityForResult(FileStorageHelper.buildOpenFileIntent(), RequestCodes.SELECT_DOCUMENT);
+    }
+
+    private void onOpenCloudDatabaseClick() {
+        // Close active database references and set clean creation state
+        new MmxDatabaseUtils(this).closeCurrentDatabase();
+        SyncManager.setIsInCloudCreationMode(true);
+        new PocketBaseSyncEngine(this).clearSyncEngine();
+
+        // Start the PocketBase setup wizard
+        Intent intent = new Intent(this, PocketBaseSetupActivity.class);
+        startActivity(intent);
     }
 
     private void onDatabaseSelected() {

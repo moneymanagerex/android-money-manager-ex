@@ -23,7 +23,7 @@
     <string name="application_credits">В проекте MoneyManagerEx для Android используется библиотека ActionBarSherlock</string>
     <string name="application_license">Лицензии открытого ПО</string>
     <!-- database -->
-    <string name="db_insert_failed">Вставка данных не удалась</string>
+    <string name="db_insert_failed">Ошибка при вставке данных</string>
     <string name="db_delete_failed">Ошибка удаления данных</string>
     <string name="db_update_failed">Ошибка обновления данных</string>
     <!-- menu -->
@@ -47,13 +47,13 @@
     <!-- preferences -->
     <string name="preferences_general">Основные</string>
     <string name="preferences_perdatabase">Настройки текущей БД</string>
-    <string name="preferences_dispaly">Внешний вид</string>
+    <string name="preferences_display">Внешний вид</string>
     <string name="preferences_behaviour">Поведение</string>
     <string name="base_currency">Основная валюта</string>
-    <string name="base_currency_changed">Базовая валюта изменена</string>
-    <string name="base_currency_change_notification">Базовая валюта была изменена. Пожалуйста, обновите курсы обмена валюты, чтобы получить правильные суммы в новой базовой валюте.</string>
+    <string name="base_currency_changed">Основная валюта изменена</string>
+    <string name="base_currency_change_notification">Основная валюта была изменена. Пожалуйста, обновите курсы обмена, чтобы получить правильные суммы в новой основной валюте.</string>
     <string name="view_accounts_opened">Просмотр открытых счетов</string>
-    <string name="if_not_selected_willShowAllAccounts">Если не выбрана, будут отображаться все счета</string>
+    <string name="if_not_selected_willShowAllAccounts">Если не выбрано, будут отображаться все счета</string>
     <string name="view_accounts_favorites">Просмотр избранных счетов</string>
     <string name="version">Версия</string>
     <string name="build">сборка</string>
@@ -62,12 +62,15 @@
     <string name="database_version">Версия базы данных</string>
     <string name="title_show_tutorial">Показать руководство</string>
     <string name="summary_show_tutorial">Показать учебник при следующем запуске?</string>
-    <string name="preferences_behaviour_focus_filter_title">Фокус на поле фильтра</string>
-    <string name="preferences_behaviour_focus_filter_summary">Фокус на поле фильтра при выборе сущностей. Иначе просмотр.</string>
-    <string name="auto_sync_via_wifi">Авто-синхронизация только через WiFi</string>
-    <string name="auto_sync_via_wifi_summary">Авто-синхронизация только при соединении с WiFi.</string>
+    <string name="preferences_behaviour_focus_filter_title">Фильтрация при выборе</string>
+    <string name="preferences_behaviour_focus_filter_summary">Включение фильтра при выборе сущностей. Иначе просмотр.</string>
+    <string name="auto_sync_via_wifi">Автосинхронизация только через WiFi</string>
+    <string name="auto_sync_via_wifi_summary">Автосинхронизация только при соединении по WiFi.</string>
     <string name="sync_on_app_start">Синхронизация при запуске приложения.</string>
-    <string name="sync_on_start">Синхронизация на старте</string>
+    <string name="sync_on_start">Синхронизация при запуске</string>
+    <string name="sync_merge_database">Объединение баз данных</string>
+    <string name="sync_merge_database_on_sync">Объединить базы данных при синхронизации.</string>
+    <string name="sync_merge_dialog_msg_format">Объединение всех %1$s%2$s</string>
     <!-- Receive SMS strings -->
     <string name="title_sms_auto_trans">Обрабатывать SMS о платежах</string>
     <string name="summary_sms_auto_trans">Читать SMS от банка и автоматически создавать проводку</string>
@@ -85,7 +88,14 @@
     <string name="account_empty_list">Не найдено ни одной учетной записи. Чтобы создать её, нажмите на зеленый плюс.</string>
     <string name="account_balance">Баланс счета</string>
     <string name="account_reconciled_balance">Выверенный баланс</string>
+    <string name="invested">Вложено</string>
+    <string name="total_cost">Общая стоимость</string>
+    <string name="gain_loss">Прибыль / Убыток</string>
+    <string name="unrealized_gain_loss">Нереализ. П/У</string>
+    <string name="realized_gain_loss">Реализованные П/У</string>
+    <string name="pie_other">Другое</string>
     <string name="delete_account">Удалить счет</string>
+    <string name="delete_stock_investment">Удалить инвестицию</string>
     <string name="account_name">Название счета</string>
     <string name="account_type">Тип счета</string>
     <string name="account_number">Номер счета</string>
@@ -94,18 +104,18 @@
     <string name="favourite_account">Избранный счет</string>
     <string name="select_currency">Выберите валюту</string>
     <string name="checking">Чековый</string>
-    <string name="investment">Инвестиционный</string>
+    <string name="investment">Инвестиции</string>
     <string name="investment_accounts">Инвестиционные счета</string>
-    <string name="term">Вклад</string>
+    <string name="term">Срочный</string>
     <string name="db_account_insert_failed">Ошибка добавления счета</string>
     <string name="db_account_update_failed">Ошибка обновления счета</string>
-    <string name="error_currency_not_selected">Требуется указать валюту</string>
+    <string name="error_currency_not_selected">Укажите валюту</string>
     <string name="error_saving_default_currency">Ошибка при сохранении валюты по умолчанию</string>
-    <string name="error_initialbal_empty">Требуется указать начальный баланс счета</string>
-    <string name="error_accountname_empty">Имя счёта не может быть пустым</string>
-    <string name="error_accounttype_empty">Требуется указать тип счета</string>
-    <string name="error_status_empty">Требуется указать статус счета</string>
-    <string name="error_amount_must_be_positive">Сумма должна быть положительной. Знак числа определяется Типом транзакции.</string>
+    <string name="error_initialbal_empty">Укажите начальный баланс счета</string>
+    <string name="error_accountname_empty">Укажите имя счёта</string>
+    <string name="error_accounttype_empty">Укажите тип счета</string>
+    <string name="error_status_empty">Укажите статус счета</string>
+    <string name="error_amount_must_be_positive">Сумма должна быть положительной. Знак числа определяется типом транзакции.</string>
     <!-- payee -->
     <string name="payee_name">Имя контрагента</string>
     <string name="edit_payeeName">Редактировать контрагента</string>
@@ -118,6 +128,7 @@
     <!-- category / subcategory -->
     <string name="category">Категория</string>
     <string name="subcategory">Подкатегория</string>
+    <string name="navigation_mode">Режим навигации</string>
     <string name="category_empty_list">Не найдено ни одной категории. Чтобы создать её, нажмите на зеленый плюс.</string>
     <string name="select_category">Выбрать категорию</string>
     <string name="add_category">Добавить категорию</string>
@@ -133,7 +144,7 @@
     <string name="cents_name">Наименование дробных</string>
     <string name="prefix_symbol">Символ префикса</string>
     <string name="suffix_symbol">Символ суффикса</string>
-    <string name="decimal_char">Разделитель целой и дробной части</string>
+    <string name="decimal_char">Десятичный разделитель</string>
     <string name="group_char">Разделитель групп</string>
     <string name="scale">Дробных</string>
     <string name="conversion_to_base_rate">Конвертация</string>
@@ -144,6 +155,8 @@
     <string name="amount">Сумма</string>
     <string name="total_amount">Итоговая сумма</string>
     <string name="deposit">Пополнение</string>
+    <string name="buy">Купить</string>
+    <string name="sell">Продать</string>
     <string name="status">Состояние</string>
     <string name="status_reconciled">Выверен</string>
     <string name="status_void">Не учитывать</string>
@@ -152,21 +165,23 @@
     <string name="status_none">Нет</string>
     <string name="transfer">Перевод</string>
     <string name="transfer_amount">Сумма перевода</string>
-    <string name="transaction_type">Тип транзакции</string>
+    <string name="transaction_type">Тип проводки</string>
     <string name="transaction_status">Статус</string>
     <string name="withdrawal">Снятие</string>
-    <string name="db_checking_insert_failed">Ошибка добавления транзакции</string>
-    <string name="db_checking_update_failed">Ошибка обновления транзакции</string>
-    <string name="delete_transaction">Удалить транзакцию</string>
+    <string name="db_checking_insert_failed">Ошибка добавления проводки</string>
+    <string name="db_checking_update_failed">Ошибка обновления проводки</string>
+    <string name="delete_transaction">Удалить проводку</string>
     <string name="new_transaction">Новая проводка</string>
     <string name="error_payee_not_selected">Требуется указать контрагента</string>
+    <string name="error_fromaccount_not_selected">Укажите исходный счет</string>
     <string name="error_toaccount_not_selected">Требуется указать счет получателя</string>
     <string name="error_category_not_selected">Требуется указать категорию</string>
     <string name="error_totamount_empty">Требуется указать полную сумму</string>
     <string name="error_transfer_to_same_account">Для перевода требуются два разных счёта</string>
     <string name="about">О программе</string>
     <string name="add">Добавить</string>
-    <string name="confirmDelete">Удалить эту запись?</string>
+    <string name="confirmDelete">Вы уверены, что хотите удалить запись?</string>
+    <string name="confirm_delete_stock_investment">Вы хотите удалить инвестицию?</string>
     <string name="date">Дата</string>
     <string name="delete">Удалить</string>
     <string name="download">Скачать</string>
@@ -198,7 +213,7 @@
     <!-- 20120906 -->
     <string name="close_application">Закрыть приложение</string>
     <string name="question_close_application">Вы хотите закрыть приложение?</string>
-    <string name="error_intent_pick_file">Не обнаружено никакой активности для обработки выбранного файла</string>
+    <string name="error_intent_pick_file">Не обнаружено компонента для выбора файлов</string>
     <string name="attention">Внимание</string>
     <string name="payee_can_not_deleted">Контрагент не может быть удален, т.к. на него есть ссылки из проводок</string>
     <string name="account_can_not_deleted">Счет не может быть удален, т.к. на него есть ссылки из проводок</string>
@@ -206,14 +221,13 @@
     <string name="category_can_not_deleted">Категория не может быть удалена, т.к. на нее есть ссылки из проводок</string>
     <!-- transaction list periods -->
     <string name="all_transaction">Все проводки</string>
-    <string name="today">За сегодня</string>
-    <string name="last7days">За последние 7 дней</string>
-    <string name="last15days">За последние 2 недели</string>
+    <string name="today">Cегодня</string>
+    <string name="last7days">Последние 7 дней</string>
+    <string name="last15days">Последние 2 недели</string>
     <string name="current_month">Текущий месяц</string>
     <string name="current_year">Текущий год</string>
     <string name="future_transactions">Будущие проводки</string>
-    <string name="show_transaction">Показать проводку</string>
-    <string name="changelog">История изменений</string>
+    <string name="show_transaction">Показать проводки за</string>
     <string name="transaction_number">Номер проводки</string>
     <string name="widget_summary">Сводка</string>
     <string name="widget_all_accounts">Все счета</string>
@@ -236,7 +250,7 @@
     <string name="bi_weekly">Каждые две недели</string>
     <string name="monthly">Ежемесячно</string>
     <string name="bi_monthly">Каждые два месяца</string>
-    <string name="quaterly">Ежеквартально</string>
+    <string name="quarterly">Ежеквартально</string>
     <string name="half_year">раз в полгода</string>
     <string name="yearly">Ежегодно</string>
     <string name="four_months">Четыре месяца</string>
@@ -272,8 +286,8 @@
     <string name="enter_amount">Введите сумму</string>
     <!-- EP Recurring mode recurring_mode -->
     <string name="recurringModeLabel">Автовыполнение</string>
-    <string name="manual">Выполнение вручную</string>
-    <string name="prompt">По запросу</string>
+    <string name="manual">Без напоминания</string>
+    <string name="prompt">Создать напоминание</string>
     <string name="auto">Выполнить автоматически</string>
     <!-- 20121121 -->
     <string name="send_feedback">Отправить отзыв</string>
@@ -290,6 +304,10 @@
     <string name="enter_your_previous_passcode">Введите ваш старый пароль</string>
     <!--<string name="passcode_update">passcode is updated</string>-->
     <string name="passcode_not_update">Пароль не обновлен</string>
+    <string name="fingerprint_passcode_deactivated">Была включена аутентификация по отпечатку пальца, поэтому пароль был автоматически деактивирован; пожалуйста, включите числовой пароль повторно</string>
+    <string name="preferences_fingerprint_auth_key">Код входа по отпечатку пальца</string>
+    <string name="preferences_fingerprint_summary">Разрешить использование отпечатка пальца для входа в программу и отключения экрана пароля. При этом пользователь не сможет использовать отпечаток пальца для активации или редактирования пароля</string>
+    <string name="preferences_fingerprint_title">Вход по отпечатку пальца</string>
     <!-- 20121217 -->
     <string name="lookups_wildcard">Для поиска можно использовать подстановочный символ \'%\'</string>
     <string name="income_vs_expenses_current_month">Доход/Расход: Текущий месяц</string>
@@ -300,11 +318,24 @@
     <string name="no_stock_data">Нет биржевых данных, доступных для этого счета.</string>
     <string name="month">Месяц</string>
     <string name="year">Год</string>
-    <string name="menu_reports">Отчеты</string>
+    <string name="menu_reports">Встроенные отчеты</string>
+    <string name="menu_general_report_group">Общие отчеты</string>
+    <string name="title_activity_general_report">Общий отчет</string>
     <string name="menu_report_income_vs_expenses">Доход/Расход</string>
+    <string name="menu_report_cashflow">Движение средств</string>
+    <string name="menu_report_summary_of_accounts">Сводка по счетам</string>
+    <string name="menu_report_summary_of_stocks">Сводка инвестиций</string>
+    <string name="menu_report_summary_of_assets">Сводка активов</string>
+    <string name="asset_name">Название актива</string>
+    <string name="asset_type">Тип актива</string>
+    <string name="asset_initial_value">Начальная стоимость</string>
+    <string name="asset_current_value">Текущее значение</string>
+    <string name="asset_rate_percent">Оценить %</string>
+    <string name="report_subtotal">В сумме</string>
+    <string name="report_grand_total">Общая сумма</string>
     <string name="total">Итого</string>
     <!--<string name="option">Option</string>-->
-    <string name="all_time">Все транзакции</string>
+    <string name="all_time">За все время</string>
     <string name="last_month">Предыдущий месяц</string>
     <string name="last30days">Последние 30 дней</string>
     <string name="last_year">Предыдущий год</string>
@@ -317,6 +348,7 @@
     <string name="date_format">Формат даты</string>
     <string name="financial_year_start_day">Финансовый год: День начала</string>
     <string name="financial_year_start_month">Финансовый год: Месяц начала</string>
+    <string name="financial_year_not_set">Укажите начало финансового года в настройках.</string>
     <string name="menu_move_database_to_external_storage">Экспорт базы данных</string>
     <string name="database_has_been_moved">База данных была перемещена: %1$s</string>
     <string name="copy_database_on_external_storage_failed">Копирование базы данных на внешнее хранилище не удалось</string>
@@ -408,6 +440,7 @@
     <string name="result_search">Результат вашего поиска</string>
     <string name="new_repeating_transaction">Новая запланированная проводка</string>
     <string name="edit_repeating_transaction">Редактировать запланированную проводку</string>
+    <string name="no_recurring_transaction">Отчёт об операциях использует запланированную проводку, которая не найдена</string>
     <string name="path_database_not_exists">Путь к базе данных не существует</string>
     <string name="database_can_not_open_write">База данных не может быть открыта для записи</string>
     <string name="time_frame">Период времени</string>
@@ -428,7 +461,7 @@
     <string name="donate_in_app_retrieving_status">Запрашиваем статус ваших пожертвований через Google Play. Пожалуйста подождите&#8230;</string>
     <string name="donate_in_app_error">Невозможно использовать функцию оплаты из программы. Проверьте, что у вас установлена последняя версия приложения Google Play Store.</string>
     <string name="title_repeating_transaction_process">Обработать запланированную проводку</string>
-    <string name="summary_repeating_transaction_process">Обработка запланированных проводок (авто, по запросу, вручную)</string>
+    <string name="summary_repeating_transaction_process">Обработка запланированных проводок (авто, с напоминанием и без)</string>
     <string name="title_use_nested_category">(BETA) Использовать новую модель вложенных категорий</string>
     <string name="summary_use_nested_category">Использовать новую вложенную модель категорий вместо схемы \"категория:подкатегория\" (бета, использовать на свой риск)</string>
     <string name="tools">Инструменты</string>
@@ -441,9 +474,12 @@
     <string name="sort_order">Порядок сортировки</string>
     <string name="sort_by_name">Сортировать по имени</string>
     <string name="sort_by_usage">Сортировать по назначению</string>
+    <string name="sort_by_recent">Сортировать по времени</string>
+    <string name="sort_date_desc">Упорядочить по дате (по убыванию)</string>
+    <string name="sort_date_asc">Упорядочить по дате (по возрастанию)</string>
     <string name="choose_sorting">Выберите способ сортировки</string>
     <string name="credit_card">Кредитная Карта</string>
-    <string name="cash_accounts">Наличные Счета</string>
+    <string name="cash_accounts">Счета наличных</string>
     <string name="bank_accounts">Банковские счета</string>
     <string name="term_accounts">Срочные депозиты</string>
     <string name="credit_card_accounts">Счета Кредитной Карты</string>
@@ -451,7 +487,6 @@
     <string name="montly_last_bussines_day">Ежемесячно (последний рабочий день)</string>
     <!-- languages -->
     <string name="locale_application">Язык приложения</string>
-    <string name="locale_ar">Арабский</string>
     <string name="transaction_cancel_confirm">Отменить изменения?</string>
     <string name="keep_editing">Продолжить редактирование</string>
     <string name="discard">Не сохранять</string>
@@ -469,11 +504,12 @@
     <string name="tutorial_global_1">Нескольких языков и валют. Открытый исходный код. Присоединяйтесь к нашей команде перевода.</string>
     <string name="tutorial_sync_1">Поддержка нескольких платформ, синхронизация с помощью множества облачных услуг. Импорт и экспорт данных в другие приложения.</string>
     <string name="transactions">Проводки</string>
-    <string name="tutorial_transactions_1">Пополнения, снятия, переводы. Повторяющиеся проводки с напоминаниями.</string>
+    <string name="tutorial_transactions_1">Доходы, расходы, переводы. Повторяющиеся проводки с напоминаниями.</string>
     <string name="split_category">-составная-</string>
     <string name="title_activity_currency_chart">Диаграмма обменного курса валюты</string>
     <string name="sort_by_ascending">Сортировка по годам и месяцам по возрастанию</string>
     <string name="sort_by_desceding">Сортировка по годам и месяцам по убыванию</string>
+    <string name="group_by">Группировать по</string>
     <string name="years">Годы</string>
     <string name="select_the_years_to_be_displayed">Выберите годы для отображения</string>
     <string name="to_date">По дату</string>
@@ -482,17 +518,30 @@
     <string name="pref_transaction_hide_reconciled_amounts_summary">Скрыть подтвержденные суммы со счетов на основной панели.</string>
     <string name="pref_transaction_hide_reconciled_amounts_title">Скрыть подтвержденные суммы</string>
     <string name="pref_transaction_sort_by_type_summary">Упорядочить ежедневные операции по типу проводки (доход, перевод, расход)</string>
-    <string name="pref_transaction_sort_by_type_title">Сортировать операции по типу</string>
+    <string name="pref_transaction_sort_by_type_title">Сортировать проводки по типу</string>
+    <string name="pref_search_results_group_by_account_title">Группировать результаты поиска по аккаунту</string>
+    <string name="pref_search_results_group_by_account_summary">Когда включено, результаты поиска группируются по аккаунту. Если отключено, они группируются по дате.</string>
     <string name="warning">Предупреждение</string>
     <string name="no_transfer_splits">Вы переключились на перевод между счетами вместо текущей операции, но текущая проводка разделена. Вы хотите продолжить, удалив разделение?</string>
     <string name="qif_export">QIF экспорт</string>
     <string name="update_prices">Обновление цен</string>
     <string name="update_price">Обновление цен</string>
     <string name="download_price">Скачать цену</string>
-    <string name="edit_price">Редактировать цену</string>
+    <string name="download_all_prices">Скачать все цены</string>
+    <string name="download_price_selected_date">Скачать цену за выбранную дату</string>
+    <string name="download_price_history_range">Скачать историю цен за диапазон дат</string>
+    <string name="download_for_date_range">Скачать для диапазона дат</string>
+    <string name="price_history">История цен</string>
+    <string name="stock_name">Название акции</string>
+    <string name="download_prices">Скачать цены</string>
+    <string name="download_prices_explanation">Пожалуйста, выберите дату начала. Цены будут загружены до сегодняшнего дня.</string>
+    <string name="no_price_history">История цен недоступна</string>
+    <string name="prices_downloaded">Цены для %1$d загружены</string>
     <string name="price_updated">Цены обновлены</string>
     <string name="all_prices_updated">Все цены обновлены.</string>
     <string name="download_complete">Загрузка завершена.</string>
+    <string name="downloaded_price_for_symbol">Загружено %1$s @ %2$s</string>
+    <string name="downloaded_prices_count">Цены на %1$d/%2$d загружены</string>
     <string name="confirm_price_download">Вы хотите обновить цены безопасности онлайн ?</string>
     <string name="starting_price_update">Загрузка цен, пожалуйста, подождите...</string>
     <string name="database_migrate_14_to_20">Перенос базы данных с v1.4</string>
@@ -519,7 +568,7 @@
     <string name="db_check_integrity_success">База данных успешно прошла проверку целостности.</string>
     <string name="db_check_integrity_error">Ошибка: файл базы данных поврежден!</string>
     <string name="db_check_schema">Проверка схемы БД</string>
-    <string name="db_check_schema_summary">Проверьте, есть ли все таблицы в базе данных.</string>
+    <string name="db_check_schema_summary">Проверьте, есть ли все необходимые таблицы в базе данных.</string>
     <string name="db_check_schema_success">Все необходимые таблицы есть в базе данных.</string>
     <string name="db_check_schema_error">Ошибка: таблицы отсутствуют в базе данных!</string>
     <string name="db_fix_duplicates">Исправить дублирующиеся записи</string>
@@ -538,11 +587,13 @@
     <string name="budget">Бюджет</string>
     <string name="budget_list">Список бюджетов</string>
     <string name="actual">Факт</string>
+    <string name="amount_available">Доступно</string>
     <string name="base_currency_not_set">Базовая валюта не была установлена</string>
     <string name="error">Ошибка</string>
     <string name="unhandled_crash">Непредвиденная ошибка. Пришлите нам лог.</string>
     <string name="title_activity_currency_rates_report">Курсы валют</string>
     <string name="frequency">Частота</string>
+    <string name="select_columns">Выберите отображаемые столбцы</string>
     <string name="update_available">Имеется обновление</string>
     <string name="update_available_online">Обновленная база данных доступна онлайн. Желаете обновить?</string>
     <string name="currency_not_found">Валюта не найдена</string>
@@ -568,16 +619,18 @@
     <string name="watchlist">Список просмотра</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Дата покупки</string>
-    <string name="stock_name">Название фондов</string>
     <string name="symbol">Символ</string>
     <string name="number_of_shares">Количество акций</string>
     <string name="purchase_price">Цена покупки</string>
+    <string name="share_price">Поделиться ценой</string>
     <string name="current_price">Текущая цена</string>
     <string name="price_date">Дата цены</string>
     <string name="commission">Комиссия</string>
     <string name="value">Значение</string>
     <string name="view_transactions">Просмотр проводок</string>
     <string name="view_transactions_sub">Просмотр разделенных проводок</string>
+    <string name="open_yahoo_finance">Открыть Yahoo Finance</string>
+    <string name="no_browser_available">Браузер недоступен</string>
     <string name="switch_active">Активировать/деактивировать</string>
     <string name="error_downloading_symbol">Ошибка загрузки цены для символа</string>
     <string name="error_updating_rates">Ошибка обновление курсов</string>
@@ -625,7 +678,8 @@
     <string name="budget_name">Название бюджета</string>
     <string name="budget_year">Год бюджета</string>
     <string name="budget_month">Месяц бюджета</string>
-    <string name="copy">Копировать</string>
+    <string name="budget_month_optional">Месяц бюджета (необязательно)</string>
+    <string name="menu_copy">Копировать</string>
     <string name="app_restart">Для принятия изменений программу необходимо перезапустить.</string>
     <string name="print">Печать</string>
     <string name="min_19">Вам нужно по крайней мере Android 4.4, чтобы иметь возможность распечатать документ.</string>
@@ -653,7 +707,7 @@
     <string name="portfolio">Портфолио</string>
     <string name="change_provider">Сменить провайдера</string>
     <string name="quote_provider">Поставщик цен</string>
-    <string name="exchange_rate_provider">Провайдеры обменного курса</string>
+    <string name="exchange_rate_provider">Поставщик курса обмена</string>
     <!-- deprecated / Dropbox -->
     <string name="dropbox_database_can_be_updted">Есть обновление базы данных на Dropbox</string>
     <string name="dropbox_file_ready_for_use">Ваша база данных была загружена</string>
@@ -681,7 +735,7 @@
     <string name="reset_preferences">Сбросить настройки</string>
     <string name="preferences_reset">Настройки синхронизации были сброшены.</string>
     <string name="cloud_download">Скачать файл базы данных из облачного хранилища.</string>
-    <string name="cloud_upload">Выгрузить файл базы данных в облако.</string>
+    <string name="cloud_upload">Загрузить базу данных в облачное хранилище.</string>
     <string name="sync_notification_title">Money Manager Ex - Синхронизация</string>
     <string name="sync_downloading">Загрузка базы данных. Подождите&#8230;</string>
     <string name="sync_uploading">Выгрузка базы данных. Подождите&#8230;</string>
@@ -710,7 +764,9 @@
     <string name="filenames_differ">Имена удаленного и локального файлов отличаются. Синхронизация прервана.</string>
     <string name="both_files_modified">Произошли одновременные изменения как в локальном так и в удаленном файле!</string>
     <string name="sync_conflict">Конфликт синхронизации</string>
+    <string name="request_conflict_resolve">Разрешить конфликт</string>
     <string name="no_remote_file">Пожалуйста, выберите файл для синхронизации.</string>
+    <string name="request_conlict_reopen">Конфликт между локальным и удаленным файлом. Из-за него локальная копия  не может быть синхронизировано с удаленной. Пожалуйста, экспортируйте БД, если вы хотите сохранить локальную копию, или снова откройте удаленный файл, если хотите загрузить данные из него.</string>
     <!-- Warnings -->
     <string name="no_accounts_available_for_selection">Нет учетных записей, доступных для выбора. Пожалуйста настройте ваши предпочтения для фильтрации учетной записи или отметить некоторые счета как избранное.</string>
     <!-- Errors -->
@@ -719,10 +775,12 @@
     <string name="error_checking_remote">Проверка на ошибки удаленных изменений.</string>
     <string name="no_remote_change_date">Дата удаленного изменения не найдена в метаданных.</string>
     <string name="remote_unavailable">Удаленный файл недоступен</string>
+    <string name="request_reopen">Удаленный файл недоступен. Это значит, что локальная копия не может быть синхронизирована с удаленной. Пожалуйста, экспортируйте БД, если хотите сохранить локальную копию, или снова откройте удаленный файл, если хотите загрузить данные из него.</string>
     <!-- Select database screen -->
     <string name="intro_text">Чтобы начать использовать деньги Менеджер Ex, нужно иметь файл базы данных для хранения данных. Выберите один из вариантов ниже.</string>
     <string name="intro_create_db">Можно создать новый файл и начальные настройки.</string>
     <string name="intro_open_db">Или вы можете выбрать существующий файл с вашего устройства.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Чтобы использовать облачные сервисы, откройте файл из выбранного хранилища.</string>
     <!-- Create Database screen -->
     <string name="select_language">Выбрать язык</string>
@@ -733,19 +791,19 @@
     <string name="save">Сохранить</string>
     <string name="title_budget_show_simple_view">Показать простой бюджет</string>
     <string name="summary_budget_show_simple_view">Если выбрано, показывать бюджеты в упрощённой форме</string>
+    <string name="title_budget_reload_forecast">Перезагрузить расписание</string>
     <string name="title_pref_budget_financial_year">Использовать финансовый год в бюджете</string>
     <string name="summary_pref_budget_financial_year">Если выбрано, бюджеты используют финансовый год вместо календарного</string>
     <string name="shares">Акции</string>
+    <string name="menu_hide_zero_shares">Скрыть нулевые доли</string>
     <string name="loan">Заем</string>
     <string name="loan_account">Счета займов</string>
     <string name="shares_accounts">Счета акций</string>
     <string name="currency">Валюта</string>
     <string name="menu_create_database">Создать БД</string>
     <string name="create_database">Создать БД</string>
-    <string name="pref_anonymous_usage">Анонимная статистика</string>
     <string name="summary_anonymous_usage">Включите, чтобы помочь нам, отправляя анонимные данные об использовании MMEX</string>
     <string name="title_anonymous_usage">Отправлять анонимные данные об использовании</string>
-    <string name="pref_auto_transaction_number">Автонумерация проводок</string>
     <string name="title_auto_transaction_number">Автозаполнение номера проводки</string>
     <!-- Notification Setting -->
     <string name="title_notifications_repeating_transaction">Уведомление о просроченной проводке </string>
@@ -758,6 +816,8 @@
     <string name="notification_channel_fileoperation_uploadin">Выгрузка Mmex</string>
     <string name="notification_channel_fileoperation_complete">Выгрузка Mmex завершена</string>
     <string name="notification_channel_fileoperation_conflict">Конфликт синхронизации Mmex</string>
+    <string name="notification_channel_syncing">Синхр. канал</string>
+    <string name="notification_channel_syncing__description">Синхронизация уведомлений в процессе</string>
     <string name="show">Показать</string>
     <string name="attachment_folder">Папка для вложений</string>
     <string name="attachment_folder_summary">Выберите папку, в которой будут храниться вложения</string>
@@ -767,4 +827,51 @@
     <!-- Builder button -->
     <string name="CLEAR_ALL">Очистить все</string>
     <string name="empty_color_message">Выберите цвет</string>
+    <string name="menu_show_inactive">Показать неактивные</string>
+    <string name="btn_continue">Продолжить</string>
+    <!--- New navigation mode -->
+    <string name="dismiss">Отменить</string>
+    <string name="category_nav_mode">Новый режим навигации доступен в меню</string>
+    <string name="remember_later">Уведомить позже</string>
+    <!--Upload/Downlaod warnning -->
+    <string name="upload_warning">Предупреждение о загрузке</string>
+    <string name="download_warning">Предупреждение о скачивании</string>
+    <string name="remote_file_change">Индикатор изменений удаленного файла: </string>
+    <string name="local_file_change">Индикатор изменений локального файла: </string>
+    <string name="msg_uploading_overwrite">Загруженная версия перезапишет существующую.\nПродолжить?</string>
+    <string name="msg_downloading_overwrite">Скачанная версия перезапишет существующую.\nПродолжить?</string>
+    <string name="menu_account_filter_all">Все счета</string>
+    <string name="menu_account_filter_open">Открытые счета</string>
+    <string name="menu_account_filter_favorite">Избранные счета</string>
+    <string name="menu_account_filter_custom">Выбрать счета&#8230;</string>
+    <string name="cash_ledger">Кассовая книга</string>
+    <!-- Merge -->
+    <string name="merge_take_ours">Сохранить локальное значение</string>
+    <string name="merge_take_theirs">Принять значение из удаленного файла</string>
+    <!-- Error Handling -->
+    <string name="title_activity_auth">Ой! Что-то пошло не так.</string>
+    <string name="bad_error_occurs">Нам очень грустно из-за этой непредвиденной ошибки. Пожалуйста, сообщите разработчику</string>
+    <string name="estimatedForPeriod">Оценка за период</string>
+    <string name="forecast_remain">Прогноз остатка</string>
+    <string name="forecast_calculate">Расчет прогноза. Подождите...</string>
+    <string name="enter_budget">Введите бюджет</string>
+    <string name="enter_budget_value">Для категории %1$s, определите лимит на период. Используйте отрицательные значения для расходов, положительные для доходов:</string>
+    <string name="enter_budget_value_plus_minus">Введите новое значение</string>
+    <string name="merge_table">"Слияние таблиц: "</string>
+    <!-- changelog -->
+    <string name="changelog">История изменений</string>
+    <string name="changelog_title">Важно! Что нового!!</string>
+    <string name="changelog_1086">Новая версия 5.4\n- Добавлена бета-версия возможности объединения. Попробуйте объединить файлы при их изменении. Включите ее в Настройках-&gt;Синхронизация-&gt;Объединение баз данных</string>
+    <string name="changelog_1104">Новая версия 5.5\n- Включить полную совместимость для Android 16 с Edge-To-Edge</string>
+    <string name="currency_save_error">Ошибка при вводе валюты. Вероятно, валюта %s уже определена.</string>
+    <string name="menu_cashflow_24_months">Показать 24 месяца</string>
+    <!-- PocketBse Sync -->
+    <string name="pref_sync_url">Ссылка на сервер Pocketbase</string>
+    <string name="pref_pocketbase_email">Электронная почта Pocketbase</string>
+    <string name="menu_open_from_cloud">Открыть из облака</string>
+    <string name="please_enter_your_password_to_continue">Пожалуйста, введите ваш пароль</string>
+    <string name="session_expired_please_login_again">Сессия истекла. Пожалуйста, войдите снова.</string>
+    <string name="authentication_failed_check_credentials_and_url">Ошибка аутентификации. Проверьте учетные данные и URL-адрес.</string>
+    <string name="error_two_dots">"Ошибка: "</string>
+    <!-- Show & Hide Balance -->
 </resources>

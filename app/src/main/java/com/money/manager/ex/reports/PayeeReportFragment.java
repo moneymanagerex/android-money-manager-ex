@@ -23,6 +23,7 @@ import android.database.sqlite.SQLiteQueryBuilder;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -33,6 +34,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import com.money.manager.ex.R;
+import com.money.manager.ex.account.AccountTypes;
 import com.money.manager.ex.core.UIHelper;
 import com.money.manager.ex.currency.CurrencyService;
 import com.money.manager.ex.database.QueryMobileData;
@@ -44,6 +46,7 @@ import org.parceler.Parcels;
 
 import java.util.ArrayList;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.loader.content.Loader;
@@ -57,12 +60,22 @@ public class PayeeReportFragment
         extends BaseReportFragment {
 
     private LinearLayout mHeaderListView, mFooterListView;
+    private static final String KEY_TX_DIRECTION = "PayeeReportFragment:TxDirection";
+    private static final int TX_DIRECTION_ALL = 0;
+    private static final int TX_DIRECTION_INCOME = 1;
+    private static final int TX_DIRECTION_EXPENSES = 2;
+    private int mTxDirection = TX_DIRECTION_ALL;
 
     @Override
     public void onActivityCreated(Bundle savedInstanceState) {
         setListAdapter(null);
         setSearchMenuVisible(true);
-
+        // restore tx direction before loader is started in super
+        if (savedInstanceState != null && savedInstanceState.containsKey(KEY_TX_DIRECTION)) {
+            mTxDirection = savedInstanceState.getInt(KEY_TX_DIRECTION, TX_DIRECTION_ALL);
+        } else {
+            restoreDirectionSelection();
+        }
         //create header view
         mHeaderListView = (LinearLayout) addListViewHeaderFooter(R.layout.item_generic_report_2_columns);
         TextView txtColumn1 = mHeaderListView.findViewById(R.id.textViewColumn1);
@@ -136,7 +149,7 @@ public class PayeeReportFragment
             //parse cursor for calculate total
             double totalAmount = 0;
             while (data.moveToNext()) {
-                totalAmount += data.getDouble(data.getColumnIndex("TOTAL"));
+                totalAmount += data.getDouble(data.getColumnIndexOrThrow("TOTAL"));
             }
 
             CurrencyService currencyService = new CurrencyService(getContext());
@@ -151,7 +164,7 @@ public class PayeeReportFragment
             }
             // handler to show chart
             if (((PayeesReportActivity) getActivity()).mIsDualPanel) {
-                Handler handler = new Handler();
+                Handler handler = new Handler(Looper.getMainLooper());
                 handler.postDelayed(() -> showChart(), 1000);
             }
         }
@@ -165,8 +178,29 @@ public class PayeeReportFragment
         String[] projectionIn = new String[]{ QueryMobileData.PAYEEID + " AS _id",
                 QueryMobileData.PAYEEID, QueryMobileData.PAYEENAME,
                 "SUM(" + QueryMobileData.AmountBaseConvRate + ") AS TOTAL"};
-        String selection = QueryMobileData.Status + "<>'V' AND " +
-                QueryMobileData.TransactionType + " IN ('Withdrawal', 'Deposit')";
+        String selection = QueryMobileData.Status + "<>'V' AND ";
+
+        // transaction direction filter
+        if (mTxDirection == TX_DIRECTION_INCOME) {
+            selection += QueryMobileData.TransactionType + " IN ('Deposit')";
+        } else if (mTxDirection == TX_DIRECTION_EXPENSES) {
+            selection += QueryMobileData.TransactionType + " IN ('Withdrawal')";
+        } else {
+            selection += QueryMobileData.TransactionType + " IN ('Withdrawal', 'Deposit')";
+        }
+    // ignore Stock Movement
+    selection += " AND " +
+        QueryMobileData.ACCOUNTTYPE + "<>\'"+ AccountTypes.SHARES.toString()  +"\' AND " +
+        QueryMobileData.TOACCOUNTTYPE + "<>\'"+ AccountTypes.SHARES.toString() +"\'" +
+        " AND " + QueryMobileData.ID + " NOT IN (" +
+        "SELECT CHECKINGACCOUNTID FROM TRANSLINK_V1 WHERE LOWER(LINKTYPE)='stock' " +
+        "UNION SELECT CHECKINGACCOUNTID FROM SHAREINFO_V1)";
+
+        String accountFilterSelection = getAccountFilterSelection(QueryMobileData.ACCOUNTID);
+        if (!TextUtils.isEmpty(accountFilterSelection)) {
+            selection += " AND " + accountFilterSelection;
+        }
+
         if (!TextUtils.isEmpty(whereClause)) {
             selection += " AND " + whereClause;
         }
@@ -181,8 +215,8 @@ public class PayeeReportFragment
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
+    public void old_onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        super.old_onCreateOptionsMenu(menu, inflater);
 
         // pie chart
         MenuItem itemChart = menu.findItem(R.id.menu_chart);
@@ -191,15 +225,52 @@ public class PayeeReportFragment
             UIHelper uiHelper = new UIHelper(getActivity());
             itemChart.setIcon(uiHelper.resolveAttribute(R.attr.ic_action_pie_chart));
         }
+        // inflate payee-specific filter menu (only if not already present)
+        if (menu.findItem(R.id.menu_payee_direction_all) == null) {
+            try {
+                inflater.inflate(R.menu.menu_report_payee, menu);
+            } catch (Exception ignored) {}
+        }
+
+        // set checked according to current selection
+        MenuItem itemAll = menu.findItem(R.id.menu_payee_direction_all);
+        MenuItem itemIn = menu.findItem(R.id.menu_payee_direction_incoming);
+        MenuItem itemOut = menu.findItem(R.id.menu_payee_direction_outgoing);
+        if (itemAll != null && itemIn != null && itemOut != null) {
+            if (mTxDirection == TX_DIRECTION_INCOME) {
+                itemIn.setChecked(true);
+            } else if (mTxDirection == TX_DIRECTION_EXPENSES) {
+                itemOut.setChecked(true);
+            } else {
+                itemAll.setChecked(true);
+            }
+        }
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.menu_chart) {
+    public boolean old_onOptionsItemSelected(@NonNull MenuItem item) {
+        int itemId = item.getItemId();
+        if (itemId == R.id.menu_chart) {
             showChart();
             return true;
         }
-        return super.onOptionsItemSelected(item);
+
+        if (itemId == R.id.menu_payee_direction_all || itemId == R.id.menu_payee_direction_incoming || itemId == R.id.menu_payee_direction_outgoing) {
+            // update direction filter and reload
+            if (itemId == R.id.menu_payee_direction_incoming) {
+                mTxDirection = TX_DIRECTION_INCOME;
+            } else if (itemId == R.id.menu_payee_direction_outgoing) {
+                mTxDirection = TX_DIRECTION_EXPENSES;
+            } else {
+                mTxDirection = TX_DIRECTION_ALL;
+            }
+            item.setChecked(true);
+            saveDirectionSelection();
+            startLoader(new Bundle());
+            return true;
+        }
+
+        return super.old_onOptionsItemSelected(item);
     }
 
     public void showChart() {
@@ -213,9 +284,9 @@ public class PayeeReportFragment
         while (!cursor.isAfterLast()) {
             ValuePieEntry item = new ValuePieEntry();
             // total
-            double total = Math.abs(cursor.getDouble(cursor.getColumnIndex("TOTAL")));
-            if (!TextUtils.isEmpty(cursor.getString(cursor.getColumnIndex(QueryMobileData.PAYEENAME)))) {
-                item.setText(cursor.getString(cursor.getColumnIndex(QueryMobileData.PAYEENAME)));
+            double total = Math.abs(cursor.getDouble(cursor.getColumnIndexOrThrow("TOTAL")));
+            if (!TextUtils.isEmpty(cursor.getString(cursor.getColumnIndexOrThrow(QueryMobileData.PAYEENAME)))) {
+                item.setText(cursor.getString(cursor.getColumnIndexOrThrow(QueryMobileData.PAYEENAME)));
             } else {
                 item.setText(getString(R.string.empty_payee));
             }
@@ -265,6 +336,33 @@ public class PayeeReportFragment
     }
 
     @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(KEY_TX_DIRECTION, mTxDirection);
+    }
+
+    private String getDirectionSelectionPrefKey() {
+        return getClass().getSimpleName() + ":DirectionSelection";
+    }
+
+    private void saveDirectionSelection() {
+        com.money.manager.ex.settings.LookAndFeelSettings settings =
+            new com.money.manager.ex.settings.AppSettings(requireContext()).getLookAndFeelSettings();
+        settings.set(getDirectionSelectionPrefKey(), Integer.toString(mTxDirection));
+    }
+
+    private void restoreDirectionSelection() {
+        com.money.manager.ex.settings.LookAndFeelSettings settings =
+            new com.money.manager.ex.settings.AppSettings(requireContext()).getLookAndFeelSettings();
+        String selectionValue = settings.get(getDirectionSelectionPrefKey(), Integer.toString(TX_DIRECTION_ALL));
+        try {
+            mTxDirection = Integer.parseInt(selectionValue);
+        } catch (Exception ignored) {
+            mTxDirection = TX_DIRECTION_ALL;
+        }
+    }
+
+    @Override
     public void onListItemClick(ListView l, View v, int position, long id) {
         Payee payee = getPayeeFromSelectedItem(l, position);
         if (payee == null) return;
@@ -278,6 +376,7 @@ public class PayeeReportFragment
         parameters.payeeName = payee.getName();
         parameters.dateFrom = mDateFrom;
         parameters.dateTo = mDateTo;
+        parameters.accountFilterWhere = getAccountFilterSelection(QueryMobileData.ACCOUNTID);
 
         showSearchActivityFor(parameters);
     }
@@ -290,7 +389,7 @@ public class PayeeReportFragment
         Cursor cursor = (Cursor) item;
         Payee payee = new Payee();
         /*for (String col : cursor.getColumnNames()) {
-            long idx = cursor.getColumnIndex(col);
+            long idx = cursor.getColumnIndexOrThrow(col);
             Log.d("PayeeReportFragment", " Name " + col + "\t Type " + cursor.getType(idx) + "\t Value " + cursor.getString(idx));
         }*/
 //        payee.loadFromCursor(cursor);

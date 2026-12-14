@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">Opšte</string>
     <string name="preferences_perdatabase">Po bazi podataka</string>
-    <string name="preferences_dispaly">Opšta podešavanja</string>
     <string name="preferences_behaviour">Ponašanje</string>
     <string name="base_currency">Osnovna valuta</string>
     <string name="base_currency_changed">Osnovna valuta promenjena</string>
@@ -155,7 +154,6 @@
     <string name="bi_weekly">Dvonedeljno</string>
     <string name="monthly">Mjesečno</string>
     <string name="bi_monthly">Dvomjesečno</string>
-    <string name="quaterly">Kvartalno</string>
     <string name="half_year">Polugodišnje</string>
     <string name="yearly">Godišnje</string>
     <string name="four_months">Četvoro-mjesečno</string>
@@ -199,9 +197,17 @@
     <!-- Warnings -->
     <!-- Errors -->
     <!-- Select database screen -->
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <!-- Settings -->
     <string name="per_database_settings">Po bazi podataka</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

@@ -19,6 +19,7 @@ package org.moneymanagerex.android.tests;
 import android.content.Context;
 
 import com.money.manager.ex.core.NumericHelper;
+import com.money.manager.ex.domainmodel.Currency;
 
 import org.junit.After;
 import org.junit.Before;
@@ -26,6 +27,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+
+import info.javaperformance.money.MoneyFactory;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -61,6 +64,21 @@ public class NumericHelperTest {
     public void testTryParse() throws Exception {
         long actual = _numericHelper.tryParse("64");
         assertEquals(64, actual);
+    }
+
+    @Test
+    public void testTruncateToCurrencyTruncatesInsteadOfRounding() {
+        Currency currency = new Currency();
+        currency.setScale(100);
+
+        assertEquals("123.45", _numericHelper
+                .truncateToCurrency(MoneyFactory.fromString("123.456"), currency)
+                .toString());
+
+        currency.setScale(10);
+        assertEquals("12.5", _numericHelper
+                .truncateToCurrency(MoneyFactory.fromString("12.59"), currency)
+                .toString());
     }
 
     public void testGetNumberFormatted() throws Exception {

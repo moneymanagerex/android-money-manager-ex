@@ -32,12 +32,9 @@ public class Budget
 
     public Budget() { }
 
-    public Long getId() {
-        return getLong(BUDGETYEARID);
-    }
-
-    public void setId(Long value) {
-        setLong(BUDGETYEARID, value);
+    @Override
+    public String getPrimaryKeyColumn() {
+        return BUDGETYEARID;  // This returns the column name
     }
 
     public String getName() {
@@ -47,4 +44,33 @@ public class Budget
     public void setName(String value) {
         setString(BUDGETYEARNAME, value);
     }
+
+    public boolean isMonthlyBudget() {
+        return getName().contains("-");
+    }
+
+    public static boolean isMonthlyBudget(String budgetName) {
+        return budgetName.contains("-");
+    }
+
+    /**
+     * @return return year of budget
+     */
+    public int getYear() {
+        String[] parts = getName().split("-");
+        return Integer.parseInt(parts[0]);
+    }
+
+    /**
+     * @return return month of budget if is monthly budget or 0 otherwise
+     */
+    public int getMonth() {
+        if (isMonthlyBudget()) {
+            String[] parts = getName().split("-");
+            return Integer.parseInt(parts[1]);
+        } else {
+            return 0;
+        }
+    }
+
 }

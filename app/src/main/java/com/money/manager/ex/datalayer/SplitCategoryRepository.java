@@ -22,6 +22,7 @@ import android.database.Cursor;
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.database.ISplitTransaction;
 import com.money.manager.ex.database.WhereStatementGenerator;
+import com.money.manager.ex.domainmodel.RefType;
 import com.money.manager.ex.domainmodel.SplitCategory;
 
 import java.util.ArrayList;
@@ -30,16 +31,30 @@ import java.util.ArrayList;
  * Repository for Split Categories (TableSplitTransaction).
  */
 public class SplitCategoryRepository
-    extends RepositoryBase
+    extends RepositoryBase<SplitCategory>
     implements IRepository {
 
+    private static final String TABLE_NAME = SplitCategory.TABLE_NAME;
+    private static final String ID_COLUMN = SplitCategory.SPLITTRANSID;
+    private static final String NAME_COLUMN = "";
+
     public SplitCategoryRepository(Context context) {
-        super(context, SplitCategory.TABLE_NAME, DatasetType.TABLE, "splittransaction");
+        super(context, TABLE_NAME, DatasetType.TABLE, "splittransaction", ID_COLUMN, NAME_COLUMN);
+    }
+
+    @Override
+    public SplitCategory createEntity() {
+        return new SplitCategory();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String[] {"SPLITTRANSID AS _id",
+        return new String[] {ID_COLUMN + " AS _id",
             SplitCategory.SPLITTRANSID,
             SplitCategory.TRANSID,
             SplitCategory.CATEGID,
@@ -48,31 +63,35 @@ public class SplitCategoryRepository
             SplitCategory.NOTES};
     }
 
+    @Override
+    protected RefType refType () {
+        return RefType.TRANSACTION_SPLIT;
+    }
+
     /**
      * Loads split transactions for the given transaction id.
      * @param transId Id of the main transaction for which to load the splits.
      * @return list of split categories for the given transaction.
      */
     public ArrayList<ISplitTransaction> loadSplitCategoriesFor(long transId) {
-        Cursor curSplit = getContext().getContentResolver().query(getUri(), null,
-            SplitCategory.TRANSID + "=" + transId,
-            null,
-            SplitCategory.SPLITTRANSID);
-        if (curSplit == null) return null;
-
         ArrayList<ISplitTransaction> listSplitTrans = new ArrayList<>();
 
-        TaglinkRepository taglinkRepository = new TaglinkRepository(getContext());
-        while (curSplit.moveToNext()) {
-            SplitCategory splitCategory = new SplitCategory();
-            splitCategory.loadFromCursor(curSplit);
+        try (Cursor curSplit = getContext().getContentResolver().query(getUri(), null,
+            SplitCategory.TRANSID + "=" + transId,
+            null,
+            SplitCategory.SPLITTRANSID)) {
+            if (curSplit == null) return null;
 
-            // load tags from table
-            splitCategory.setTags(taglinkRepository.loadTaglinksFor(splitCategory.getId(), splitCategory.getTransactionModel()));
+            while (curSplit.moveToNext()) {
+                SplitCategory splitCategory = new SplitCategory();
+                splitCategory.loadFromCursor(curSplit);
 
-            listSplitTrans.add(splitCategory);
+                // load tags from table
+                splitCategory.setTagLinks(loadTagLinks(splitCategory.getId()));
+
+                listSplitTrans.add(splitCategory);
+            }
         }
-        curSplit.close();
 
         return listSplitTrans;
     }
@@ -85,7 +104,7 @@ public class SplitCategoryRepository
             SplitCategory scat = (SplitCategory) item;
             scat.setTransId(transId);
             splitCategoryRepository.insertOrUpdate(scat);
-            taglinkRepository.saveAllFor(scat.getTransactionModel(), scat.getId(), scat.getTags());
+            taglinkRepository.saveAllFor(scat.getTransactionModel(), scat.getId(), scat.getTagLinks());
         }
     }
 
@@ -94,7 +113,7 @@ public class SplitCategoryRepository
         // Remove any existing id value.
         item.contentValues.remove(SplitCategory.SPLITTRANSID);
 
-        long id = this.insert(item.contentValues);
+        long id = this.add(item);
         item.setId(id);
 
         return id > 0;

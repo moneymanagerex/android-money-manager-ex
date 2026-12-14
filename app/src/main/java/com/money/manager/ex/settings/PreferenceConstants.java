@@ -40,6 +40,7 @@ public class PreferenceConstants {
     public static final Integer PREF_DISABLE_PASSCODE = R.string.pref_disable_passcode;
     public static final Integer PREF_ACTIVE_PASSCODE = R.string.pref_active_passcode;
     public static final Integer PREF_VERSION_NAME = R.string.pref_version_name;
+    public static final Integer PREF_FINGERPRINT = R.string.preferences_fingerprint_auth_key;
 
     public static final Integer PREF_SQLITE_VERSION = R.string.pref_sqlite_version;
     public static final Integer PREF_TRANSACTION_SHOWN_BALANCE = R.string.pref_transaction_shown_balance;
@@ -66,4 +67,6 @@ public class PreferenceConstants {
     public static final Integer PREF_SMS_AUTOMATIC_TRANSACTIONS = R.string.pref_sms_auto_trans;
     public static final Integer PREF_SMS_TRANS_STATUS_NOTIFICATION = R.string.pref_sms_trans_status_notification;
 
+    public static final Integer PREF_USE_TIME_IN_TRANSACTION =
+            R.string.pref_use_time_in_transaction;
 }

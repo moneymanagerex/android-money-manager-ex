@@ -44,7 +44,6 @@
     <!-- preferences -->
     <string name="preferences_general">عمومی</string>
     <string name="preferences_perdatabase">هر پایگاه داده</string>
-    <string name="preferences_dispaly">شکل&amp; شمایل</string>
     <string name="preferences_behaviour">عملکرد</string>
     <string name="base_currency">ارز پایه</string>
     <string name="base_currency_changed">ارز پایه تغییر کرد</string>
@@ -169,7 +168,6 @@
     <string name="no_stock_data">اطلاعات موجودی برای این حساب موجود نیست.</string>
     <string name="month">ماه</string>
     <string name="year">سال</string>
-    <string name="menu_reports">گزارشات</string>
     <string name="menu_report_income_vs_expenses">درآمد در مقابل هزینه</string>
     <string name="total">مجموع</string>
     <!--<string name="option">Option</string>-->
@@ -213,9 +211,17 @@
     <!-- Warnings -->
     <!-- Errors -->
     <!-- Select database screen -->
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <!-- Settings -->
     <string name="per_database_settings">هر پایگاه داده</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

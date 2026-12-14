@@ -1,127 +1,92 @@
 package com.money.manager.ex.datalayer;
 
 import android.content.Context;
-import android.database.Cursor;
 
 import com.money.manager.ex.Constants;
 import com.money.manager.ex.database.DatasetType;
+import com.money.manager.ex.domainmodel.RefType;
 import com.money.manager.ex.domainmodel.Tag;
-import com.money.manager.ex.domainmodel.Taglink;
-import com.money.manager.ex.utils.MmxDatabaseUtils;
+import com.money.manager.ex.domainmodel.TagLink;
 
 import java.util.ArrayList;
 
-public class TaglinkRepository extends  RepositoryBase {
+public class TaglinkRepository extends RepositoryBase <TagLink> {
+
+    private static final String TABLE_NAME = "TAGLINK_V1";
+    private static final String ID_COLUMN = TagLink.TAGLINKID;
+    private static final String NAME_COLUMN = "";
 
     public TaglinkRepository(Context context) {
-        super(context, "TAGLINK_V1", DatasetType.TABLE, "taglink");
+        super(context, TABLE_NAME, DatasetType.TABLE, "taglink", ID_COLUMN, NAME_COLUMN);
+    }
+
+    @Override
+    public TagLink createEntity() {
+        return new TagLink();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String[] { Taglink.TAGLINKID +" AS _id",
-                Taglink.TAGLINKID,
-                Taglink.REFTYPE,
-                Taglink.REFID,
-                Taglink.TAGID
+        return new String[] { ID_COLUMN +" AS _id",
+                TagLink.TAGLINKID,
+                TagLink.REFTYPE,
+                TagLink.REFID,
+                TagLink.TAGID
         };
     }
 
-    public long add(Taglink entity) {
-        long id =  insert(entity.contentValues);
-        entity.setId(id);
-        return id;
-    }
-
-    public boolean delete(Long id) {
-        if (id == Constants.NOT_SET) return false;
-        long result = delete(Taglink.TAGLINKID + "=?", MmxDatabaseUtils.getArgsForId(id));
-        return result > 0;
-    }
-
-    public boolean deleteForType( Long refId, String reftype ) {
+    public boolean deleteForType(Long refId, RefType refType) {
         if (refId == Constants.NOT_SET) return false;
-        long result = delete(Taglink.REFID + "=? AND " + Taglink.REFTYPE + "=?", new String[] { Long.toString(refId), reftype });
+        long result = delete(TagLink.REFID + "=? AND " + TagLink.REFTYPE + "=?", new String[] { Long.toString(refId), refType.getValue()});
         return result > 0;
     }
 
-    public Taglink load(Long id) {
-        if (id == null || id == Constants.NOT_SET) return null;
-
-        Taglink taglink = (Taglink) super.first(Taglink.class,
-                getAllColumns(),
-                Taglink.TAGLINKID + "=?", MmxDatabaseUtils.getArgsForId(id),
-                null);
-
-        return taglink;
-    }
-
-    public boolean save(Taglink taglink) {
-        try {
-            long id = taglink.getId();
-            return update(taglink, Taglink.TAGLINKID + "=" + id);
-        } catch (Exception e) {
-            return ( add(taglink) > 0 ) ;
-        }
-    }
-
-    public boolean save(ArrayList<Taglink> taglinks) {
-        for (Taglink taglink : taglinks) {
+    public boolean save(ArrayList<TagLink> tagLinks) {
+        for (TagLink taglink : tagLinks) {
             if ( ! save(taglink) )
                 return false;
         }
         return true;
     }
 
-    public boolean saveAllFor(String model, long refId, ArrayList<Taglink> taglinks) {
-        if ( taglinks == null || taglinks.size() == 0 ) {
-            deleteForType(refId, model);
+    public boolean saveAllFor(RefType refType, long refId, ArrayList<TagLink> tagLinks) {
+        if ( tagLinks == null || tagLinks.isEmpty()) {
+            deleteForType(refId, refType);
             return true;
         }
-        ArrayList<Taglink> old = loadTaglinksFor(refId, model);
-        for (Taglink entity : old) {
-            if (!entity.inTaglinkList(taglinks))
+        ArrayList<TagLink> old = loadByRef(refId, refType);
+        for (TagLink entity : old) {
+            if (!entity.inTaglinkList(tagLinks))
                 delete(entity.getId());
         }
 
-        // be sure to set refid
-        for ( int i = 0; i < taglinks.size(); i++ ) {
-            taglinks.get(i).setRefId(refId);
-            taglinks.get(i).setRefType(model);
+        // be sure to set refId
+        for (int i = 0; i < tagLinks.size(); i++ ) {
+            tagLinks.get(i).setRefId(refId);
+            tagLinks.get(i).setRefType(refType);
+            tagLinks.get(i).setId(Constants.NOT_SET);
         }
-        return save(taglinks);
+        return save(tagLinks);
     }
 
-    public ArrayList<Taglink> loadTaglinksFor(long refId, String refType) {
-        Cursor cursor = getContext().getContentResolver().query(getUri(), null,
-                Taglink.REFID + "=? AND " + Taglink.REFTYPE +  "=?",
-                new String[] { Long.toString(refId),  refType},
-                Taglink.TAGLINKID);
-        if (cursor == null) return null;
+    public ArrayList<TagLink> loadByRef(long refId, RefType refType) {
 
-        ArrayList<Taglink> listEntity = new ArrayList<>();
-
-        while (cursor.moveToNext()) {
-            Taglink entity = new Taglink();
-            entity.loadFromCursor(cursor);
-
-            listEntity.add(entity);
-        }
-        cursor.close();
-
-        return listEntity;
+        return new ArrayList<>(query(new Select(getAllColumns())
+                .where(TagLink.REFID + "= ? AND " + TagLink.REFTYPE +  "= ?"
+                        , Long.toString(refId), refType.getValue())
+                .orderBy(ID_COLUMN)));
     }
 
-    public String loadTagsfor(long refId, String refType) {
-        ArrayList<Taglink> listEntity = loadTaglinksFor(refId, refType);
-        return loadTagsfor(listEntity);
-    }
-
-    public String loadTagsfor(ArrayList<Taglink> listEntity) {
+    public String loadTagsfor(ArrayList<TagLink> listEntity) {
         if (listEntity == null) return "";
         String tags = "";
         TagRepository tagRepository = new TagRepository(getContext());
-        for (Taglink entity : listEntity) {
+        for (TagLink entity : listEntity) {
             Tag tag = tagRepository.load(entity.getTagId());
             if (tag != null ) {
                 if ( tags.isEmpty() )

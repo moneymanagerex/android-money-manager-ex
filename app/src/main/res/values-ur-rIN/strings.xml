@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">جنرل</string>
     <string name="preferences_perdatabase">پری-ڈاٹا بیس</string>
-    <string name="preferences_dispaly">دیکھیں اور محسوس کریں</string>
     <string name="preferences_behaviour">برتاو</string>
     <string name="base_currency">بنیادی کرنسی</string>
     <string name="base_currency_changed">بنیادی کرنسی تبدیل ہونا</string>
@@ -73,6 +72,7 @@
     <string name="account_empty_list">کوئی بھی اکاونٹ نہیں ملا. ایک اکاؤنٹ بنانے کے لیے، بلاکچین کے سبز بٹ کلک کریں.</string>
     <string name="account_balance">اکاؤنٹ کا بیلنس</string>
     <string name="account_reconciled_balance">جمع بیلنس</string>
+    <string name="pie_other">دیگر</string>
     <string name="delete_account">ڈلیٹ اکاونٹ</string>
     <string name="account_name">اکاؤنٹ نام</string>
     <string name="account_type">اکاؤنٹ ٹایپ</string>
@@ -197,7 +197,6 @@
     <string name="current_year">موجودہ سال</string>
     <string name="future_transactions">مستقبل لین دین</string>
     <string name="show_transaction">لین دین کی نمایش کریں</string>
-    <string name="changelog">لاگ تبدیل کریں</string>
     <string name="transaction_number">لین دین کا نمبر</string>
     <string name="widget_summary">خلاصہ</string>
     <string name="widget_all_accounts">تمام اکاؤنٹ</string>
@@ -210,7 +209,6 @@
     <string name="bi_weekly">دوہفتوں</string>
     <string name="monthly">ماہانہ</string>
     <string name="bi_monthly">دو-ماہانہ</string>
-    <string name="quaterly">تہائی</string>
     <string name="half_year">نصف-سالانہ</string>
     <string name="yearly">سالانہ</string>
     <string name="four_months">چار ماہ</string>
@@ -264,8 +262,8 @@
     <string name="no_stock_data">کوئی اسٹاک ڈیٹا اس اکاؤنٹ کے لیے دستیاب نہیں ہے.</string>
     <string name="month">ماہ</string>
     <string name="year">سال</string>
-    <string name="menu_reports">رپورٹوں</string>
     <string name="menu_report_income_vs_expenses">آمدنی بمقابلہ اخراجات</string>
+    <string name="asset_current_value">حالیہ قدر</string>
     <string name="total">کل</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">ہر وقت</string>
@@ -403,7 +401,6 @@
     <string name="montly_last_bussines_day">ماہانہ (آخری کاروباری دن)</string>
     <!-- languages -->
     <string name="locale_application">ایپلی کیشن زبان</string>
-    <string name="locale_ar">عربی</string>
     <string name="transaction_cancel_confirm">کیا آپ پراعتماد ہے کہ آپ تبدیلیاں موخر کرنا چاہتے ہیں?</string>
     <string name="keep_editing">تدوین کاری رکھیں</string>
     <string name="discard">مسترد کریں</string>
@@ -440,7 +437,6 @@
     <string name="update_prices">قیمتوں کی تازہ کاری کریں</string>
     <string name="update_price">اپڈیٹ قیمت کریں</string>
     <string name="download_price">قیمت ڈاؤن لوڈ کریں</string>
-    <string name="edit_price">قیمت کی تدوین کریں</string>
     <string name="price_updated">قیمت اپڈیٹ کی گیی</string>
     <string name="all_prices_updated">تمام قیمتوں کو اپ ڈیٹ کیا گیا ہے ۔.</string>
     <string name="download_complete">ڈاؤن لوڈ مکمل.</string>
@@ -513,7 +509,6 @@
     <string name="watchlist">دیکھنی والی فہرست</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">خریداری کی تاریخ</string>
-    <string name="stock_name">اسٹاک نام</string>
     <string name="symbol">علامت</string>
     <string name="number_of_shares">حصص کی تعداد</string>
     <string name="purchase_price">قیمت خرید</string>
@@ -566,7 +561,6 @@
     <string name="budget_name">بجٹ کا نام</string>
     <string name="budget_year">بجٹ سال</string>
     <string name="budget_month">بجٹ ماہ</string>
-    <string name="copy">نقل</string>
     <string name="app_restart">اپلیکیشن تبدیلیاں لگانے کے لئے اب بند ہوجائے گی ۔ پھر شروع کریں ۔.</string>
     <string name="print">پرنٹ کریں</string>
     <string name="min_19">آپکو دستاویزات پرنٹ کرنے کے لیے کم از کم انڈرایڈ 4.4 کی ضرورت ہے.</string>
@@ -663,6 +657,7 @@
     <string name="intro_text">مونیمنیجر ایکس کا استعمال شروع کرنے کے لیے، آپکے پاس ڈاٹا سٹور کرنے کے لیے ڈاٹا بیس فائل ہونی چاہیے.</string>
     <string name="intro_create_db">آپ ایک نیی فایل بنا سکتے ہیں اور بنیادی ترجیحات سیٹ کر سکتے ہیں.</string>
     <string name="intro_open_db">یا آپ اپنی ڈیوایس میں موجود فائل کو بھی منتخب کر سکتے ہیں.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">زبان منتخب کریں</string>
     <string name="run">مونیمنیجر کو چلائیں</string>
@@ -678,4 +673,13 @@
     <string name="shares_accounts">حصص اکاؤنٹس</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">تمام اکاؤنٹ</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">لاگ تبدیل کریں</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

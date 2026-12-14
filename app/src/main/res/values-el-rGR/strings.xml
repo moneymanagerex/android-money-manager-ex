@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">Γενικά</string>
     <string name="preferences_perdatabase">Ανά Βάση Δεδομένων</string>
-    <string name="preferences_dispaly">Εμφάνιση</string>
     <string name="preferences_behaviour">Συμπεριφορά</string>
     <string name="base_currency">Βασική νομισματική μονάδα</string>
     <string name="base_currency_changed">Βασικό νόμισμα άλλαξε</string>
@@ -73,6 +72,7 @@
     <string name="account_empty_list">Δεν έχουν βρεθεί Λογαριασμοί. Για να δημιουργήσετε ένα, πατήστε το πράσινο συν (+) κουμπί.</string>
     <string name="account_balance">Υπόλοιπο Λογαριασμού</string>
     <string name="account_reconciled_balance">Τακτοποιημένο Υπόλοιπο</string>
+    <string name="pie_other">Άλλα</string>
     <string name="delete_account">Διαγραφή λογαριασμού</string>
     <string name="account_name">Όνομα λογαριασμού</string>
     <string name="account_type">Τύπος λογαριασμού</string>
@@ -197,7 +197,6 @@
     <string name="current_year">Τρέχων έτος</string>
     <string name="future_transactions">Μελλοντικές συναλλαγές</string>
     <string name="show_transaction">Εμφάνιση συναλλαγών</string>
-    <string name="changelog">Καταγραφή αλλαγών</string>
     <string name="transaction_number">Αριθμός συναλλαγής</string>
     <string name="widget_summary">Περίληψη</string>
     <string name="widget_all_accounts">Όλοι οι λογαριασμοί</string>
@@ -210,7 +209,6 @@
     <string name="bi_weekly">Δύο φορές την εβδομάδα</string>
     <string name="monthly">Μηνιαία</string>
     <string name="bi_monthly">Διμηνιαία</string>
-    <string name="quaterly">Τριμηνιαία</string>
     <string name="half_year">Εξαμηνιαία</string>
     <string name="yearly">Ετήσια</string>
     <string name="four_months">Τέσσερις μήνες</string>
@@ -264,8 +262,8 @@
     <string name="no_stock_data">∆εν υπάρχουν στοιχεία για αυτόν τον λογαριασμό.</string>
     <string name="month">Μήνας</string>
     <string name="year">Έτος</string>
-    <string name="menu_reports">Αναφορές</string>
     <string name="menu_report_income_vs_expenses">Έσοδα vs  Έξοδα</string>
+    <string name="asset_current_value">Τρέχουσα Αξία</string>
     <string name="total">Σύνολο </string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">Τα πάντα</string>
@@ -342,7 +340,8 @@
     <string name="last3months">Τελευταίους 3 μήνες</string>
     <string name="last6months">Τελευταίους 6 μήνες</string>
     <string name="empty_category">Άδεια κατηγορία</string>
-    <string name="empty_payee">Κανένας δικαιούχος</string>
+    <string name="empty_payee">Κανένας δικαιούχος
+</string>
     <string name="help">Βοήθεια</string>
     <string name="last">Tελευταίο</string>
     <string name="accounts">Λογαριασμοί</string>
@@ -403,7 +402,6 @@
     <string name="montly_last_bussines_day">Μηνιαία (τελευταία εργάσιμη ημέρα)</string>
     <!-- languages -->
     <string name="locale_application">Γλώσσα Εφαρμογής</string>
-    <string name="locale_ar">Αραβικά</string>
     <string name="transaction_cancel_confirm">Θέλετε σίγουρα να απορρίψετε τις αλλαγές;</string>
     <string name="keep_editing">Διατήρηση επεξεργασίας</string>
     <string name="discard">Απόρριψη</string>
@@ -440,7 +438,6 @@
     <string name="update_prices">Ενημέρωση των τιμών</string>
     <string name="update_price">Ενημέρωση τιμών</string>
     <string name="download_price">Κάντε λήψη της τιμής</string>
-    <string name="edit_price">Επεξεργασία Τιμής</string>
     <string name="price_updated">Η τιμή ενημερώνεται</string>
     <string name="all_prices_updated">Όλες οι τιμές έχουν ενημερωθεί.</string>
     <string name="download_complete">Η λήψη ολοκληρώθηκε.</string>
@@ -513,7 +510,6 @@
     <string name="watchlist">Λίστα παρακολούθησης</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Ημερομηνία αγοράς</string>
-    <string name="stock_name">Όνομα αποθεμάτων</string>
     <string name="symbol">Σύμβολο</string>
     <string name="number_of_shares">Αριθμός μετοχών</string>
     <string name="purchase_price">Τιμή αγοράς</string>
@@ -566,7 +562,6 @@
     <string name="budget_name">Όνομα προϋπολογισμού</string>
     <string name="budget_year">Προϋπολογισμός έτους</string>
     <string name="budget_month">Προϋπολογισμός Μήνα</string>
-    <string name="copy">Αντίγραφο</string>
     <string name="app_restart">Η εφαρμογή τώρα θα κλείσει για να εφαρμοστούν οι αλλαγές. Παρακαλώ κάντε επανεκκίνηση.</string>
     <string name="print">Εκτύπωση</string>
     <string name="min_19">Χρειάζεται τουλάχιστον Android 4.4, ώστε να είναι σε θέση να εκτυπώσετε το έγγραφο.</string>
@@ -662,6 +657,7 @@
     <string name="intro_text">Για να ξεκινήσετε να χρησιμοποιείτε το Money Manager Ex, θα πρέπει να έχετε μία βάση δεδομένων για να αποθηκεύετε τα δεδομένα σας. Παρακαλώ επιλέξτε μια από της παρακάτω διαθέσιμες επιλογές.</string>
     <string name="intro_create_db">Μπορείτε να δημιουργήσετε ένα νέο αρχείο και να ορίσετε τις αρχικές προτιμήσεις.</string>
     <string name="intro_open_db">Ή μπορείτε να επιλέξετε ένα υπάρχον αρχείο από τη συσκευή σας.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Επιλέξτε γλώσσα</string>
     <string name="run">Εκτέλεση Money Manager Ex</string>
@@ -677,4 +673,13 @@
     <string name="shares_accounts">Μετοχικοί Λογαριασμοί</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Όλοι οι λογαριασμοί</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Καταγραφή αλλαγών</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

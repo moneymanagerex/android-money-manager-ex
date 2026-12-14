@@ -18,48 +18,49 @@ package com.money.manager.ex.datalayer;
 
 import android.content.Context;
 import android.database.Cursor;
-import android.text.TextUtils;
 
-import com.money.manager.ex.Constants;
-import com.money.manager.ex.account.AccountStatuses;
 import com.money.manager.ex.account.AccountTypes;
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.database.QueryAccountBills;
-import com.money.manager.ex.database.WhereStatementGenerator;
 import com.money.manager.ex.domainmodel.Account;
 import com.money.manager.ex.utils.MmxDatabaseUtils;
+
+import java.util.List;
+
+import timber.log.Timber;
 
 /**
  * Repository for Accounts
  */
 public class AccountRepository
-    extends RepositoryBase {
+    extends RepositoryBase<Account> {
+
+    private static final String TABLE_NAME = "accountlist_v1";
+    private static final String ID_COLUMN = Account.ACCOUNTID;
+    private static final String NAME_COLUMN = Account.ACCOUNTNAME;
 
     public AccountRepository(Context context) {
-        super(context, "accountlist_v1", DatasetType.TABLE, "accountlist");
+        super(context, TABLE_NAME, DatasetType.TABLE, "accountlist", ID_COLUMN, NAME_COLUMN);
+    }
 
+    @Override
+    public Account createEntity() {
+        return new Account();
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String[] { "ACCOUNTID AS _id", Account.ACCOUNTID, Account.ACCOUNTNAME,
+        String[] columns = new String[] { ID_COLUMN + " AS _id", Account.ACCOUNTID, Account.ACCOUNTNAME,
                 Account.ACCOUNTTYPE, Account.ACCOUNTNUM, Account.STATUS, Account.NOTES,
                 Account.HELDAT, Account.WEBSITE, Account.CONTACTINFO, Account.ACCESSINFO,
-                Account.INITIALBAL, Account.FAVORITEACCT, Account.CURRENCYID };
+                Account.INITIALBAL, Account.FAVORITEACCT, Account.CURRENCYID ,
+                Account.INITIALDATE     // issue #2800 missing initial date in read
+        };
+        return addPbColumnsIfNeeded(columns);
     }
 
-    public Account load(long id) {
-        if (id == Constants.NOT_SET) return null;
-
-        WhereStatementGenerator where = new WhereStatementGenerator();
-        where.addStatement(Account.ACCOUNTID, "=", id);
-
-        return first(where.getWhere());
-    }
-
-    public boolean delete(long id) {
-        long result = super.delete(Account.ACCOUNTID + "=?", new String[] { Long.toString(id)});
-        return result > 0;
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     /**
@@ -72,117 +73,45 @@ public class AccountRepository
 
         String selection = QueryAccountBills.ACCOUNTID + "=?";
 
-        Cursor cursor = getContext().getContentResolver().query(
-                result.getUri(),
-                result.getAllColumns(),
-                selection,
-                new String[] { Long.toString(id) },
-                null);
-        if (cursor == null) return null;
+        Cursor cursor = null;
+        try {
+            cursor = getContext().getContentResolver().query(
+                    result.getUri(),
+                    result.getAllColumns(),
+                    selection,
+                    new String[] { Long.toString(id) },
+                    null);
+            if (cursor == null) return null;
 
-        if (cursor.moveToFirst()) {
-            result.setValueFromCursor(cursor);
+            if (cursor.moveToFirst()) {
+                result.setValueFromCursor(cursor);
+            }
+            return result;
+        } catch (Exception e) {
+            Timber.e(e, "loading account bills for %d", id);
+            return null;
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
         }
-
-        cursor.close();
-
-        return result;
-    }
-
-    public long loadIdByName(String name) {
-        long result = -1;
-
-        if(TextUtils.isEmpty(name)) { return result; }
-
-        String selection = Account.ACCOUNTNAME + "=?";
-
-        Cursor cursor = getContext().getContentResolver().query(
-                this.getUri(),
-                new String[] { Account.ACCOUNTID },
-                selection,
-                new String[] { name },
-                null);
-        if (cursor == null) return result;
-
-        if(cursor.moveToFirst()) {
-            result = cursor.getInt(cursor.getColumnIndex(Account.ACCOUNTID));
-        }
-
-        cursor.close();
-
-        return result;
     }
 
     public Long loadCurrencyIdFor(long id) {
-        Account account = (Account) first(Account.class,
-            new String[] { Account.CURRENCYID },
-            Account.ACCOUNTID + "=?",
-            MmxDatabaseUtils.getArgsForId(id),
-            null);
+        Account account = load(id);
 
         if (account == null) {
             return null;
-//            String message = this.getContext().getString(R.string.account_not_found) + " " + id;
-//            throw new IllegalArgumentException(message);
         }
         return account.getCurrencyId();
     }
 
     public String loadName(Long id) {
-        if (id == null) return null;
-
-        String name = null;
-
-        Cursor cursor = openCursor(new String[]{Account.ACCOUNTNAME},
-            Account.ACCOUNTID + "=?",
-            new String[]{Long.toString(id)}
-        );
-        if (cursor == null) return null;
-
-        if (cursor.moveToFirst()) {
-            name = cursor.getString(cursor.getColumnIndex(Account.ACCOUNTNAME));
+        Account account = load(id);
+        if (account == null) {
+            return null;
         }
-        cursor.close();
-
-        return name;
-    }
-
-    public Account first(String selection) {
-        return (Account) super.first(Account.class, null, selection, null, null);
-    }
-
-    /**
-     * Updates entity.
-     * @param value Account to be updated.
-     * @return  Boolean indicating whether the update was successful.
-     */
-    public boolean save(Account value) {
-        Long id = value.getId();
-
-        if (id == null || id == Constants.NOT_SET) {
-            this.insert(value);
-            return true;
-        }
-
-        WhereStatementGenerator generator = new WhereStatementGenerator();
-        String where = generator.getStatement(Account.ACCOUNTID, "=", id);
-
-        return update(value, where);
-    }
-
-    public Cursor getInvestmentAccountsCursor(boolean openOnly) {
-        WhereStatementGenerator where = new WhereStatementGenerator();
-        where.addStatement(Account.ACCOUNTTYPE, "=", AccountTypes.INVESTMENT.toString());
-        if (openOnly) {
-            where.addStatement(Account.STATUS, "=", AccountStatuses.OPEN.toString());
-        }
-
-        Cursor c = openCursor(this.getAllColumns(),
-            where.getWhere(),
-            null,
-            "lower (" + Account.ACCOUNTNAME + ")");
-
-        return c;
+        return account.getName();
     }
 
     public boolean anyAccountsUsingCurrency(long currencyId) {
@@ -191,15 +120,9 @@ public class AccountRepository
         return links > 0;
     }
 
-    // private
-
-    private Account insert(Account entity) {
-        entity.contentValues.remove(Account.ACCOUNTID);
-
-        Long id = insert(entity.contentValues);
-
-        entity.setId(id);
-
-        return entity;
+    public List<Account> loadByType(AccountTypes type) {
+        return query(new Select(getAllColumns())
+            .where(Account.ACCOUNTTYPE + " = ?", type.toString())
+            .orderBy("lower(" + Account.ACCOUNTNAME + ")"));
     }
 }

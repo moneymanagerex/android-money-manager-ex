@@ -35,16 +35,30 @@ import timber.log.Timber;
 public class CurrencyRepository
     extends RepositoryBase<Currency> {
 
+    private static final String TABLE_NAME = "currencyformats_v1";
+    private static final String ID_COLUMN = Currency.CURRENCYID;
+    private static final String NAME_COLUMN = Currency.CURRENCYNAME;
+
     public CurrencyRepository(Context context) {
-        super(context, "currencyformats_v1", DatasetType.TABLE, "currencyformats");
+        super(context, "currencyformats_v1", DatasetType.TABLE, "currencyformats", ID_COLUMN, NAME_COLUMN);
 
         //this.TABLENAME = "currencyformats_v1";
     }
 
     @Override
+    public Currency createEntity() {
+        return new Currency();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
+    }
+
+    @Override
     public String[] getAllColumns() {
         return new String[] {
-            "CURRENCYID AS _id", Currency.CURRENCYID, Currency.CURRENCYNAME,
+                ID_COLUMN + " AS _id", Currency.CURRENCYID, Currency.CURRENCYNAME,
             Currency.PFX_SYMBOL, Currency.SFX_SYMBOL, Currency.DECIMAL_POINT,
             Currency.GROUP_SEPARATOR, Currency.UNIT_NAME, Currency.CENT_NAME,
             Currency.SCALE, Currency.BASECONVRATE, Currency.CURRENCY_SYMBOL
@@ -52,29 +66,13 @@ public class CurrencyRepository
         };
     }
 
-    public Currency load(long id) {
-        WhereStatementGenerator where = new WhereStatementGenerator();
-        where.addStatement(Currency.CURRENCYID, "=", id);
-
-        return first(where.getWhere());
-    }
-
-    public boolean insert(Currency value) {
-        return this.insert(value.contentValues) > 0;
-    }
-
     public boolean update(Currency value) {
-        long id = value.getCurrencyId();
+        long id = value.getId();
 
         WhereStatementGenerator generator = new WhereStatementGenerator();
         String where = generator.getStatement(Currency.CURRENCYID, "=", id);
 
         return update(value, where);
-    }
-
-    public boolean delete(long id) {
-        long result = delete(Currency.CURRENCYID + "=?", new String[]{ Long.toString(id) });
-        return result > 0;
     }
 
 //    public boolean delete(Currency currency) {
@@ -118,15 +116,21 @@ public class CurrencyRepository
     private Currency loadCurrencyInternal(String selection, String[] selectionArgs) {
         Currency currency = new Currency();
 
-        Cursor cursor = openCursor(null, selection, selectionArgs);
-        if (cursor == null) return null;
+        Cursor cursor = null;
+        try {
+            cursor = openCursor(null, selection, selectionArgs);
+            if (cursor == null) return null;
 
-        if (cursor.moveToNext()) {
-            currency.loadFromCursor(cursor);
-        } else {
-            currency = null;
+            if (cursor.moveToNext()) {
+                currency.loadFromCursor(cursor);
+            } else {
+                currency = null;
+            }
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
         }
-        cursor.close();
 
         return currency;
     }
@@ -136,18 +140,20 @@ public class CurrencyRepository
     }
 
     public Currency query(String[] projection, String selection, String[] args) {
-        Cursor c = openCursor(projection, selection, args);
+        Cursor c = null;
+        try {
+            c = openCursor(projection, selection, args);
+            if (c == null) return null;
 
-        if (c == null) return null;
-
-        Currency account = null;
-
-        if (c.moveToNext()) {
-            account = Currency.fromCursor(c);
+            Currency account = null;
+            if (c.moveToNext()) {
+                account = Currency.fromCursor(c);
+            }
+            return account;
+        } finally {
+            if (c != null) {
+                c.close();
+            }
         }
-
-        c.close();
-
-        return account;
     }
 }

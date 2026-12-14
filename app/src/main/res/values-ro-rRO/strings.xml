@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">Setări Generale</string>
     <string name="preferences_perdatabase">Per-Baza de date</string>
-    <string name="preferences_dispaly">Privește &amp; Simte</string>
     <string name="preferences_behaviour">Comportament</string>
     <string name="base_currency">Moneda de bază</string>
     <string name="base_currency_changed">Moneda de bază a fost modificată</string>
@@ -73,6 +72,7 @@
     <string name="account_empty_list">Nu s-a găsit nici un cont. Pentru a crea unul, apasă butonul verde plus.</string>
     <string name="account_balance">Soldul contului</string>
     <string name="account_reconciled_balance">Reglarea balanței</string>
+    <string name="pie_other">Altele</string>
     <string name="delete_account">Șterge contul</string>
     <string name="account_name">Numele contului</string>
     <string name="account_type">Tipul contului</string>
@@ -197,7 +197,6 @@
     <string name="current_year">Anul curent</string>
     <string name="future_transactions">Tranzacţii viitoare</string>
     <string name="show_transaction">Arată tranzacţia</string>
-    <string name="changelog">Jurnalul modificărilor</string>
     <string name="transaction_number">Numărul tranzacţiei</string>
     <string name="widget_summary">Sumar</string>
     <string name="widget_all_accounts">Toate conturile</string>
@@ -210,7 +209,6 @@
     <string name="bi_weekly">Bi-săptămânal</string>
     <string name="monthly">Lunar</string>
     <string name="bi_monthly">Bi-lunar</string>
-    <string name="quaterly">Trimestrial</string>
     <string name="half_year">Semestrial</string>
     <string name="yearly">Anual</string>
     <string name="four_months">Patru-Luni</string>
@@ -264,8 +262,8 @@
     <string name="no_stock_data">Nu există date disponibile despre acțiuni pentru acest cont.</string>
     <string name="month">Luna</string>
     <string name="year">Anul</string>
-    <string name="menu_reports">Rapoarte</string>
     <string name="menu_report_income_vs_expenses">Venituri Vs Cheltuieli</string>
+    <string name="asset_current_value">Valoarea Curentă</string>
     <string name="total">Total</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">De la început</string>
@@ -403,7 +401,6 @@
     <string name="montly_last_bussines_day">Lunar (ultima zi lucrătoare)</string>
     <!-- languages -->
     <string name="locale_application">Limba Aplicației</string>
-    <string name="locale_ar">Arabic</string>
     <string name="transaction_cancel_confirm">Eşti sigur ca vrei să renunți la toate modificările?</string>
     <string name="keep_editing">Continuă să editezi</string>
     <string name="discard">Anulează</string>
@@ -440,7 +437,6 @@
     <string name="update_prices">Actualizează prețurile</string>
     <string name="update_price">Actualizează prețul</string>
     <string name="download_price">Descarcă prețul</string>
-    <string name="edit_price">Editează prețul</string>
     <string name="price_updated">Preț actualizat</string>
     <string name="all_prices_updated">Toate prețurile au fost actualizate.</string>
     <string name="download_complete">Descărcare completă.</string>
@@ -513,7 +509,6 @@
     <string name="watchlist">Pagini urmărite</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Data achiziției</string>
-    <string name="stock_name">Numele acțiunii</string>
     <string name="symbol">Simbol</string>
     <string name="number_of_shares">Număr de acțiuni</string>
     <string name="purchase_price">Preț de cumpărare</string>
@@ -566,7 +561,6 @@
     <string name="budget_name">Nume buget</string>
     <string name="budget_year">Anul bugetar</string>
     <string name="budget_month">Lună buget</string>
-    <string name="copy">Copie</string>
     <string name="app_restart">Aplicația se va închide pentru aplicarea schimbărilor. Vă rugăm să o reporniți.</string>
     <string name="print">Imprimă</string>
     <string name="min_19">Aveți nevoie de cel puțin Android 4.4 pentru a putea imprima documentul.</string>
@@ -604,9 +598,19 @@
     <!-- Warnings -->
     <!-- Errors -->
     <!-- Select database screen -->
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <!-- Settings -->
     <string name="per_database_settings">Per-Baza de date</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Toate conturile</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Jurnalul modificărilor</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

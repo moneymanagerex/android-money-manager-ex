@@ -18,9 +18,12 @@ package com.money.manager.ex.domainmodel;
 
 import android.content.ContentValues;
 
+import org.parceler.Parcel;
+
 /**
  * Attachment model.
  */
+@Parcel
 public class Attachment
     extends EntityBase {
 
@@ -38,12 +41,9 @@ public class Attachment
         super(contentValues);
     }
 
-    public Long getId() {
-        return getLong(ATTACHMENTID);
-    }
-
-    public void setId(Long value) {
-        setLong(Attachment.ATTACHMENTID, value);
+    @Override
+    public String getPrimaryKeyColumn() {
+        return ATTACHMENTID;  // This returns the column name specific to Report
     }
 
     public String getFilename() {

@@ -57,7 +57,7 @@
     <string name="subcategory_21">Ameublement</string>
     <string name="subcategory_22">Autres</string>
     <string name="subcategory_23">Santé</string>
-    <string name="subcategory_24">Soins dentaires</string>
+    <string name="subcategory_24">Dentaire</string>
     <string name="subcategory_25">Opticien</string>
     <string name="subcategory_26">Médecin</string>
     <string name="subcategory_27">Ordonnances</string>
@@ -69,7 +69,7 @@
     <string name="subcategory_33">Hébergement</string>
     <string name="subcategory_34">Tourisme</string>
     <string name="subcategory_35">Impôt sur le revenu</string>
-    <string name="subcategory_36">Taxes du domicile</string>
+    <string name="subcategory_36">Taxe foncière</string>
     <string name="subcategory_37">Facture d\'eau</string>
     <string name="subcategory_38">Autres</string>
     <string name="subcategory_39">Salaire</string>

@@ -17,6 +17,7 @@
 package com.money.manager.ex;
 
 import static timber.log.Timber.plant;
+import timber.log.Timber;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -24,12 +25,13 @@ import android.database.Cursor;
 import android.text.TextUtils;
 import android.widget.TextView;
 
-import androidx.multidex.MultiDexApplication;
+import android.app.Application;
 import androidx.preference.PreferenceManager;
 
 import com.amplitude.android.Amplitude;
 import com.amplitude.android.AmplitudeKt;
 import com.amplitude.android.TrackingOptions;
+import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.Iconics;
 import com.mikepenz.mmex_icon_font_typeface_library.MMXIconFont;
 import com.money.manager.ex.common.MoneyParcelConverter;
@@ -40,6 +42,7 @@ import com.money.manager.ex.core.ioc.MmxComponent;
 import com.money.manager.ex.core.ioc.MmxModule;
 import com.money.manager.ex.database.MmxOpenHelper;
 import com.money.manager.ex.database.QueryAccountBills;
+import com.money.manager.ex.database.SecureDatabasePasswordManager;
 import com.money.manager.ex.log.DebugTree;
 import com.money.manager.ex.log.ScreenTree;
 import com.money.manager.ex.log.SysLogTree;
@@ -55,7 +58,6 @@ import org.parceler.ParcelClass;
 import org.parceler.ParcelClasses;
 
 import java.util.Locale;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import info.javaperformance.money.Money;
@@ -71,7 +73,7 @@ import timber.log.Timber;
         annotation = @Parcel(converter = MoneyParcelConverter.class))
 )
 public class MmexApplication
-    extends MultiDexApplication {
+    extends Application {
 
     static private Amplitude mAmplitude;
     private static MmexApplication appInstance;
@@ -88,8 +90,47 @@ public class MmexApplication
         return mAmplitude;
     }
 
-    public String getPassword () {return this.mPassword;}
-    public void setPassword(String password) { this.mPassword = password ;}
+    public String getPassword() {
+        if (!TextUtils.isEmpty(this.mPassword)) {
+            return this.mPassword;
+        }
+        try {
+            String dbPath = new AppSettings(this).getDatabaseSettings().getDatabasePath();
+            if (!TextUtils.isEmpty(dbPath)) {
+                String savedPassword = SecureDatabasePasswordManager.getInstance(this).getPassword(dbPath);
+                if (!TextUtils.isEmpty(savedPassword)) {
+                    this.mPassword = savedPassword;
+                    return savedPassword;
+                }
+            }
+        } catch (Exception e) {
+            Timber.e(e, "Error loading saved database password");
+        }
+        return "";
+    }
+
+    public void setPassword(String password) {
+        this.mPassword = password;
+        try {
+            String dbPath = new AppSettings(this).getDatabaseSettings().getDatabasePath();
+            if (!TextUtils.isEmpty(dbPath)) {
+                SecureDatabasePasswordManager.getInstance(this).savePassword(dbPath, password);
+            }
+        } catch (Exception e) {
+            Timber.e(e, "Error saving database password");
+        }
+    }
+
+    public void setPassword(String dbPath, String password) {
+        this.mPassword = password;
+        try {
+            if (!TextUtils.isEmpty(dbPath)) {
+                SecureDatabasePasswordManager.getInstance(this).savePassword(dbPath, password);
+            }
+        } catch (Exception e) {
+            Timber.e(e, "Error saving database password for path: %s", dbPath);
+        }
+    }
     public static float getTextSize() {
         return MmexApplication.mTextSize;
     }
@@ -202,8 +243,29 @@ public class MmexApplication
             openHelperAtomicReference = new AtomicReference<>(db);
         } else {
             // close existing db
-           // openHelperAtomicReference.get().close();
+            MmxOpenHelper oldDb = openHelperAtomicReference.get();
+            if (oldDb != null) {
+                try {
+                    oldDb.close();
+                } catch (Exception e) {
+                    Timber.e(e, "Error closing existing database");
+                }
+            }
             openHelperAtomicReference.set(db);
+        }
+    }
+
+    public void closeDatabase() {
+        if (openHelperAtomicReference != null) {
+            MmxOpenHelper openHelper = openHelperAtomicReference.get();
+            if (openHelper != null) {
+                try {
+                    openHelper.close();
+                } catch (Exception e) {
+                    Timber.e(e, "Error closing database helper");
+                }
+            }
+            openHelperAtomicReference.set(null);
         }
     }
 
@@ -222,7 +284,14 @@ public class MmexApplication
 
         if(!TextUtils.isEmpty(language)) {
             try {
-                locale = new Locale(language);
+//                locale = new Locale(language);
+                String[] langpart = language.split("_");
+                if (langpart.length == 3)
+                    locale = new Locale(langpart[0], langpart[1], langpart[2]);
+                else if (langpart.length == 2)
+                    locale = new Locale(langpart[0], langpart[1]);
+                else
+                    locale = new Locale(langpart[0]);
             } catch (Exception e) {
                 Timber.e(e, "parsing locale: %s", language);
             }
@@ -231,7 +300,7 @@ public class MmexApplication
         // in case the above failed
         if (locale == null) {
             // use the default locale.
-            locale = context.getResources().getConfiguration().locale;
+            locale = context.getResources().getConfiguration().getLocales().get(0);
         }
         if (locale == null) {
             locale = Locale.getDefault();
@@ -265,12 +334,14 @@ public class MmexApplication
     }
 
     public String loadUserNameFromDatabase(Context context) {
-        InfoService service = new InfoService(context);
-        String username = service.getInfoValue(InfoKeys.USERNAME);
-
-        String result = TextUtils.isEmpty(username) ? "" : username;
-
-        return result;
+        try {
+            InfoService service = new InfoService(context);
+            String username = service.getInfoValue(InfoKeys.USERNAME);
+            return TextUtils.isEmpty(username) ? "" : username;
+        } catch (Exception e) {
+            Timber.e(e, "Error loading username from database");
+            return "";
+        }
     }
 
     /**
@@ -319,29 +390,32 @@ public class MmexApplication
             where = "LOWER(FAVORITEACCT)='true'";
         }
         QueryAccountBills accountBills = new QueryAccountBills(context);
-        Cursor cursor = context.getContentResolver().query(accountBills.getUri(),
+        try (Cursor cursor = context.getContentResolver().query(accountBills.getUri(),
                 null,
                 where,
                 null,
-                null);
-        if (cursor == null) return 0;
+                null)) {
+            if (cursor == null) return 0;
 
-        // calculate summary
-        while (cursor.moveToNext()) {
-            curTotal = curTotal + cursor.getDouble(cursor.getColumnIndex(QueryAccountBills.TOTALBASECONVRATE));
+            // calculate summary
+            while (cursor.moveToNext()) {
+                curTotal = curTotal + cursor.getDouble(cursor.getColumnIndexOrThrow(QueryAccountBills.TOTALBASECONVRATE));
+            }
         }
-        cursor.close();
 
         return curTotal;
     }
 
     private void registerCustomFonts() {
-        String iconFontPath = "fonts/mmex.ttf";
 
         // Font icons
         Iconics.registerFont(new MMXIconFont());
 
+        // GMD icons
+        Iconics.registerFont(new GoogleMaterial());
+
         // Initialize font icons support.
+        String iconFontPath = "fonts/mmex.ttf";
         FontIconTypefaceHolder.init(getAssets(), iconFontPath);
     }
 }

@@ -45,7 +45,6 @@
     <!--<string name="import_export_failed">Import / Export failed</string>-->
     <!-- preferences -->
     <string name="preferences_general">Všeobecné</string>
-    <string name="preferences_dispaly">Vzhľad</string>
     <string name="preferences_behaviour">Chovanie</string>
     <string name="base_currency">Základná mena</string>
     <string name="base_currency_changed">Základná mena zmenená</string>
@@ -72,6 +71,7 @@
     <string name="account_empty_list">Nebol nájdený žiadny účet. Kliknite na zelené tlačidlo so symbolom plus pre jeho vytvorenie.</string>
     <string name="account_balance">Zostatok na účte</string>
     <string name="account_reconciled_balance">Overený zostatok</string>
+    <string name="pie_other">Ďalší</string>
     <string name="delete_account">Odstrániť účet</string>
     <string name="account_name">Názov účtu</string>
     <string name="account_type">Typ účtu</string>
@@ -196,7 +196,6 @@
     <string name="current_year">Aktuálny rok</string>
     <string name="future_transactions">Budúce transakcie</string>
     <string name="show_transaction">Zobraziť transakciu</string>
-    <string name="changelog">Prehľad zmien</string>
     <string name="transaction_number">Číslo transakcie</string>
     <string name="widget_summary">Celkom</string>
     <string name="widget_all_accounts">Všetky účty</string>
@@ -209,7 +208,6 @@
     <string name="bi_weekly">Raz za 2 týždne</string>
     <string name="monthly">Mesačne</string>
     <string name="bi_monthly">Raz za 2 mesiace</string>
-    <string name="quaterly">Štvrťročne</string>
     <string name="half_year">Polročne</string>
     <string name="yearly">Ročne</string>
     <string name="four_months">Raz za 4 mesiace</string>
@@ -263,8 +261,8 @@
     <string name="no_stock_data">Nie sú dostupné žiadne dáta pre tento účet.</string>
     <string name="month">Mesiac</string>
     <string name="year">Rok</string>
-    <string name="menu_reports">Zostavy</string>
     <string name="menu_report_income_vs_expenses">Príjmy a výdaje</string>
+    <string name="asset_current_value">Súčasná hodnota</string>
     <string name="total">Celkom</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">Za celú dobu</string>
@@ -402,7 +400,6 @@
     <string name="montly_last_bussines_day">Mesačne (posledný pracovný deň)</string>
     <!-- languages -->
     <string name="locale_application">Jazyk aplikácie</string>
-    <string name="locale_ar">Arabský</string>
     <string name="transaction_cancel_confirm">Ste si istý, že chcete zrušiť zmeny?</string>
     <string name="keep_editing">Pokračovať v upravovaní</string>
     <string name="discard">Zrušiť</string>
@@ -438,7 +435,6 @@
     <string name="update_prices">Aktualizovať ceny</string>
     <string name="update_price">Aktualizovať cenu</string>
     <string name="download_price">Stiahnuť cenu</string>
-    <string name="edit_price">Upraviť cenu</string>
     <string name="price_updated">Cena aktualizovaná</string>
     <string name="all_prices_updated">Všetky ceny boli aktualizované.</string>
     <string name="download_complete">Sťahovanie dokončené.</string>
@@ -510,7 +506,6 @@
     <string name="watchlist">Sledované</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Dátum nákupu</string>
-    <string name="stock_name">Názov burzy</string>
     <string name="symbol">Znak</string>
     <string name="number_of_shares">Počet zdieľaní</string>
     <string name="purchase_price">Kúpna cena</string>
@@ -559,7 +554,6 @@
     <string name="budget_name">Názov rozpočtu</string>
     <string name="budget_year">Rok rozpočtu</string>
     <string name="budget_month">Mesiac rozpočtu</string>
-    <string name="copy">Kopírovať</string>
     <string name="app_restart">Aplikácie sa teraz zavrie, aby sa načítali zmeny. Prosím, reštartujte.</string>
     <string name="print">Vytlačiť</string>
     <string name="min_19">Budete potrebovať aspoň Android 4.4, aby ste mohli vytlačiť dokument.</string>
@@ -633,6 +627,7 @@
     <!-- Errors -->
     <string name="remote_file_not_found">Vzdialený súbor nebol nájdený</string>
     <!-- Select database screen -->
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Vybrať jazyk</string>
     <string name="run">Spustiť Money Manager Ex</string>
@@ -643,4 +638,13 @@
     <string name="loan">Pôžička</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Všetky účty</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Prehľad zmien</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

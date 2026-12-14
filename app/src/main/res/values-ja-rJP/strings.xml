@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">全般</string>
     <string name="preferences_perdatabase">データベース単位</string>
-    <string name="preferences_dispaly">ルック &amp; フィール</string>
     <string name="preferences_behaviour">動作</string>
     <string name="base_currency">基本通貨</string>
     <string name="base_currency_changed">基本通貨を変更しました</string>
@@ -73,6 +72,7 @@
     <string name="account_empty_list">口座が見つかりません。作成するには緑のプラスボタンをタップします。</string>
     <string name="account_balance">口座の残高</string>
     <string name="account_reconciled_balance">調整残高</string>
+    <string name="pie_other">その他</string>
     <string name="delete_account">口座を削除</string>
     <string name="account_name">口座名</string>
     <string name="account_type">口座の種類</string>
@@ -197,7 +197,6 @@
     <string name="current_year">今年</string>
     <string name="future_transactions">将来の取引</string>
     <string name="show_transaction">取引を表示</string>
-    <string name="changelog">変更履歴</string>
     <string name="transaction_number">取引番号</string>
     <string name="widget_summary">概要</string>
     <string name="widget_all_accounts">すべての口座</string>
@@ -210,7 +209,6 @@
     <string name="bi_weekly">隔週</string>
     <string name="monthly">毎月</string>
     <string name="bi_monthly">隔月</string>
-    <string name="quaterly">四半期毎</string>
     <string name="half_year">半年毎</string>
     <string name="yearly">毎年</string>
     <string name="four_months">4 ヶ月</string>
@@ -264,8 +262,8 @@
     <string name="no_stock_data">この口座で使用可能な格納データはありません。</string>
     <string name="month">月</string>
     <string name="year">年</string>
-    <string name="menu_reports">レポート</string>
     <string name="menu_report_income_vs_expenses">収入と支出</string>
+    <string name="asset_current_value">現在価値</string>
     <string name="total">合計</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">すべての期間</string>
@@ -403,7 +401,6 @@
     <string name="montly_last_bussines_day">毎月 (最終営業日)</string>
     <!-- languages -->
     <string name="locale_application">アプリケーションの言語</string>
-    <string name="locale_ar">アラビア語</string>
     <string name="transaction_cancel_confirm">変更を破棄してもよろしいですか?</string>
     <string name="keep_editing">編集を続ける</string>
     <string name="discard">破棄</string>
@@ -440,7 +437,6 @@
     <string name="update_prices">価格の更新</string>
     <string name="update_price">価格の更新</string>
     <string name="download_price">ダウンロード価格</string>
-    <string name="edit_price">価格を編集</string>
     <string name="price_updated">価格を更新しました</string>
     <string name="all_prices_updated">すべての価格が更新されました。</string>
     <string name="download_complete">ダウンロードが完了しました。</string>
@@ -513,7 +509,6 @@
     <string name="watchlist">ウォッチリスト</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">購入日</string>
-    <string name="stock_name">銘柄名</string>
     <string name="symbol">シンボル</string>
     <string name="number_of_shares">株式の数</string>
     <string name="purchase_price">購入価格</string>
@@ -566,7 +561,6 @@
     <string name="budget_name">予算名</string>
     <string name="budget_year">予算年度</string>
     <string name="budget_month">予算月</string>
-    <string name="copy">コピー</string>
     <string name="app_restart">変更を適用するためアプリを閉じます。再起動してください。</string>
     <string name="print">印刷</string>
     <string name="min_19">文書を印刷するには、少なくとも Android 4.4 が必要です。</string>
@@ -663,6 +657,7 @@
     <string name="intro_text">Money Manager Ex を使用するには、データベース ファイルにデータを格納する必要があります。以下の利用可能なオプションのいずれかを選択してください。</string>
     <string name="intro_create_db">新しいファイルを作成し、初期設定を行うことができます。</string>
     <string name="intro_open_db">または、お使いのデバイスから既存のファイルを選択できます。</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">言語を選択</string>
     <string name="run">Money Manager Ex を実行</string>
@@ -678,4 +673,13 @@
     <string name="shares_accounts">証券口座</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">すべての口座</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">変更履歴</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

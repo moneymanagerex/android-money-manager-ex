@@ -18,12 +18,11 @@ package com.money.manager.ex.datalayer;
 
 import android.content.Context;
 
-import com.money.manager.ex.Constants;
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.database.ITransactionEntity;
 import com.money.manager.ex.database.WhereStatementGenerator;
 import com.money.manager.ex.domainmodel.AccountTransaction;
-import com.money.manager.ex.utils.MmxDatabaseUtils;
+import com.money.manager.ex.domainmodel.RefType;
 import com.money.manager.ex.utils.MmxDate;
 
 /**
@@ -31,16 +30,30 @@ import com.money.manager.ex.utils.MmxDate;
  * Source: Table Checking Account.
  */
 public class AccountTransactionRepository
-    extends RepositoryBase {
+    extends RepositoryBase<AccountTransaction> {
+
+    public static final String TABLE_NAME = "checkingaccount_v1";
+    private static final String ID_COLUMN = AccountTransaction.TRANSID;
+    private static final String NAME_COLUMN = "";
 
     public AccountTransactionRepository(Context context) {
-        super(context, "checkingaccount_v1", DatasetType.TABLE, "checkingaccount");
+        super(context, TABLE_NAME, DatasetType.TABLE, "checkingaccount", ID_COLUMN, NAME_COLUMN);
+    }
+
+    @Override
+    public AccountTransaction createEntity() {
+        return new AccountTransaction();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
         return new String[] {
-                "TRANSID AS _id", AccountTransaction.TRANSID,
+                ID_COLUMN + " AS _id", AccountTransaction.TRANSID,
                 ITransactionEntity.ACCOUNTID,
                 ITransactionEntity.TOACCOUNTID,
                 ITransactionEntity.PAYEEID,
@@ -53,27 +66,36 @@ public class AccountTransactionRepository
                 ITransactionEntity.TRANSDATE,
                 ITransactionEntity.FOLLOWUPID,
                 ITransactionEntity.TOTRANSAMOUNT,
-                ITransactionEntity.COLOR
+                ITransactionEntity.COLOR,
+                AccountTransaction.LASTUPDATEDTIME
         };
     }
 
-    public AccountTransaction load(long id) {
-        if (id == Constants.NOT_SET) return null;
+    @Override
+    protected RefType refType () {
+        return RefType.TRANSACTION;
+    }
 
-        AccountTransaction tx = (AccountTransaction) first(AccountTransaction.class,
-                getAllColumns(),
-                AccountTransaction.TRANSID + "=?",
-                MmxDatabaseUtils.getArgsForId(id),
-                null);
+    // custom func
 
-        return tx;
+    @Override
+    public AccountTransaction load(Long id) {
+        AccountTransaction txn = super.load(id);
+        if (txn == null) {
+            return null;
+        }
+
+        txn.setAttachments(loadAttachments(id));
+        /// TODO other associated items
+
+        return txn;
     }
 
     public AccountTransaction insert(AccountTransaction entity) {
         entity.contentValues.remove(AccountTransaction.TRANSID);
         entity.contentValues.put(AccountTransaction.LASTUPDATEDTIME, (new MmxDate()).toIsoCombinedString());
 
-        long id = insert(entity.contentValues);
+        long id = this.add(entity);
 
         entity.setId(id);
 
@@ -84,9 +106,32 @@ public class AccountTransactionRepository
         WhereStatementGenerator where = new WhereStatementGenerator();
         where.addStatement(AccountTransaction.TRANSID, "=", item.getId());
 
-        item.setLastUpdatedTime((new MmxDate()).toIsoCombinedString());
+        item.setLastUpdatedTime((new MmxDate()).toIsoString());
 
-        boolean saved = super.update(item, where.getWhere());
-        return saved;
+        return super.update(item, where.getWhere());
+    }
+
+    public boolean isAccountUsed(long accountId) {
+        WhereStatementGenerator where = new WhereStatementGenerator();
+        // transactional accounts
+        where.addStatement(
+                where.concatenateOr(
+                        where.getStatement(ITransactionEntity.ACCOUNTID, "=", accountId),
+                        where.getStatement(ITransactionEntity.TOACCOUNTID, "=", accountId)
+                )
+        );
+
+        // ignore logically deleted transactions
+        where.addStatement("(DELETEDTIME IS NULL OR DELETEDTIME = '')");
+
+        return this.count(where.getWhere(), null) > 0;
+    }
+
+    public boolean isPayeeUsed(long payeeId) {
+        return this.count(ITransactionEntity.PAYEEID + "=? AND DELETEDTIME IS NULL", new String[]{Long.toString(payeeId)}) > 0;
+    }
+
+    public boolean isCategoryUsed(long categoryId) {
+        return this.count(ITransactionEntity.CATEGID + "=? AND DELETEDTIME IS NULL", new String[]{Long.toString(categoryId)}) > 0;
     }
 }

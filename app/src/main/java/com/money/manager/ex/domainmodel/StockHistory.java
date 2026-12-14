@@ -38,6 +38,7 @@ public class StockHistory
     public StockHistory() {
         super();
     }
+    public StockHistory(ContentValues contentValues) { super(contentValues);}
 
     @Override
     public void loadFromCursor(Cursor c) {
@@ -51,8 +52,9 @@ public class StockHistory
         contentValues = in.readParcelable(ContentValues.class.getClassLoader());
     }
 
-    public long getHistId() {
-        return getLong(HISTID);
+    @Override
+    public String getPrimaryKeyColumn() {
+        return StockHistory.HISTID;  // This returns the column name specific to Report
     }
 
     public Date getDate() {

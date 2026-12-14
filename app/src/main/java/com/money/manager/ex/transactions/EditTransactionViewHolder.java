@@ -17,6 +17,7 @@
 
 package com.money.manager.ex.transactions;
 
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -25,9 +26,9 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
-import com.mikepenz.iconics.view.IconicsImageView;
 import com.money.manager.ex.R;
 import com.money.manager.ex.core.UIHelper;
+import com.money.manager.ex.view.RobotoTextView;
 import com.shamanland.fonticon.FontIconView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -39,8 +40,8 @@ import androidx.recyclerview.widget.RecyclerView;
 public class EditTransactionViewHolder {
 
     public TextView dateTextView;
-    public IconicsImageView previousDayButton;
-    public IconicsImageView nextDayButton;
+    public View previousDayButton;
+    public View nextDayButton;
 
     public TextView categoryTextView;
     public TextView txtSelectPayee;
@@ -54,7 +55,7 @@ public class EditTransactionViewHolder {
     public ViewGroup tableRowAmountTo;
     public ViewGroup tableRowAccountTo;
     public TextView accountFromLabel;
-    public IconicsImageView swapAccountButton; //added by velmuruganc
+    public View swapAccountButton; //added by velmuruganc
     public TextView txtToAccount;
     public TextView amountHeaderTextView;
     public TextView amountToHeaderTextView;
@@ -70,12 +71,14 @@ public class EditTransactionViewHolder {
     public RecyclerView recyclerAttachments;
     public TextView tagsListTextView;
     public TextView colorTextView;
+    public RobotoTextView txtTime;
 
     public EditTransactionViewHolder(AppCompatActivity activity) {
         // Initialize views using findViewById
         dateTextView = activity.findViewById(R.id.textViewDate);
         previousDayButton = activity.findViewById(R.id.previousDayButton);
         nextDayButton = activity.findViewById(R.id.nextDayButton);
+        txtTime = activity.findViewById(R.id.textViewTime);
 
         categoryTextView = activity.findViewById(R.id.textViewCategory);
         txtSelectPayee = activity.findViewById(R.id.textViewPayee);

@@ -19,17 +19,21 @@ package com.money.manager.ex.domainmodel;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.DatabaseUtils;
+import android.text.TextUtils;
 
 import com.money.manager.ex.Constants;
 import com.money.manager.ex.core.TransactionTypes;
 import com.money.manager.ex.database.ISplitTransaction;
 import com.money.manager.ex.database.ITransactionEntity;
+import com.money.manager.ex.datalayer.IModificationTraceable;
 import com.money.manager.ex.utils.MmxDate;
 
 import org.parceler.Parcel;
+import org.parceler.ParcelProperty;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Objects;
 
 import info.javaperformance.money.Money;
 import info.javaperformance.money.MoneyFactory;
@@ -40,12 +44,13 @@ import info.javaperformance.money.MoneyFactory;
 @Parcel
 public class AccountTransaction
     extends EntityBase
-    implements ITransactionEntity {
+    implements ITransactionEntity, IModificationTraceable {
 
     public static final String TRANSID = "TRANSID";
     public static final String LASTUPDATEDTIME = "LASTUPDATEDTIME";
 
-    private ArrayList<Taglink> taglinks = null;
+    private ArrayList<Attachment> mAttachments;
+    private ArrayList<TagLink> tagLinks = null;
     private ArrayList<ISplitTransaction> splitTransactions = null;
 
     /**
@@ -67,7 +72,7 @@ public class AccountTransaction
         tx.setCategoryId(categoryId);
         tx.setAmount(amount);
 
-        tx.setAmountTo(MoneyFactory.fromDouble(0));
+        tx.setToAmount(MoneyFactory.fromDouble(0));
 
         return tx;
     }
@@ -75,7 +80,7 @@ public class AccountTransaction
     public AccountTransaction() {
         super();
 
-        setAccountToId(Constants.NOT_SET);
+        setToAccountId(Constants.NOT_SET);
         setCategoryId(Constants.NOT_SET);
         setFollowUpId(Constants.NOT_SET);
     }
@@ -93,12 +98,9 @@ public class AccountTransaction
         DatabaseUtils.cursorDoubleToCursorValues(c, TOTRANSAMOUNT, this.contentValues);
     }
 
-    public Long getId() {
-        return getLong(TRANSID);
-    }
-
-    public void setId(Long id) {
-        setLong(TRANSID, id);
+    @Override
+    public String getPrimaryKeyColumn() {
+        return TRANSID;  // This returns the column name
     }
 
     public boolean hasId() {
@@ -114,17 +116,17 @@ public class AccountTransaction
     }
 
     @Override
-    public Long getAccountToId() {
+    public Long getToAccountId() {
         return getLong(ITransactionEntity.TOACCOUNTID);
     }
 
     @Override
-    public void setAccountToId(Long value) {
+    public void setToAccountId(Long value) {
         setLong(ITransactionEntity.TOACCOUNTID, value);
     }
 
-    public boolean hasAccountTo() {
-        return getAccountToId() != null && getAccountToId() != Constants.NOT_SET;
+    public boolean hasToAccount() {
+        return getToAccountId() != null && getToAccountId() != Constants.NOT_SET;
     }
 
     public Money getAmount() {
@@ -132,25 +134,33 @@ public class AccountTransaction
         if (amount == null) {
             amount = 0D;
         }
-        Money result = MoneyFactory.fromDouble(amount);
-        return result;
+        return MoneyFactory.fromDouble(amount);
     }
 
     public void setAmount(Money value) {
         setMoney(ITransactionEntity.TRANSAMOUNT, value);
     }
 
-    public Money getAmountTo() {
+    public Money getToAmount() {
         Double amount = getDouble(ITransactionEntity.TOTRANSAMOUNT);
         if (amount == null) {
             amount = 0D;
         }
-        Money result = MoneyFactory.fromDouble(amount);
-        return result;
+        return MoneyFactory.fromDouble(amount);
     }
 
-    public void setAmountTo(Money value) {
+    public void setToAmount(Money value) {
         setMoney(ITransactionEntity.TOTRANSAMOUNT, value);
+    }
+
+    public Money getRealSignedAmount() {
+        if ( this.getStatus().equals("V") || this.getTransactionType().equals(TransactionTypes.Transfer) ) {
+            return MoneyFactory.fromDouble(0);
+        } else if (getTransactionType().equals(TransactionTypes.Deposit)) {
+            return getAmount();
+        } else {
+            return getAmount().multiply(-1);
+        }
     }
 
     public Long getCategoryId() {
@@ -171,15 +181,24 @@ public class AccountTransaction
 
     public Date getDate() {
         String dateString = getDateString();
-        return dateString != null
-            ? new MmxDate(dateString).toDate()
-            : null;
+        if (TextUtils.isEmpty(dateString)) {
+            return null;
+        }
+        return MmxDate.parseDate(dateString);
     }
 
+//    public void setDate(Date value) {
+// Probabily we need to use
+//        String dateString = new MmxDate(value).toIsoCombinedString();
+// but this need to be checked because has the timezone inside (so in italy if record at 2025-03-14 at 01am will record 2025-03-13T23:00:00 becouse GMT is +2
+//        String dateString = new MmxDate(value).toIsoDateString()+"T00:00:00";
+//        setString(ITransactionEntity.TRANSDATE, dateString);
+//    }
+    @Override
     public void setDate(Date value) {
-        String dateString = new MmxDate(value).toIsoDateString();
+        String dateString = new MmxDate(value).toIsoCombinedString();
         setString(ITransactionEntity.TRANSDATE, dateString);
-    }
+}
 
     public Long getFollowUpId() {
         return getLong(FOLLOWUPID);
@@ -222,7 +241,7 @@ public class AccountTransaction
     }
 
     public String getTransactionNumber() {
-        return getString(ITransactionEntity.TRANSACTIONNUMBER);
+        return Objects.requireNonNullElse(getString(ITransactionEntity.TRANSACTIONNUMBER),"");
     }
 
     public void setTransactionNumber(String value) {
@@ -240,18 +259,32 @@ public class AccountTransaction
     }
 
     @Override
-    public String getTransactionModel() {
-        return Taglink.REFTYPE_TRANSACTION;
+    public RefType getTransactionModel() {
+        return RefType.TRANSACTION;
     }
 
     @Override
-    public void setTags(ArrayList<Taglink> tags) {
-        taglinks = tags;
+    @ParcelProperty("mAttachments")
+    public void setAttachments(ArrayList<Attachment> attachments) {
+        this.mAttachments = attachments;
     }
 
     @Override
-    public ArrayList<Taglink> getTags() {
-        return taglinks;
+    @ParcelProperty("mAttachments")
+    public ArrayList<Attachment> getAttachments() {
+        return this.mAttachments;
+    }
+
+    @Override
+    @ParcelProperty("tagLinks")
+    public void setTagLinks(ArrayList<TagLink> tagLinks) {
+        this.tagLinks = tagLinks;
+    }
+
+    @Override
+    @ParcelProperty("tagLinks")
+    public ArrayList<TagLink> getTagLinks() {
+        return tagLinks;
     }
 
     @Override
@@ -268,17 +301,23 @@ public class AccountTransaction
     }
 
     @Override
+    @ParcelProperty("splitTransactions")
     public void setSplit(ArrayList<ISplitTransaction> split) {
         splitTransactions = split;
     }
 
     @Override
+    @ParcelProperty("splitTransactions")
     public ArrayList<ISplitTransaction> getSplit() {
         return splitTransactions;
     }
 
     public void setLastUpdatedTime(String value) {
         setString(LASTUPDATEDTIME, value);
+    }
+
+    public MmxDate getLastUpdatedTime() {
+        return MmxDate.fromIso8601(getString(LASTUPDATEDTIME));
     }
 
 //    public void createSplitFromRecurring(ArrayList<SplitRecurringCategory> source) {
@@ -299,7 +338,7 @@ public class AccountTransaction
             scat.setCategoryId(split.getCategoryId());
             scat.setAmount(split.getAmount());
             scat.setNotes(split.getNotes());
-            scat.setTags(Taglink.clearCrossReference(split.getTags()));// clear cros reference for tag
+            scat.setTagLinks(TagLink.clearCrossReference(split.getTagLinks()));// clear cros reference for tag
             splitTransactions.add(scat);
         }
     }

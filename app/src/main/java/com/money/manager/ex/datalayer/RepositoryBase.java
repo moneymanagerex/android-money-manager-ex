@@ -31,10 +31,19 @@ import com.money.manager.ex.Constants;
 import com.money.manager.ex.MmxContentProvider;
 import com.money.manager.ex.database.Dataset;
 import com.money.manager.ex.database.DatasetType;
+import com.money.manager.ex.domainmodel.Attachment;
 import com.money.manager.ex.domainmodel.EntityBase;
+import com.money.manager.ex.domainmodel.RefType;
+import com.money.manager.ex.domainmodel.TagLink;
+import com.money.manager.ex.sync.SyncManager;
+import com.money.manager.ex.utils.MmxDatabaseUtils;
+
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 import timber.log.Timber;
 
@@ -44,13 +53,18 @@ import timber.log.Timber;
 public abstract class RepositoryBase<T extends EntityBase>
     extends Dataset {
 
-    public RepositoryBase(Context context, String source, DatasetType type, String basePath) {
+    private static final AtomicLong lastId = new AtomicLong(0);
+    private final Context context;
+    protected final String idColumn;
+    protected final String nameColumn;
+
+    public RepositoryBase(Context context, String source, DatasetType type, String basePath, String idColumn, String nameColumn) {
         super(source, type, basePath);
 
         this.context = context.getApplicationContext();
+        this.idColumn = idColumn;
+        this.nameColumn = nameColumn;
     }
-
-    private final Context context;
 
     public long count(String selection, String[] args) {
         Cursor c = openCursor(null, selection, args);
@@ -72,76 +86,102 @@ public abstract class RepositoryBase<T extends EntityBase>
 
     public Cursor openCursor(String[] projection, String selection, String[] args, String sort) {
         try {
-            Cursor cursor = getContext().getContentResolver().query(getUri(),
-                projection,
-                selection,
-                args,
-                sort);
-            return cursor;
+            return getContext().getContentResolver().query(getUri(),
+                    projection,
+                    selection,
+                    args,
+                    sort);
         } catch (SQLiteDiskIOException ex) {
             Timber.e(ex, "querying database");
             return null;
         }
     }
 
+    // CRUD - C
     public long add(EntityBase entity) {
-//        if (entity.getId() == null || entity.getId() == Constants.NOT_SET)
-//            entity.setId(newId());
+        if (entity.getId() == null || entity.getId() == Constants.NOT_SET)
+            entity.setId(newId());
         return insert(entity.contentValues);
+    }
+
+    // CRUD - R
+    public T load(Long id) {
+        if (id == null || id == Constants.NOT_SET) return null;
+
+        return first(
+                getAllColumns(),
+                idColumn + "=?", MmxDatabaseUtils.getArgsForId(id),
+                null);
+    }
+
+    public T loadByName(String name) {
+        return first(getAllColumns(), nameColumn + " = ?", new String[]{name}, null);
+    }
+
+    public long loadIdByName(String name) {
+        return Optional.ofNullable(loadByName(name))
+                .map(EntityBase::getId)
+                .orElse(Constants.NOT_SET);
+    }
+
+    public List<T> loadAll() {
+        return query(new Select(getAllColumns()));
+    }
+
+    // CURD - U
+    public boolean save(T entity) {
+        Long id = entity.getId();
+        if (id == null || id == Constants.NOT_SET)
+            return add(entity) > 0; // upsert?
+        return update(entity, idColumn + "=?", MmxDatabaseUtils.getArgsForId(id));
     }
 
     /**
      * Fetch only the first result
-     * @param resultType
+     *
      * @param projection
      * @param selection
      * @param args
-     * @param sort Sort order to apply to the query results from which the first will be returned.
+     * @param sort       Sort order to apply to the query results from which the first will be returned.
      * @return
      */
-    public T first(Class<T> resultType, String[] projection, String selection, String[] args, String sort) {
+    public T first(String[] projection, String selection, String[] args, String sort) {
+        Cursor c = null;
         T entity = null;
 
         try {
-            Cursor c = openCursor(projection, selection, args, sort);
-            if (c == null) return null;
-
-            if (c.moveToNext()) {
-                try {
-                    entity = resultType.newInstance();
-                    //resultType.cast(entity);
-                    entity.loadFromCursor(c);
-                } catch (Exception e) {
-                    Timber.e(e, "creating %s", resultType.getName());
-                }
+            c = openCursor(projection, selection, args, sort);
+            if (c != null && c.moveToNext()) {
+                entity = createEntity();
+                entity.loadFromCursor(c);
             }
-            c.close();
-        } catch (Exception ex) {
-            Timber.e(ex, "fetching first record");
+        } catch (Exception e) {
+            Timber.e(e, "Error fetching first record of %s", this.getSource());
+        } finally {
+            if (c != null) c.close();
         }
 
         return entity;
     }
 
-    public List<T> query(Class<T> resultType, Select query) {
-        // String[] projection, String selection, String[] args, String sort
-        Cursor c = openCursor(query.projection, query.selection, query.selectionArgs, query.sort);
-        if (c == null) return null;
-
+    public List<T> query(Select query) {
         List<T> results = new ArrayList<>();
-        //T entity = null;
+        Cursor c = null;
 
-        while (c.moveToNext()) {
-            try {
-                T entity = resultType.newInstance();
-                entity.loadFromCursor(c);
-
-                results.add(entity);
-            } catch (Exception e) {
-                Timber.e(e, "creating %s", resultType.getName());
+        try {
+            c = openCursor(query.projection, query.selection, query.selectionArgs, query.sort);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    T entity = createEntity();
+                    entity.loadFromCursor(c);
+                    results.add(entity);
+                }
             }
+        } catch (Exception e) {
+            Timber.e(e, "Error querying %s", getUri());
+        } finally {
+            if (c != null) c.close();
         }
-        c.close();
 
         return results;
     }
@@ -153,69 +193,79 @@ public abstract class RepositoryBase<T extends EntityBase>
     }
 
     long newId() {
-        long ticks =  (System.currentTimeMillis());
+        long now = System.currentTimeMillis() * 1_000;
+        long id;
 
-        long randomSuffix = (long) (Math.random() * 1000);
-
-        long id = (ticks * 1_000) + randomSuffix;
-
-        if (id < 0) {
-            throw new IllegalArgumentException("Generated ID exceeds long range");
-        }
+        do {
+            long last = lastId.get();
+            id = Math.max(now, last + 1);
+        } while (!lastId.compareAndSet(lastId.get(), id));
 
         return id;
     }
 
     /**
      * Generic insert method.
+     * Called only internally.
+     *
+     * @param values The content values to insert (without "_id" field).
+     * @return The ID of the inserted record, or {@link Constants#NOT_SET} if the insertion fails.
      */
-    protected long insert(ContentValues values) {
-        // sanitize
-        values.remove("_id");
+    private long insert(ContentValues values) {
+        if (values.containsKey("_id")) {
+            values.remove("_id");
+        }
 
         Uri insertUri = getContext().getContentResolver().insert(this.getUri(), values);
-        if (insertUri == null) return Constants.NOT_SET;
+        if (insertUri == null) {
+            Timber.e("Insert failed for values: %s", values);
+            return Constants.NOT_SET;
+        }
 
-        long id = ContentUris.parseId(insertUri);
-
-        return id;
+        return ContentUris.parseId(insertUri);
     }
 
-    protected List<T> query(Class<T> resultType, String selection) {
+    protected List<T> query(String selection) {
         Select query = new Select().where(selection);
-        return query(resultType, query);
+        return query(query);
     }
 
     /**
      * Generic update method.
-     * @param entity    Entity values to store.
-     * @param where     Condition for entity selection.
-     * @return  Boolean indicating whether the operation was successful.
+     *
+     * @param entity Entity values to store.
+     * @param where  Condition for entity selection.
+     * @return Boolean indicating whether the operation was successful.
      */
     protected boolean update(EntityBase entity, String where) {
         return update(entity, where, new String[0]);
     }
 
     protected boolean update(EntityBase entity, String where, String[] selectionArgs) {
-        boolean result = false;
-
         ContentValues values = entity.contentValues;
-        // remove "_id" from the values.
         values.remove("_id");
 
-        long updateResult = getContext().getContentResolver().update(this.getUri(),
-                values,
-                where,
-                selectionArgs
-        );
-
-        if (updateResult != 0) {
-            result = true;
+        int rowsAffected = getContext().getContentResolver().update(this.getUri(), values, where, selectionArgs);
+        if (rowsAffected > 0) {
+            return true;
         } else {
-            Timber.w("update failed, %s, values: %s", this.getUri(), entity.contentValues);
+            Timber.w("Update failed, URI: %s, Values: %s", this.getUri(), values);
+            return false;
         }
+    }
 
-        return  result;
+    public boolean delete(Long id) {
+        if (id == Constants.NOT_SET) return false;
+
+        long result = delete(idColumn + "=?", MmxDatabaseUtils.getArgsForId(id));
+        return result > 0;
+    }
+
+    protected long delete(String where, String[] args) {
+        return getContext().getContentResolver().delete(this.getUri(),
+                where,
+                args
+        );
     }
 
     /**
@@ -223,40 +273,85 @@ public abstract class RepositoryBase<T extends EntityBase>
      * Ref:
      * http://www.grokkingandroid.com/better-performance-with-contentprovideroperation/
      * http://www.grokkingandroid.com/android-tutorial-using-content-providers/
+     *
      * @param entities array of entities to update in a transaction
      * @return results of the bulk update
      */
     protected ContentProviderResult[] bulkUpdate(EntityBase[] entities) {
         ArrayList<ContentProviderOperation> operations = new ArrayList<>();
 
-        ContentProviderResult[] results = null;
+        for (EntityBase entity : entities) {
+            ContentProviderOperation op = ContentProviderOperation.newUpdate(this.getUri())
+                    .withValues(entity.contentValues)
+                    .build();
+            operations.add(op);
+        }
+
+        if (operations.isEmpty()) return null;
+
         try {
-            results = getContext().getContentResolver()
-                .applyBatch(MmxContentProvider.getAuthority(), operations);
+            return getContext().getContentResolver()
+                    .applyBatch(MmxContentProvider.getAuthority(), operations);
         } catch (RemoteException | OperationApplicationException e) {
             Timber.e(e, "bulk updating");
+            return null;
         }
-        return results;
-    }
-
-    protected long delete(String where, String[] args) {
-        long result = getContext().getContentResolver().delete(this.getUri(),
-            where,
-            args
-        );
-        return result;
     }
 
     protected ContentProviderResult[] bulkDelete(List<Integer> ids) {
         ArrayList<ContentProviderOperation> operations = new ArrayList<>();
 
-        ContentProviderResult[] results = null;
-        try {
-            results = getContext().getContentResolver()
-                .applyBatch(MmxContentProvider.getAuthority(), operations);
-        } catch (RemoteException | OperationApplicationException e) {
-            Timber.e(e, "bulk updating");
+        for (Integer id : ids) {
+            ContentProviderOperation op = ContentProviderOperation.newDelete(this.getUri())
+                    .withSelection("_id = ?", new String[]{String.valueOf(id)})
+                    .build();
+            operations.add(op);
         }
-        return results;
+
+        if (operations.isEmpty()) return null;
+
+        try {
+            return getContext().getContentResolver()
+                    .applyBatch(MmxContentProvider.getAuthority(), operations);
+        } catch (RemoteException | OperationApplicationException e) {
+            Timber.e(e, "bulk deleting");
+            return null;
+        }
+    }
+
+    public abstract T createEntity();
+
+    public String getTableName() {
+        return getSource();
+    }
+
+    protected RefType refType() {
+        throw new UnsupportedOperationException("refType() method is not supported in this subclass.");
+    }
+
+    public ArrayList<Attachment> loadAttachments(long id) {
+        AttachmentRepository repo = new AttachmentRepository(getContext());
+        return repo.loadByRef(id, refType());
+    }
+
+    public ArrayList<TagLink> loadTagLinks(long id) {
+        TaglinkRepository repo = new TaglinkRepository(getContext());
+        return repo.loadByRef(id, refType());
+    }
+
+    /**
+     * Adds PocketBase sync columns to the provided columns array if cloud sync is enabled.
+     * @param columns The base columns array.
+     * @return The updated columns array.
+     */
+    protected String[] addPbColumnsIfNeeded(String[] columns) {
+        if (SyncManager.isCloudSyncEnabled()) {
+            return ArrayUtils.addAll(columns,
+                    EntityBase.PB_ID,
+                    EntityBase.PB_UPDATED_AT,
+                    EntityBase.PB_IS_DIRTY
+            );
+        }
+        return columns;
     }
 }

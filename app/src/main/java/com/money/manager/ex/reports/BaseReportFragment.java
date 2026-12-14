@@ -16,38 +16,34 @@
  */
 package com.money.manager.ex.reports;
 
-import android.app.AlertDialog;
 import android.database.Cursor;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.DatePicker;
 
+import androidx.annotation.NonNull;
+import androidx.core.view.MenuHost;
+import androidx.core.view.MenuProvider;
 import androidx.cursoradapter.widget.CursorAdapter;
+import androidx.lifecycle.Lifecycle;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.content.Loader;
 
-import com.money.manager.ex.MmexApplication;
 import com.money.manager.ex.R;
 import com.money.manager.ex.common.BaseListFragment;
 import com.money.manager.ex.common.MmxCursorLoader;
-import com.money.manager.ex.core.InfoKeys;
 import com.money.manager.ex.database.SQLDataSet;
 import com.money.manager.ex.database.QueryAllData;
 import com.money.manager.ex.datalayer.Select;
-import com.money.manager.ex.servicelayer.InfoService;
 import com.money.manager.ex.settings.AppSettings;
+import com.money.manager.ex.settings.LookAndFeelSettings;
 import com.money.manager.ex.utils.MmxDate;
-import com.money.manager.ex.utils.MmxDateTimeUtils;
 
 import java.util.Date;
+import java.util.List;
 
-import javax.inject.Inject;
-
-import dagger.Lazy;
 import timber.log.Timber;
 
 public abstract class BaseReportFragment
@@ -59,8 +55,12 @@ public abstract class BaseReportFragment
     protected static final String KEY_WHERE_CLAUSE = "PayeeReportFragment:WhereClause";
     protected static final String KEY_FROM_DATE = "PayeeReportFragment:FromDate";
     protected static final String KEY_TO_DATE = "PayeeReportFragment:ToDate";
+    protected static final int ACCOUNT_FILTER_DEFAULT_MODE = R.id.menu_account_filter_open;
 
-    @Inject Lazy<MmxDateTimeUtils> dateTimeUtilsLazy;
+    @Override
+    protected boolean isFabAutoToggleEnabled() {
+        return false;
+    }
 
     protected int mItemSelected = R.id.menu_all_time;
     protected String mWhereClause = null;
@@ -68,18 +68,11 @@ public abstract class BaseReportFragment
     protected Date mDateTo = null;
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        MmexApplication.getApp().iocComponent.inject(this);
-    }
-
-    @Override
     public void onActivityCreated(Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
 
         //set list view
-        setHasOptionsMenu(true);
+        // setHasOptionsMenu(true);
         setEmptyText(getString(R.string.no_data));
         setListShown(false);
 
@@ -95,25 +88,96 @@ public abstract class BaseReportFragment
                 String dateToString = savedInstanceState.getString(KEY_TO_DATE);
                 mDateTo = new MmxDate(dateToString).toDate();
             }
+        } else {
+            restorePeriodSelectionFromPreferences();
         }
+
+        mWhereClause = ReportDateRangeSupport.buildWhereClause(mDateFrom, mDateTo, QueryAllData.Date);
         //start loader
         startLoader(savedInstanceState);
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        //inflate menu
-        inflater.inflate(R.menu.menu_report, menu);
-        inflater.inflate(R.menu.menu_period_picker, menu);
-        //checked item
-        MenuItem item = menu.findItem(mItemSelected);
-        if (item != null) {
-            item.setChecked(true);
-        }
-    }
+    protected void addCustomMenuProviders(MenuHost menuHost) {
+        menuHost.addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_report, menu);
+                menuInflater.inflate(R.menu.menu_period_picker, menu);
 
-    // Loader events
+                if (isPeriodPickerActionVisible()) {
+                    MenuItem periodItem = menu.findItem(R.id.menu_period);
+                    if (periodItem != null) {
+                        periodItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+                    }
+                }
+
+                if (isAccountFilterEnabled() && menu.findItem(R.id.menu_account_filter) == null) {
+                    menuInflater.inflate(R.menu.menu_report_account_filter, menu);
+
+                    int selectedMode = getAccountFilterMode();
+                    MenuItem selectedItem = menu.findItem(selectedMode);
+                    if (selectedItem != null) {
+                        selectedItem.setChecked(true);
+                    }
+                }
+
+                MenuItem item = menu.findItem(mItemSelected);
+                if (item != null) {
+                    item.setChecked(true);
+                }
+
+                old_onCreateOptionsMenu(menu, menuInflater);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                int itemId = menuItem.getItemId();
+
+                if (isAccountFilterEnabled() && isAccountFilterMenuItem(itemId)) {
+                    menuItem.setChecked(true);
+                    saveAccountFilterMode(itemId);
+
+                    if (itemId == R.id.menu_account_filter_custom) {
+                        showAccountSelectionDialog();
+                    } else {
+                        onAccountFilterChanged();
+                    }
+                    return true;
+                }
+
+                if (itemId == R.id.menu_all_time) {
+                    mDateFrom = null;
+                    mDateTo = null;
+                } else if (itemId == R.id.menu_custom_dates) {
+                    menuItem.setChecked(true);
+                    mItemSelected = itemId;
+                    showDialogCustomDates();
+                    return true;
+                } else {
+                    com.money.manager.ex.core.DateRange dateRange = ReportDateRangeSupport.resolveDateRange(requireContext(), itemId);
+                    if (dateRange == null) {
+                        return false;
+                    }
+                    mDateFrom = dateRange.dateFrom;
+                    mDateTo = dateRange.dateTo;
+                    Timber.v("Date range from: " + mDateFrom + " to: " + mDateTo);
+                }
+
+                String whereClause = ReportDateRangeSupport.buildWhereClause(mDateFrom, mDateTo, QueryAllData.Date);
+
+                menuItem.setChecked(true);
+                mItemSelected = itemId;
+                savePeriodSelection();
+
+                Bundle args = new Bundle();
+                args.putString(KEY_WHERE_CLAUSE, whereClause);
+                startLoader(args);
+
+                return true;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
 
     @Override
     public Loader<Cursor> onCreateLoader(int id, Bundle args) {
@@ -151,86 +215,6 @@ public abstract class BaseReportFragment
                 setListShownNoAnimation(true);
             }
         }
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-//        MmxDateTimeUtils dateUtils = dateTimeUtilsLazy.get();
-        MmxDate dateTime = MmxDate.newDate();
-
-        int itemId = item.getItemId();
-
-        if (itemId == R.id.menu_current_month) {
-            mDateFrom = dateTime.firstDayOfMonth().toDate();
-            mDateTo = dateTime.lastDayOfMonth().toDate();
-        } else if (itemId == R.id.menu_last_month) {
-            mDateFrom = dateTime.minusMonths(1).firstDayOfMonth().toDate();
-            mDateTo = dateTime.lastDayOfMonth().toDate();
-        } else if (itemId == R.id.menu_last_30_days) {
-            mDateTo = dateTime.toDate();
-            mDateFrom = dateTime.minusDays(30).toDate();
-        } else if (itemId == R.id.menu_current_year) {
-            mDateFrom = dateTime.firstMonthOfYear().firstDayOfMonth().toDate();
-            mDateTo = dateTime.lastMonthOfYear().lastDayOfMonth().toDate();
-        } else if (itemId == R.id.menu_last_year) {
-            mDateFrom = dateTime.minusYears(1)
-                    .firstMonthOfYear()
-                    .firstDayOfMonth()
-                    .toDate();
-            mDateTo = dateTime.lastMonthOfYear().lastDayOfMonth().toDate();
-// issue #1790 - handling financial year
-        } else if (itemId == R.id.menu_current_fin_year ||
-                   itemId == R.id.menu_last_fin_year) {
-            InfoService infoService = new InfoService(getActivity());
-            int financialYearStartDay = Integer.valueOf(infoService.getInfoValue(InfoKeys.FINANCIAL_YEAR_START_DAY, "1"));
-            int financialYearStartMonth = Integer.valueOf(infoService.getInfoValue(InfoKeys.FINANCIAL_YEAR_START_MONTH, "1"))-1;
-            if (financialYearStartMonth < 0) financialYearStartMonth = 0;
-            MmxDate newDate = MmxDate.newDate();
-            newDate.setDate(financialYearStartDay);
-            newDate.setMonth(financialYearStartMonth);
-            if (newDate.toDate().after(dateTime.toDate())) {
-                // today is not part of current financial year, so we need to go back on year
-                newDate.minusYears(1);
-            }
-            // right now newDAte is start of current fiscal year
-            if (itemId == R.id.menu_last_fin_year) {
-                newDate.minusYears(1);
-            }
-            mDateFrom = newDate.toDate();
-            mDateTo = newDate.addYear(1).minusDays(1).toDate();
-            Timber.v("FISCAL YEAR from: " + mDateFrom.toString() + " to: " + mDateTo.toString());
-        } else if (itemId == R.id.menu_all_time) {
-            mDateFrom = null;
-            mDateTo = null;
-        } else if (itemId == R.id.menu_custom_dates) {
-            // Check item
-            item.setChecked(true);
-            mItemSelected = itemId;
-            // Show custom dates dialog
-            showDialogCustomDates();
-            return true;
-        } else {
-            return super.onOptionsItemSelected(item);
-        }
-
-        String whereClause = null;
-        if (mDateFrom != null && mDateTo != null) {
-            whereClause = QueryAllData.Date + " >= '" + new MmxDate(mDateFrom).toIsoDateString() +
-                "' AND " + QueryAllData.Date + " <= '" + new MmxDate(mDateTo).toIsoDateString() + "'";
-        }
-
-        //check item
-        item.setChecked(true);
-        mItemSelected = item.getItemId();
-
-        //compose bundle
-        Bundle args = new Bundle();
-        args.putString(KEY_WHERE_CLAUSE, whereClause);
-
-        //starts loader
-        startLoader(args);
-
-        return true;
     }
 
     @Override
@@ -275,37 +259,123 @@ public abstract class BaseReportFragment
         return mWhereClause;
     }
 
+    protected boolean isAccountFilterEnabled() {
+        return true;
+    }
+
+    protected boolean isPeriodPickerActionVisible() {
+        return true;
+    }
+
+    protected String getAccountFilterModePrefKey() {
+        return getClass().getSimpleName() + ":FilterMode";
+    }
+
+    protected String getAccountFilterCustomPrefKey() {
+        return getClass().getSimpleName() + ":FilterCustom";
+    }
+
+    protected String getPeriodSelectionPrefKey() {
+        return getClass().getSimpleName() + ":PeriodSelection";
+    }
+
+    protected String getPeriodFromDatePrefKey() {
+        return getClass().getSimpleName() + ":PeriodFromDate";
+    }
+
+    protected String getPeriodToDatePrefKey() {
+        return getClass().getSimpleName() + ":PeriodToDate";
+    }
+
+    protected String getAccountFilterSelection(String accountIdColumn) {
+        LookAndFeelSettings settings = new AppSettings(requireContext()).getLookAndFeelSettings();
+        int mode = getAccountFilterMode();
+        return AccountFilterSupport.getSelectionForAccountIdColumn(
+                mode, settings, getAccountFilterCustomPrefKey(), accountIdColumn);
+    }
+
+    protected void onAccountFilterChanged() {
+        startLoader(new Bundle());
+    }
+
+    private boolean isAccountFilterMenuItem(int itemId) {
+        return AccountFilterSupport.isAccountFilterMenuItem(itemId);
+    }
+
+    private int getAccountFilterMode() {
+        LookAndFeelSettings settings = new AppSettings(requireContext()).getLookAndFeelSettings();
+        return AccountFilterSupport.getFilterMode(settings, getAccountFilterModePrefKey(), ACCOUNT_FILTER_DEFAULT_MODE);
+    }
+
+    private void saveAccountFilterMode(int mode) {
+        LookAndFeelSettings settings = new AppSettings(requireContext()).getLookAndFeelSettings();
+        AccountFilterSupport.saveFilterMode(settings, getAccountFilterModePrefKey(), mode);
+    }
+
+    private void showAccountSelectionDialog() {
+        LookAndFeelSettings settings = new AppSettings(requireContext()).getLookAndFeelSettings();
+        AccountFilterSupport.showAndPersistAccountSelectionDialog(
+                requireContext(), settings, getAccountFilterCustomPrefKey(), this::onAccountFilterChanged);
+    }
+
     private void showDialogCustomDates() {
-        // Assuming mDateFrom, mDateTo, and KEY_WHERE_CLAUSE are class variables
+        ReportDateRangeSupport.showCustomDateDialog(requireContext(), mDateFrom, mDateTo, (fromDate, toDate) -> {
+            mDateFrom = fromDate;
+            mDateTo = toDate;
+            savePeriodSelection();
+            String whereClause = ReportDateRangeSupport.buildWhereClause(mDateFrom, mDateTo, QueryAllData.Date);
+            Bundle args = new Bundle();
+            args.putString(KEY_WHERE_CLAUSE, whereClause);
+            startLoader(args);
+        });
+    }
 
-        // Inflate the custom view
-        View dialogView = LayoutInflater.from(getActivity()).inflate(R.layout.dialog_choose_date_report, null);
-        DatePicker fromDatePicker = dialogView.findViewById(R.id.datePickerFromDate);
-        DatePicker toDatePicker = dialogView.findViewById(R.id.datePickerToDate);
+    private void restorePeriodSelectionFromPreferences() {
+        LookAndFeelSettings settings = new AppSettings(requireContext()).getLookAndFeelSettings();
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
-        builder.setView(dialogView)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    mDateFrom = dateTimeUtilsLazy.get().from(fromDatePicker);
-                    mDateTo = dateTimeUtilsLazy.get().from(toDatePicker);
+        String selectionValue = settings.get(getPeriodSelectionPrefKey(), Integer.toString(R.id.menu_all_time));
+        try {
+            mItemSelected = Integer.parseInt(selectionValue);
+        } catch (Exception ignored) {
+            mItemSelected = R.id.menu_all_time;
+        }
 
-                    String whereClause =
-                            QueryAllData.Date + ">='" + new MmxDate(mDateFrom).toIsoDateString() +
-                                    "' AND " +
-                                    QueryAllData.Date + "<='" + new MmxDate(mDateTo).toIsoDateString() + "'";
+        String fromDateString = settings.get(getPeriodFromDatePrefKey(), "");
+        if (!fromDateString.trim().isEmpty()) {
+            try {
+                mDateFrom = new MmxDate(fromDateString).toDate();
+            } catch (Exception ignored) {
+                mDateFrom = null;
+            }
+        }
 
-                    Bundle args = new Bundle();
-                    args.putString(KEY_WHERE_CLAUSE, whereClause);
+        String toDateString = settings.get(getPeriodToDatePrefKey(), "");
+        if (!toDateString.trim().isEmpty()) {
+            try {
+                mDateTo = new MmxDate(toDateString).toDate();
+            } catch (Exception ignored) {
+                mDateTo = null;
+            }
+        }
 
-                    startLoader(args);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-        // set date if is null
-        if (mDateFrom == null) mDateFrom = new MmxDate().today().toDate();
-        if (mDateTo == null) mDateTo = new MmxDate().today().toDate();
+        if (mItemSelected != R.id.menu_all_time && mItemSelected != R.id.menu_custom_dates) {
+            com.money.manager.ex.core.DateRange dateRange =
+                    ReportDateRangeSupport.resolveDateRange(requireContext(), mItemSelected);
+            if (dateRange != null) {
+                mDateFrom = dateRange.dateFrom;
+                mDateTo = dateRange.dateTo;
+            } else {
+                mItemSelected = R.id.menu_all_time;
+                mDateFrom = null;
+                mDateTo = null;
+            }
+        }
+    }
 
-        dateTimeUtilsLazy.get().setDatePicker(mDateFrom, fromDatePicker);
-        dateTimeUtilsLazy.get().setDatePicker(mDateTo, toDatePicker);
+    private void savePeriodSelection() {
+        LookAndFeelSettings settings = new AppSettings(requireContext()).getLookAndFeelSettings();
+        settings.set(getPeriodSelectionPrefKey(), Integer.toString(mItemSelected));
+        settings.set(getPeriodFromDatePrefKey(), mDateFrom == null ? "" : new MmxDate(mDateFrom).toIsoDateString());
+        settings.set(getPeriodToDatePrefKey(), mDateTo == null ? "" : new MmxDate(mDateTo).toIsoDateString());
     }
 }

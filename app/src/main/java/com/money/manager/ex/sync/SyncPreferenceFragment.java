@@ -62,6 +62,7 @@ public class SyncPreferenceFragment
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getActivity().setTitle(R.string.synchronization);
 
         MmexApplication.getApp().iocComponent.inject(this);
     }
@@ -142,39 +143,50 @@ public class SyncPreferenceFragment
 
         viewHolder.download.setOnPreferenceClickListener(preference -> {
             DatabaseMetadata currentDb = getDatabases().getCurrent();
+            if (currentDb == null) {
+                Toast.makeText(getContext(), R.string.remote_unavailable, Toast.LENGTH_SHORT).show();
+                return false;
+            }
 
             SyncManager sync = new SyncManager(getContext());
             if (sync.canSync()) {
                 boolean isLocalModified = currentDb.isLocalFileChanged();
 
-                String message = String.format(
-                        "Local file changes indicator: %s.\n" +
-                                "Downloading will overwrite your local version.\nDo you want to continue?"
+                String message = String.format(getString(R.string.local_file_change) +"%s.\n" + getString(R.string.msg_downloading_overwrite)
                         , isLocalModified);
-
-                showConfirmDialog("Download Warning", message, this::forceDownload);
+                showConfirmDialog(getString(R.string.download_warning), message, this::forceDownload);
             } else {
                 Toast.makeText(getContext(), R.string.remote_unavailable, Toast.LENGTH_SHORT).show();
             }
             return false;
         });
 
-        // Upload.
+        // fix #2997.
+        // as workarround simply disable button if cloudsync.
+        // in future evaluate download and upload as force sync
+        if (SyncManager.isCloudSyncEnabled()) {
+            viewHolder.upload.setEnabled(false);
+            viewHolder.download.setEnabled(false);
+        }
 
+        // Upload.
         viewHolder.upload.setOnPreferenceClickListener(preference -> {
             DatabaseMetadata currentDb = getDatabases().getCurrent();
+            if (currentDb == null) {
+                Toast.makeText(getContext(), R.string.remote_unavailable, Toast.LENGTH_SHORT).show();
+                return false;
+            }
 
             SyncManager sync = new SyncManager(getContext());
             if (sync.canSync()) {
                 boolean isRemoteModified = currentDb.isRemoteFileChanged(getContext());
 
                 String message = String.format(
-                        "Remote file changes indicator: %s.\n" +
-                                "Uploading will overwrite your remote version.\nDo you want to continue?"
+                        getString(R.string.remote_file_change)+ "%s.\n" + getString(R.string.msg_uploading_overwrite)
                         , isRemoteModified);
-                showConfirmDialog("Upload Warning",message,this::forceUpload);
+                showConfirmDialog(getString(R.string.upload_warning),message,this::forceUpload);
             } else {
-                Toast.makeText(getContext(), "Remote file unavailable.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), R.string.remote_unavailable, Toast.LENGTH_SHORT).show();
             }
             return false;
         });
@@ -209,8 +221,8 @@ public class SyncPreferenceFragment
         new AlertDialog.Builder(getActivity())
                 .setTitle(title)
                 .setMessage(message)
-                .setPositiveButton("Continue", (dialog, which) -> onConfirm.run())
-                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton(R.string.btn_continue, (dialog, which) -> onConfirm.run())
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss())
                 .show();
     }
 }

@@ -46,7 +46,6 @@
     <!-- preferences -->
     <string name="preferences_general">Umum</string>
     <string name="preferences_perdatabase">Per Basis Data</string>
-    <string name="preferences_dispaly">Tampilan &amp; Nuansa</string>
     <string name="preferences_behaviour">Perilaku</string>
     <string name="base_currency">Mata uang dasar</string>
     <string name="base_currency_changed">Mata uang dasar diubah</string>
@@ -73,6 +72,7 @@
     <string name="account_empty_list">Tidak ada akun ditemukan. Ketuk tombol tambah hijau untuk membuat baru.</string>
     <string name="account_balance">Saldo Akun</string>
     <string name="account_reconciled_balance">Saldo yang direkonsiliasi</string>
+    <string name="pie_other">Lain</string>
     <string name="delete_account">Hapus Akun</string>
     <string name="account_name">Nama akun</string>
     <string name="account_type">Jenis akun</string>
@@ -197,7 +197,6 @@
     <string name="current_year">Tahun ini</string>
     <string name="future_transactions">Transaksi masa depan</string>
     <string name="show_transaction">Tunjukkan transaksi</string>
-    <string name="changelog">Catatan perubahan</string>
     <string name="transaction_number">Nomor transaksi</string>
     <string name="widget_summary">Ringkasan</string>
     <string name="widget_all_accounts">Semua akun</string>
@@ -210,7 +209,6 @@
     <string name="bi_weekly">Dwi-mingguan</string>
     <string name="monthly">Bulanan</string>
     <string name="bi_monthly">Dwi-bulanan</string>
-    <string name="quaterly">Kuartal</string>
     <string name="half_year">Setengah-Tahunan</string>
     <string name="yearly">Tahunan</string>
     <string name="four_months">Empat-Bulan</string>
@@ -264,8 +262,8 @@
     <string name="no_stock_data">Tidak ada data stok tersedia untuk rekening ini.</string>
     <string name="month">Bulan</string>
     <string name="year">Tahun</string>
-    <string name="menu_reports">Laporan</string>
     <string name="menu_report_income_vs_expenses">Pendapatan Vs Biaya</string>
+    <string name="asset_current_value">Nilai sekarang</string>
     <string name="total">Seluruh</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">Semua waktu</string>
@@ -403,7 +401,6 @@
     <string name="montly_last_bussines_day">Bulanan (hari bisnis terakhir)</string>
     <!-- languages -->
     <string name="locale_application">Bahasa Aplikasi</string>
-    <string name="locale_ar">Bahasa Arab</string>
     <string name="transaction_cancel_confirm">Apakah anda yakin ingin membuang perubahan?</string>
     <string name="keep_editing">Tetap menyunting</string>
     <string name="discard">Buang</string>
@@ -440,7 +437,6 @@
     <string name="update_prices">Perbarui harga</string>
     <string name="update_price">Perbarui harga</string>
     <string name="download_price">Mengunduh harga</string>
-    <string name="edit_price">Mengubah harga</string>
     <string name="price_updated">Harga Diperbarui</string>
     <string name="all_prices_updated">Semua harga telah diperbarui.</string>
     <string name="download_complete">Unduhan selesai.</string>
@@ -513,7 +509,6 @@
     <string name="watchlist">Daftar pantauan</string>
     <!-- edit investment transaction -->
     <string name="purchase_date">Tanggal Pembelian</string>
-    <string name="stock_name">Nama saham</string>
     <string name="symbol">Simbol</string>
     <string name="number_of_shares">Jumlah dibagikan</string>
     <string name="purchase_price">Harga pembelian</string>
@@ -566,7 +561,6 @@
     <string name="budget_name">Nama anggaran</string>
     <string name="budget_year">Tahun Anggaran</string>
     <string name="budget_month">Bulan Anggaran</string>
-    <string name="copy">Salinan</string>
     <string name="app_restart">Aplikasi sekarang akan mendekati untuk menerapkan perubahan. Silakan restart.</string>
     <string name="print">Mencetak</string>
     <string name="min_19">Anda memerlukan setidaknya Android 4.4 untuk bisa mencetak dokumen.</string>
@@ -663,6 +657,7 @@
     <string name="intro_text">Untuk mulai menggunakan Ex Money Manager, Anda harus memiliki file database untuk menyimpan data Anda. Silahkan pilih salah satu pilihan yang tersedia di bawah ini.</string>
     <string name="intro_create_db">Anda dapat membuat file baru dan menyiapkan preferensi awal.</string>
     <string name="intro_open_db">Atau Anda dapat memilih file yang ada dari perangkat Anda.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Pilih bahasa</string>
     <string name="run">Jalankan Money Manager Ex</string>
@@ -678,4 +673,13 @@
     <string name="shares_accounts">Rekening Saham</string>
     <!-- Notification Setting -->
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Semua akun</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Catatan perubahan</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

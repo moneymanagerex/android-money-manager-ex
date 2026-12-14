@@ -20,11 +20,11 @@ package com.money.manager.ex.datalayer;
 import android.content.Context;
 import android.database.Cursor;
 
-import com.money.manager.ex.Constants;
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.database.ITransactionEntity;
 import com.money.manager.ex.database.WhereStatementGenerator;
 import com.money.manager.ex.domainmodel.RecurringTransaction;
+import com.money.manager.ex.domainmodel.RefType;
 
 /**
  * Recurring transaction repository.
@@ -32,13 +32,27 @@ import com.money.manager.ex.domainmodel.RecurringTransaction;
 public class ScheduledTransactionRepository
     extends RepositoryBase<RecurringTransaction>{
 
+    private static final String TABLE_NAME = "billsdeposits_v1";
+    private static final String ID_COLUMN = RecurringTransaction.BDID;
+    private static final String NAME_COLUMN = "";
+
     public ScheduledTransactionRepository(Context context) {
-        super(context, "billsdeposits_v1", DatasetType.TABLE, "billsdeposits");
+        super(context, TABLE_NAME, DatasetType.TABLE, "billsdeposits", ID_COLUMN, NAME_COLUMN);
+    }
+
+    @Override
+    public RecurringTransaction createEntity() {
+        return new RecurringTransaction();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String [] { RecurringTransaction.BDID + " AS _id", RecurringTransaction.BDID,
+        return new String [] { ID_COLUMN + " AS _id", RecurringTransaction.BDID,
                 ITransactionEntity.ACCOUNTID,
                 ITransactionEntity.TOACCOUNTID,
                 ITransactionEntity.PAYEEID,
@@ -57,19 +71,21 @@ public class ScheduledTransactionRepository
                 RecurringTransaction.NUMOCCURRENCES};
     }
 
-    public long delete(long id) {
-        return super.delete(RecurringTransaction.BDID + "=?", new String[] { Long.toString(id)});
+    @Override
+    protected RefType refType () {
+        return RefType.RECURRING_TRANSACTION;
     }
 
-    public RecurringTransaction load(long id) {
-        if (id == Constants.NOT_SET) return null;
+    // custom func
+    @Override
+    public RecurringTransaction load(Long id) {
+        RecurringTransaction txn = super.load(id);
+        if (txn == null) return null;
 
-        WhereStatementGenerator where = new WhereStatementGenerator();
-        where.addStatement(RecurringTransaction.BDID, "=", id);
+        txn.setAttachments(loadAttachments(id));
+        /// TODO other associated items
 
-        RecurringTransaction tx = first(null, where.getWhere(), null);
-
-        return tx;
+        return txn;
     }
 
     public RecurringTransaction first(String[] projection, String selection, String[] args) {
@@ -92,7 +108,7 @@ public class ScheduledTransactionRepository
     public RecurringTransaction insert(RecurringTransaction entity) {
         entity.contentValues.remove(RecurringTransaction.BDID);
 
-        long id = insert(entity.contentValues);
+        long id = this.add(entity);
 
         entity.setId(id);
 

@@ -18,13 +18,20 @@ package com.money.manager.ex.reports;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.MenuHost;
+import androidx.core.view.MenuProvider;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+
+import androidx.lifecycle.Lifecycle;
 
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.components.Legend;
@@ -36,6 +43,8 @@ import com.github.mikephil.charting.highlight.Highlight;
 import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
 import com.money.manager.ex.R;
 import com.money.manager.ex.core.UIHelper;
+import com.money.manager.ex.currency.CurrencyService;
+import info.javaperformance.money.MoneyFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -84,13 +93,51 @@ public class PieChartFragment
         ArrayList<Entry> yVals1 = new ArrayList<>();
         ArrayList<String> xVals = new ArrayList<>();
 
-        long length = mPieCharts.size() < MAX_NUM_ITEMS ? mPieCharts.size() : MAX_NUM_ITEMS;
-
-        for (int i = 0; i < length; i++) {
-            Entry e = new Entry((float) mPieCharts.get(i).getValue(), i);
-            yVals1.add(e);
-            xVals.add(mPieCharts.get(i).getText());
+        // compute total of all slices so percentages can be relative to the whole
+        double totalSum = 0d;
+        for (ValuePieEntry v : mPieCharts) {
+            totalSum += Math.abs(v.getValue());
         }
+
+        // decide how many top items to show; optionally add an "Other" slice appended last
+        boolean addOther = mPieCharts.size() > MAX_NUM_ITEMS;
+        int topCount;
+        if (addOther) {
+            topCount = MAX_NUM_ITEMS - 1; // reserve one slot for "Other"
+        } else {
+            topCount = mPieCharts.size();
+        }
+
+        ArrayList<ValuePieEntry> displayPieCharts = new ArrayList<>();
+        double sumShown = 0d;
+        for (int i = 0; i < topCount; i++) {
+            ValuePieEntry v = mPieCharts.get(i);
+            Entry e = new Entry((float) v.getValue(), yVals1.size());
+            yVals1.add(e);
+            xVals.add(v.getText());
+            displayPieCharts.add(v);
+            sumShown += Math.abs(v.getValue());
+        }
+
+        if (addOther) {
+            // compute Other = remainder (may be 0)
+            double otherValue = totalSum - sumShown;
+            ValuePieEntry otherItem = new ValuePieEntry(getString(R.string.pie_other), otherValue);
+            // try to produce a formatted value for the Other slice if possible
+            try {
+                CurrencyService currencyService = new CurrencyService(getActivity().getApplicationContext());
+                otherItem.setValueFormatted(currencyService.getBaseCurrencyFormatted(MoneyFactory.fromDouble(otherValue)));
+            } catch (Exception ex) {
+                // ignore formatting errors
+            }
+            Entry eOther = new Entry((float) otherValue, yVals1.size());
+            yVals1.add(eOther);
+            xVals.add(otherItem.getText());
+            displayPieCharts.add(otherItem);
+        }
+
+        // replace mPieCharts with the subset(+other) so selection maps correctly
+        mPieCharts = displayPieCharts;
 
         PieDataSet dataSet = new PieDataSet(yVals1, "");
         dataSet.setSliceSpace(3f);
@@ -138,7 +185,7 @@ public class PieChartFragment
             activity.getSupportActionBar().setDisplayHomeAsUpEnabled(isDisplayHomeAsUpEnabled());
         }
         // set has option menu
-        setHasOptionsMenu(true);
+        // setHasOptionsMenu(true);
     }
 
     @Override
@@ -148,6 +195,7 @@ public class PieChartFragment
 
         mChart = mLayout.findViewById(R.id.chartPie);
         mChart.setUsePercentValues(true);
+        setupMenuProviders();
 
         // change the color of the center-hole
         mChart.setHoleColor(Color.TRANSPARENT);
@@ -181,6 +229,22 @@ public class PieChartFragment
     public void onResume() {
         super.onResume();
         buildChart();
+    }
+
+    private void setupMenuProviders() {
+        MenuHost menuHost = requireActivity();
+
+        menuHost.addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                // Intentionally empty: this fragment only intercepts toolbar home navigation.
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                return PieChartFragment.this.onOptionsItemSelected(menuItem);
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     @Override

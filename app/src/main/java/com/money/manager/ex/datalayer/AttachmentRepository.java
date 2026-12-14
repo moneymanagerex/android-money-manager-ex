@@ -17,12 +17,10 @@
 package com.money.manager.ex.datalayer;
 
 import android.content.Context;
-import android.database.Cursor;
 
-import com.money.manager.ex.Constants;
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.domainmodel.Attachment;
-import com.money.manager.ex.utils.MmxDatabaseUtils;
+import com.money.manager.ex.domainmodel.RefType;
 
 import java.util.ArrayList;
 
@@ -30,16 +28,29 @@ import java.util.ArrayList;
  * Attachment repository
  */
 public class AttachmentRepository
-    extends RepositoryBase{
+    extends RepositoryBase<Attachment> {
+
+    private static final String TABLE_NAME = "attachment_v1";
+    private static final String ID_COLUMN = Attachment.ATTACHMENTID;
+    private static final String NAME_COLUMN = Attachment.FILENAME;
 
     public AttachmentRepository(Context context) {
-        super(context, "attachment_v1", DatasetType.TABLE, "attachment");
+        super(context, TABLE_NAME, DatasetType.TABLE, "attachment", ID_COLUMN, NAME_COLUMN);
+    }
 
+    @Override
+    public Attachment createEntity() {
+        return new Attachment();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
     }
 
     @Override
     public String[] getAllColumns() {
-        return new String[] { "ATTACHMENTID AS _id",
+        return new String[] { ID_COLUMN + " AS _id",
             Attachment.ATTACHMENTID,
             Attachment.REFTYPE,
             Attachment.REFID,
@@ -48,50 +59,10 @@ public class AttachmentRepository
         };
     }
 
-    public long add(Attachment entity) {
-        return insert(entity.contentValues);
-    }
-
-    public boolean delete(long id) {
-        if (id == Constants.NOT_SET) return false;
-
-        long result = delete(Attachment.ATTACHMENTID + "=?", MmxDatabaseUtils.getArgsForId(id));
-        return result > 0;
-    }
-
-    public Attachment load(Long id) {
-        if (id == null || id == Constants.NOT_SET) return null;
-
-        Attachment attachment = (Attachment) super.first(Attachment.class,
-                getAllColumns(),
-                Attachment.ATTACHMENTID + "=?", MmxDatabaseUtils.getArgsForId(id),
-                null);
-
-        return attachment;
-    }
-
-    public ArrayList<Attachment> loadAttachmentsFor(long refId, String refType) {
-        Cursor curAtt = getContext().getContentResolver().query(getUri(), null,
-                Attachment.REFID + "=? AND " + Attachment.REFTYPE +  "=?",
-                new String[] { Long.toString(refId),  refType},
-                Attachment.ATTACHMENTID);
-        if (curAtt == null) return null;
-
-        ArrayList<Attachment> listAtts = new ArrayList<>();
-
-        while (curAtt.moveToNext()) {
-            Attachment attachment = new Attachment();
-            attachment.loadFromCursor(curAtt);
-
-            listAtts.add(attachment);
-        }
-        curAtt.close();
-
-        return listAtts;
-    }
-
-    public boolean save(Attachment attachment) {
-        long id = attachment.getId();
-        return super.update(attachment, Attachment.ATTACHMENTID + "=" + id);
+    // custom func
+    public ArrayList<Attachment> loadByRef(long refId, RefType refType) {
+        return new ArrayList<>(query(new Select(getAllColumns())
+                .where(Attachment.REFID + "= ? AND " + Attachment.REFTYPE +  "= ?"
+                        , Long.toString(refId), refType.getValue())));
     }
 }

@@ -18,7 +18,9 @@
 package com.money.manager.ex.database;
 
 import com.money.manager.ex.core.TransactionTypes;
-import com.money.manager.ex.domainmodel.Taglink;
+import com.money.manager.ex.domainmodel.Attachment;
+import com.money.manager.ex.domainmodel.RefType;
+import com.money.manager.ex.domainmodel.TagLink;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -52,9 +54,9 @@ public interface ITransactionEntity {
     Long getAccountId();
     void setAccountId(Long value);
 
-    Long getAccountToId();
-    void setAccountToId(Long value);
-    boolean hasAccountTo();
+    Long getToAccountId();
+    void setToAccountId(Long value);
+    boolean hasToAccount();
 
     Long getCategoryId();
     void setCategoryId(Long value);
@@ -69,8 +71,10 @@ public interface ITransactionEntity {
      */
     void setAmount(Money value);
 
-    Money getAmountTo();
-    void setAmountTo(Money value);
+    Money getToAmount();
+    void setToAmount(Money value);
+
+    Money getRealSignedAmount();
 
     Date getDate();
     String getDateString();
@@ -89,19 +93,22 @@ public interface ITransactionEntity {
     String getTransactionNumber();
     void setTransactionNumber(String value);
 
-    public String getTransactionCode();
+    String getTransactionCode();
     TransactionTypes getTransactionType();
     void setTransactionType(TransactionTypes value);
 
-    public String getTransactionModel();
+    RefType getTransactionModel();
 
-    public void setTags(ArrayList<Taglink> tags) ;
-    public ArrayList<Taglink> getTags() ;
+    void setAttachments(ArrayList<Attachment> attachments);
+    ArrayList<Attachment> getAttachments();
 
-    public void setColor(int value) ;
-    public int getColor() ;
+    void setTagLinks(ArrayList<TagLink> tagLinks) ;
+    ArrayList<TagLink> getTagLinks() ;
 
-    public void setSplit(ArrayList<ISplitTransaction> split);
-    public ArrayList<ISplitTransaction> getSplit();
+    void setColor(int value) ;
+    int getColor() ;
+
+    void setSplit(ArrayList<ISplitTransaction> split);
+    ArrayList<ISplitTransaction> getSplit();
 
 }

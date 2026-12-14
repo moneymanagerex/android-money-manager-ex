@@ -29,6 +29,7 @@ import android.os.Messenger;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -53,11 +54,13 @@ import com.money.manager.ex.utils.NetworkUtils;
 import com.money.manager.ex.utils.NotificationUtils;
 
 import java.io.InputStream;
-import java.util.HashMap;
 
 import javax.inject.Inject;
 
 import dagger.Lazy;
+import io.reactivex.Observable;
+import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.schedulers.Schedulers;
 import timber.log.Timber;
 
 /**
@@ -83,6 +86,32 @@ public class SyncManager {
     private final Context mContext;
     private SyncPreferences mPreferences;
 
+    static private Boolean isInCloudCreationMode = false;
+
+    /**
+     * Checks if cloud sync (PocketBase) is enabled for the current database.
+     */
+    public static boolean isCloudSyncEnabled() {
+        if (Boolean.TRUE.equals(isInCloudCreationMode)) {
+            return true;
+        }
+
+        RecentDatabasesProvider provider = MmexApplication.getApp().iocComponent.recentDatabasesProvider();
+        if (provider == null) return false;
+        DatabaseMetadata current = provider.getCurrent();
+        if (current == null) return false;
+
+        return current.isRemoteSyncServer();
+    }
+
+    public static void setIsInCloudCreationMode(Boolean mode) {
+        isInCloudCreationMode = mode;
+    }
+
+    public static Boolean getIsInCloudCreationMode() {
+        return isInCloudCreationMode ;
+    }
+
     public void abortScheduledUpload() {
         Timber.d("Aborting scheduled sync");
 
@@ -105,21 +134,33 @@ public class SyncManager {
      * @return boolean indicating if auto sync should be done.
      */
     public boolean canSync() {
-        if (isPhoneStorage()) return true;
+        if (isCloudSyncEnabled()) {
+            return true;
+        }
 
-        // check if online
-        if (!isActive()) return false;
+        if (!isPhoneStorage()) {
+            // check if online
+            if (!isActive()) return false;
 
-        // should we sync only on wifi?
-        if (getPreferences().shouldSyncOnlyOnWifi()) {
-            Timber.d("Preferences set to sync on WiFi only.");
+            // should we sync only on wifi?
+            if (getPreferences().shouldSyncOnlyOnWifi()) {
+                Timber.d("Preferences set to sync on WiFi only.");
 
-            // check if we are on WiFi connection.
-            NetworkUtils network = new NetworkUtils(getContext());
-            if (!network.isOnWiFi()) {
-                Timber.i("Not on WiFi connection. Not synchronizing.");
-                return false;
+                // check if we are on WiFi connection.
+                NetworkUtils network = new NetworkUtils(getContext());
+                if (!network.isOnWiFi()) {
+                    Timber.i("Not on WiFi connection. Not synchronizing.");
+                    return false;
+                }
             }
+        } else {
+            if (TextUtils.isEmpty(getRemotePath())) return false;
+        }
+
+        // Try to catch error if Remote provider does not support read.
+        if (!isRemoteFileAccessible(false)){
+            notifyUserSyncFailed(getContext(), R.string.remote_unavailable,R.string.request_reopen);
+            return false;
         }
         return true;
     }
@@ -135,12 +176,12 @@ public class SyncManager {
                 inputStream.close();
                 isRemoteFileAccessibleExist = true;
             } catch (Exception e) {
-                Timber.e(e);
+                Timber.v(e);
             }
         });
         thread.start();
         try {
-            thread.join();
+            thread.join(4000); // setup limit to fix dump
         } catch (InterruptedException e) {
             isRemoteFileAccessibleExist = false;
         }
@@ -159,7 +200,13 @@ public class SyncManager {
                         .setSmallIcon(R.drawable.ic_stat_notification)
                         .setPriority(NotificationCompat.PRIORITY_HIGH)
                         .setContentTitle(getContext().getString(R.string.remote_unavailable))
-                        .setContentText(remotePath);
+                        .setContentText(getContext().getString(R.string.request_reopen) + remotePath);
+
+                Intent startMain = getRestartIntent(getContext(), R.string.remote_unavailable,R.string.request_reopen);
+                PendingIntent startMainPendingIntent = PendingIntent.getActivity(getContext(), 0, startMain, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                builder.addAction(R.drawable.ic_stat_notification,
+                        getContext().getString(R.string.request_reopen),
+                        startMainPendingIntent);
 
                 Notification notification = builder.build();
                 notificationManager.notify(1, notification);
@@ -232,7 +279,7 @@ public class SyncManager {
             messenger = new Messenger(new SyncServiceMessageHandler(getContext(), progressDialog));
         }
 
-        Intent syncServiceIntent = IntentFactory.getSyncServiceIntent(getContext(), action, current.localPath, current.remotePath, messenger);
+        Intent syncServiceIntent = IntentFactory.getSyncServiceIntent(getContext(), action, current.localPath, current.remotePath, messenger, getPreferences().shouldSyncMergeDatabase());
         // start service
         SyncService.enqueueWork(getContext(), syncServiceIntent);
     }
@@ -291,6 +338,16 @@ public class SyncManager {
     }
 
     public void triggerSynchronization() {
+        // fix for empty db
+        if (mDatabases.get().getCurrent() == null ) {
+            return;
+        }
+
+        if (isCloudSyncEnabled()) {
+            triggerCloudSync();
+            return;
+        }
+
         if (!canSync())  return;
 
         // Make sure that the current database is also the one linked in the cloud.
@@ -307,19 +364,99 @@ public class SyncManager {
         }
 
         invokeSyncService(SyncConstants.INTENT_ACTION_SYNC);
-        Uri uri = Uri.parse(remotePath);
-        MmexApplication.getAmplitude().track("synchronize", new HashMap() {{
-            put("authority", uri.getAuthority());
-            put("result", "triggerSynchronization");
-        }});
+    }
+
+    private void triggerCloudSync() {
+        Timber.d("Triggering PocketBase cloud sync");
+
+        PocketBaseClient client = PocketBaseClient.getInstance(mContext);
+        if (!client.isAuthenticated() && !SyncManager.getIsInCloudCreationMode()) {
+            Timber.w("PocketBase not authenticated. Showing setup screen.");
+            Intent intent = new Intent(mContext, PocketBaseSetupActivity.class);
+
+            // Check if we should use re-login mode
+            DatabaseMetadata current = mDatabases.get().getCurrent();
+            if (current != null && current.isPocketBase()) {
+                intent.putExtra(PocketBaseSetupActivity.EXTRA_RE_LOGIN, true);
+            }
+
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            mContext.startActivity(intent);
+            return;
+        }
+
+        AlertDialog progressDialog = null;
+        TextView progressMessage = null;
+        if (mContext instanceof AppCompatActivity) {
+            AlertDialog.Builder builder = new AlertDialog.Builder(mContext);
+            LayoutInflater inflater = LayoutInflater.from(mContext);
+            View view = inflater.inflate(R.layout.progress_dialog, null);
+            progressMessage = view.findViewById(R.id.progress_message);
+            builder.setView(view);
+            builder.setCancelable(false);
+            progressDialog = builder.create();
+            progressDialog.show();
+        }
+
+        final AlertDialog finalProgressDialog = progressDialog;
+        final TextView finalProgressMessage = progressMessage;
+
+        Observable.fromCallable(() -> {
+            PocketBaseSyncEngine engine = new PocketBaseSyncEngine(mContext);
+            return engine.synchronize((tableName, action) -> {
+                if (finalProgressMessage != null && mContext instanceof AppCompatActivity) {
+                    ((AppCompatActivity) mContext).runOnUiThread(() -> {
+                        finalProgressMessage.setText(action + " " + tableName + "...");
+                    });
+                }
+            });
+        })
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread())
+        .subscribe(success -> {
+            if (finalProgressDialog != null) finalProgressDialog.dismiss();
+            if (success) {
+                Timber.i("PocketBase sync completed");
+                // Toast.makeText(mContext, "Sync Complete", Toast.LENGTH_SHORT).show();
+                
+                // Refresh MainActivity if we are currently there
+                if (mContext instanceof MainActivity) {
+                    ((MainActivity) mContext).refreshData();
+                }
+            } else {
+                Timber.e("PocketBase sync failed");
+                PocketBaseClient pbClient = PocketBaseClient.getInstance(mContext);
+                if (!pbClient.isAuthenticated()) {
+                    Toast.makeText(mContext, R.string.session_expired_please_login_again, Toast.LENGTH_LONG).show();
+                    Intent loginIntent = new Intent(mContext, PocketBaseSetupActivity.class);
+                    loginIntent.putExtra(PocketBaseSetupActivity.EXTRA_RE_LOGIN, true);
+                    loginIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    mContext.startActivity(loginIntent);
+                } else {
+                    Toast.makeText(mContext, R.string.error, Toast.LENGTH_LONG).show();
+                }
+            }
+        }, throwable -> {
+            if (finalProgressDialog != null) finalProgressDialog.dismiss();
+            Timber.e(throwable, "PocketBase sync failed");
+            // Toast.makeText(mContext, "Sync Failed: " + throwable.getMessage(), Toast.LENGTH_LONG).show();
+        });
     }
 
     public void triggerDownload() {
-        invokeSyncService(SyncConstants.INTENT_ACTION_DOWNLOAD);
+        if (isCloudSyncEnabled()) {
+            triggerCloudSync();
+        } else {
+            invokeSyncService(SyncConstants.INTENT_ACTION_DOWNLOAD);
+        }
     }
 
     public void triggerUpload() {
-        invokeSyncService(SyncConstants.INTENT_ACTION_UPLOAD);
+        if (isCloudSyncEnabled()) {
+            triggerCloudSync();
+        } else {
+            invokeSyncService(SyncConstants.INTENT_ACTION_UPLOAD);
+        }
     }
 
     /**
@@ -401,4 +538,23 @@ public class SyncManager {
     private AlarmManager getAlarmManager() {
         return (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
     }
+
+    private Intent getRestartIntent(Context context, int resTitle, int resBody) {
+        Intent localIntent = new Intent(context, MainActivity.class);
+        localIntent.setAction(SyncConstants.REQUEST_CONFLICT_PROMPT);
+        localIntent.putExtra(SyncConstants.REQUEST_CONFLICT_PROMPT_TITLE, resTitle);
+        localIntent.putExtra(SyncConstants.REQUEST_CONFLICT_PROMPT_BODY, resBody);
+        return localIntent;
+    }
+
+    public void notifyUserSyncFailed(Context context, int resTitle, int resBody){
+        Intent localIntent = getRestartIntent(context, resTitle, resBody);
+        localIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK); // to start the activity from the background
+        try {
+            context.startActivity(localIntent);
+        } catch ( Exception ex ) {
+            Timber.i("Sync Conflict");
+        }
+    }
+
 }

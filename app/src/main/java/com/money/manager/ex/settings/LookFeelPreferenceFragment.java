@@ -44,6 +44,8 @@ public class LookFeelPreferenceFragment
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        getActivity().setTitle(R.string.preferences_display);
+
         addPreferencesFromResource(R.xml.preferences_look_and_feel);
 
         PreferenceManager.getDefaultSharedPreferences(getActivity());
@@ -75,6 +77,17 @@ public class LookFeelPreferenceFragment
 
             chkAccountFav.setOnPreferenceChangeListener((preference, newValue) -> {
                 settings.setViewFavouriteAccounts((Boolean) newValue);
+                MainActivity.setRestartActivity(true);
+                return true;
+            });
+        }
+
+        // Hide balances setting
+
+        final SwitchPreferenceCompat chkHideBalances = findPreference(getString(R.string.pref_hide_balances));
+        if (chkHideBalances != null) {
+            chkHideBalances.setOnPreferenceChangeListener((preference, newValue) -> {
+                settings.setHideBalances((Boolean) newValue);
                 MainActivity.setRestartActivity(true);
                 return true;
             });

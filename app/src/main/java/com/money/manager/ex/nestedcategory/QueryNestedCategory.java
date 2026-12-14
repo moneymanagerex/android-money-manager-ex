@@ -47,6 +47,7 @@ public class QueryNestedCategory
     public static final String FULLCATID = "FULLCATID";
     public static final String ACTIVE = "ACTIVE";
     public static final String LEVEL = "LEVEL";
+    public static final String CHILDRENCOUNT = "CHILDRENCOUNT";
 
     private Context mContext;
 
@@ -57,7 +58,7 @@ public class QueryNestedCategory
 
     @Override
     public String[] getAllColumns() {
-        return new String[]{ID, CATEGID, CATEGNAME, PARENTID, PARENTNAME, BASENAME, FULLCATID, ACTIVE, LEVEL};
+        return new String[]{ID, CATEGID, CATEGNAME, PARENTID, PARENTNAME, BASENAME, FULLCATID, ACTIVE, LEVEL, CHILDRENCOUNT};
     }
 
 
@@ -84,7 +85,7 @@ public class QueryNestedCategory
     public List<NestedCategoryEntity> getNestedCategoryEntities(String filter, String sort) {
         List<NestedCategoryEntity> categories = new ArrayList<>();
         Cursor cursor = getCursor(null, filter, null, sort);
-        if (cursor.moveToFirst()) {
+        if (cursor != null && cursor.moveToFirst()) { //
             do {
                 NestedCategoryEntity entity = new NestedCategoryEntity();
                 entity.loadFromCursor(cursor);

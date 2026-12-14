@@ -47,7 +47,6 @@
     <!-- preferences -->
     <string name="preferences_general">Splošno</string>
     <string name="preferences_perdatabase">Zbirke podatkovnih baz</string>
-    <string name="preferences_dispaly">Poglej &amp; Čuti</string>
     <string name="preferences_behaviour">Obnašanje</string>
     <string name="base_currency">Osnovna valuta</string>
     <string name="base_currency_changed">Sprememba osnovne valute</string>
@@ -83,6 +82,7 @@
     <string name="account_empty_list">Račun ni bil najden. Če ga želite ustvariti, tapnite zeleni gumb plus.</string>
     <string name="account_balance">Stanje na računu</string>
     <string name="account_reconciled_balance">Usklajena ravnovesja</string>
+    <string name="pie_other">Drugo </string>
     <string name="delete_account">Izbris računa</string>
     <string name="account_name">Ime računa</string>
     <string name="account_type">Vrsta računa</string>
@@ -207,7 +207,6 @@
     <string name="current_year">Trenutno leto</string>
     <string name="future_transactions">Prihodnje transakcije</string>
     <string name="show_transaction">Prikaži transakcije</string>
-    <string name="changelog">Nespremenjen</string>
     <string name="transaction_number">Številka transakcije</string>
     <string name="widget_summary">Povzetek</string>
     <string name="widget_all_accounts">Vsi računi</string>
@@ -220,7 +219,6 @@
     <string name="bi_weekly">Dvakrat tedensko</string>
     <string name="monthly">Mesečno</string>
     <string name="bi_monthly">Dvakrat mesečno</string>
-    <string name="quaterly">Četrt</string>
     <string name="half_year">Polletje</string>
     <string name="yearly">Letno</string>
     <string name="four_months">Štiri mesece</string>
@@ -277,7 +275,6 @@
     <string name="no_stock_data">Ni podatkov o zalogi za ta račun.</string>
     <string name="month">Mesec</string>
     <string name="year">Leto</string>
-    <string name="menu_reports">Poročila</string>
     <string name="menu_report_income_vs_expenses">Prihodki proti stroškom</string>
     <string name="total">Skupaj</string>
     <!--<string name="option">Option</string>-->
@@ -421,7 +418,6 @@
     <string name="montly_last_bussines_day">Meseščno (zadnji delovni dan)</string>
     <!-- languages -->
     <string name="locale_application">Jezik programa</string>
-    <string name="locale_ar">Arabščina</string>
     <string name="transaction_cancel_confirm">Ali ste prepričani, da želite zavreči spremembe?</string>
     <string name="keep_editing">Nadaljuj urejanje</string>
     <string name="discard">Zavreči</string>
@@ -457,7 +453,6 @@
     <string name="qif_export">Qif izvoz</string>
     <string name="update_prices">Posodobi cene</string>
     <string name="update_price">Posodobi ceno</string>
-    <string name="edit_price">Uredi ceno</string>
     <string name="price_updated">Cena posodobljena</string>
     <string name="all_prices_updated">Vse cene posodobljene</string>
     <string name="download_complete">Prenos dokončan</string>
@@ -525,7 +520,6 @@
     <string name="add_budget">Dodaj proračun</string>
     <string name="budget_name">Ime proračuna </string>
     <string name="budget_month">Mesec proračuna </string>
-    <string name="copy">Kopiraj</string>
     <string name="print">Natisni</string>
     <string name="save_as_html">Shrani kot HTML</string>
     <!-- Currencies -->
@@ -565,6 +559,7 @@
     <!-- Warnings -->
     <!-- Errors -->
     <!-- Select database screen -->
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Izberi jezik</string>
     <!-- Settings -->
@@ -574,4 +569,13 @@
     <!-- Notification Setting -->
     <string name="title_notifications_repeating_transaction"></string>
     <!-- Builder button -->
+    <!--- New navigation mode -->
+    <!--Upload/Downlaod warnning -->
+    <string name="menu_account_filter_all">Vsi računi</string>
+    <!-- Merge -->
+    <!-- Error Handling -->
+    <!-- changelog -->
+    <string name="changelog">Nespremenjen</string>
+    <!-- PocketBse Sync -->
+    <!-- Show & Hide Balance -->
 </resources>

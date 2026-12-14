@@ -17,13 +17,11 @@
 
 package com.money.manager.ex.datalayer;
 
-import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteException;
-import android.net.Uri;
 
 import com.money.manager.ex.database.DatasetType;
 import com.money.manager.ex.domainmodel.StockHistory;
@@ -31,7 +29,9 @@ import com.money.manager.ex.investment.PriceEditModel;
 import com.money.manager.ex.investment.events.PriceDownloadedEvent;
 import com.money.manager.ex.utils.MmxDate;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 import info.javaperformance.money.Money;
 import timber.log.Timber;
@@ -43,12 +43,14 @@ public class StockHistoryRepository
     extends RepositoryBase<StockHistory> {
 
     private static final String TABLE_NAME = "stockhistory_v1";
+    private static final String ID_COLUMN = StockHistory.HISTID;
+    private static final String NAME_COLUMN = StockHistory.SYMBOL;
 
     /**
      * Constructor that is used when instantiating manually.
      */
     public StockHistoryRepository(Context context) {
-        super(context, TABLE_NAME, DatasetType.TABLE, "stockhistory");
+        super(context, TABLE_NAME, DatasetType.TABLE, "stockhistory", ID_COLUMN, NAME_COLUMN);
 
     }
 
@@ -63,8 +65,18 @@ public class StockHistoryRepository
     }
 
     @Override
+    public StockHistory createEntity() {
+        return new StockHistory();
+    }
+
+    @Override
+    public String getTableName() {
+        return TABLE_NAME;
+    }
+
+    @Override
     public String[] getAllColumns() {
-        return new String[] { "HISTID AS _id",
+        return new String[] { ID_COLUMN + " AS _id",
                 StockHistory.HISTID,
                 StockHistory.SYMBOL,
                 StockHistory.DATE,
@@ -88,9 +100,8 @@ public class StockHistoryRepository
 
         // check whether to insert or update.
         if (!recordExists) {
-            ContentValues values = getContentValues(symbol, price, date);
-            Uri insert = getContext().getContentResolver().insert(getUri(), values);
-            long id = ContentUris.parseId(insert);
+            StockHistory stockHistory = getStockHistory(symbol, price, date);
+            long id = this.add(stockHistory);
 
             if (id > 0) {
                 // success
@@ -107,24 +118,19 @@ public class StockHistoryRepository
     }
 
     public boolean recordExists(String symbol, Date date) {
-        boolean result;
-
         String isoDate = new MmxDate(date).toIsoDateString();
         String selection = StockHistory.SYMBOL + "=? AND " + StockHistory.DATE + "=?";
 
-        Cursor cursor = getContext().getContentResolver().query(getUri(),
+        try (Cursor cursor = getContext().getContentResolver().query(getUri(),
                 null,
                 selection,
                 new String[]{symbol, isoDate},
-                null);
-        if (cursor == null) return false;
+                null)) {
+            if (cursor == null) return false;
 
-        long records = cursor.getCount();
-        result = records > 0;
-
-        cursor.close();
-
-        return result;
+            long records = cursor.getCount();
+            return records > 0;
+        }
     }
 
     /**
@@ -133,13 +139,13 @@ public class StockHistoryRepository
     public boolean updateHistory(String symbol, Money price, Date date) {
         boolean result;
 
-        ContentValues values = getContentValues(symbol, price, date);
+        StockHistory stockHistory = getStockHistory(symbol, price, date);
         String where = StockHistory.SYMBOL + "=?";
         where = DatabaseUtils.concatenateWhere(where, StockHistory.DATE + "=?");
-        String[] whereArgs = new String[] { symbol, values.getAsString(StockHistory.DATE) };
+        String[] whereArgs = new String[] { symbol, stockHistory.getString(StockHistory.DATE) };
 
         long records = getContext().getContentResolver().update(getUri(),
-                values,
+                stockHistory.contentValues,
                 where, whereArgs);
 
         result = records > 0;
@@ -147,7 +153,7 @@ public class StockHistoryRepository
         return result;
     }
 
-    public ContentValues getContentValues(String symbol, Money price, Date date) {
+    public StockHistory getStockHistory(String symbol, Money price, Date date) {
         String isoDate = new MmxDate(date).toIsoDateString();
 
         ContentValues values = new ContentValues();
@@ -156,7 +162,7 @@ public class StockHistoryRepository
         values.put(StockHistory.VALUE, price.toString());
         values.put(StockHistory.UPDTYPE, UpdateType.Online.type);
 
-        return values;
+        return new StockHistory(values);
     }
 
     public StockHistory getLatestPriceFor(String symbol) {
@@ -169,24 +175,56 @@ public class StockHistoryRepository
     }
 
     private StockHistory getLatestPriceFor_Internal(String symbol) {
-        Cursor cursor = getContext().getContentResolver().query(getUri(),
+        try (Cursor cursor = getContext().getContentResolver().query(getUri(),
                 null,
                 StockHistory.SYMBOL + "=?",
                 new String[]{ symbol },
-                StockHistory.DATE + " DESC");
-        if (cursor == null) return null;
+                StockHistory.DATE + " DESC")) {
+            if (cursor == null) return null;
 
-        StockHistory history = null;
+            StockHistory history = null;
 
-        boolean recordFound = cursor.moveToFirst();
-        if (recordFound) {
-            history = new StockHistory();
-            history.loadFromCursor(cursor);
+            boolean recordFound = cursor.moveToFirst();
+            if (recordFound) {
+                history = new StockHistory();
+                history.loadFromCursor(cursor);
+            }
+
+            return history;
         }
+    }
 
-        cursor.close();
+    public StockHistory getPriceForDate(String symbol, String isoDate) {
+        try (Cursor cursor = getContext().getContentResolver().query(getUri(),
+                null,
+                StockHistory.SYMBOL + "=? AND " + StockHistory.DATE + "=?",
+                new String[]{symbol, isoDate},
+                null)) {
+            if (cursor == null) return null;
+            StockHistory history = null;
+            if (cursor.moveToFirst()) {
+                history = new StockHistory();
+                history.loadFromCursor(cursor);
+            }
+            return history;
+        }
+    }
 
-        return history;
+    public List<StockHistory> getAllPricesForSymbol(String symbol) {
+        try (Cursor cursor = getContext().getContentResolver().query(getUri(),
+                null,
+                StockHistory.SYMBOL + "=?",
+                new String[]{symbol},
+                StockHistory.DATE + " DESC")) {
+            if (cursor == null) return new ArrayList<>();
+            List<StockHistory> result = new ArrayList<>();
+            while (cursor.moveToNext()) {
+                StockHistory history = new StockHistory();
+                history.loadFromCursor(cursor);
+                result.add(history);
+            }
+            return result;
+        }
     }
 
     public long deleteAutomaticPriceHistory() {
@@ -195,6 +233,18 @@ public class StockHistoryRepository
             StockHistory.UPDTYPE + "=?",
             new String[] { "1" });
 
+        return deleted;
+    }
+
+    /**
+     * Delete a single price history record for a symbol on the specified ISO date.
+     * @param symbol stock symbol
+     * @param isoDate ISO date string (yyyy-MM-dd)
+     * @return number of deleted records
+     */
+    public long deletePrice(String symbol, String isoDate) {
+        String where = StockHistory.SYMBOL + "=? AND " + StockHistory.DATE + "=?";
+        long deleted = getContext().getContentResolver().delete(getUri(), where, new String[] { symbol, isoDate });
         return deleted;
     }
 

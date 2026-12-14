@@ -1,35 +1,30 @@
 package com.money.manager.ex.core.docstorage;
 
-import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.ParcelFileDescriptor;
+
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 
 import java.nio.file.Files;
 
 import com.google.common.io.ByteStreams;
-import com.money.manager.ex.MmexApplication;
-import com.money.manager.ex.core.RequestCodes;
 import com.money.manager.ex.home.DatabaseMetadata;
 import com.money.manager.ex.utils.MmxDatabaseUtils;
 import com.money.manager.ex.utils.MmxDate;
 
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.StandardCopyOption;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 
 import timber.log.Timber;
@@ -38,6 +33,10 @@ import timber.log.Timber;
  * Functions to assist with selecting database file.
  */
 public class FileStorageHelper {
+
+    // TODO: evaluate usage of application/x-sqlite3
+    public static final String DATABASE_MIME_TYPE = "application/octet-stream";
+
     private final Context _host;
 
     public FileStorageHelper(Context host) {
@@ -48,48 +47,32 @@ public class FileStorageHelper {
         return _host;
     }
 
-    /**
-     * Opens a file dialog using the Storage Access Framework.
-     * Uses RequestCodes.SELECT_DOCUMENT as a request code.
-     * The result needs to be handled in onActivityResult.
-     */
-    public void showStorageFilePicker() {
-        // show the file picker
-        int requestCode = RequestCodes.SELECT_DOCUMENT;
-        AppCompatActivity host = (AppCompatActivity) _host;
-        try {
-            // ACTION_GET_CONTENT in older versions of Android.
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            host.startActivityForResult(intent, requestCode);
-        } catch (ActivityNotFoundException e) {
-            Timber.e(e, "No storage providers found.");
-        }
+    public static Intent buildOpenFileIntent() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        return intent;
     }
 
-    public void showCreateFilePicker() {
-        // show the file picker
-        int requestCode = RequestCodes.CREATE_DOCUMENT;
-        AppCompatActivity host = (AppCompatActivity) _host;
-        try {
-            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            intent.putExtra(Intent.EXTRA_TITLE, "your_data.mmb");
-            host.startActivityForResult(intent, requestCode);
-        } catch (ActivityNotFoundException e) {
-            Timber.e(e, "No storage providers found.");
-        }
+    public static Intent buildCreateFileIntent() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(DATABASE_MIME_TYPE);
+        // set default file name as your_data_<creationDateAndTime>.mmb
+        String creationDateAndTime = new MmxDate().toString("yyyyMMdd_HHmmss");
+        intent.putExtra(Intent.EXTRA_TITLE, "your_data_" + creationDateAndTime + ".mmb");
+
+        return intent;
     }
 
     /**
      * Open the selected database file from Storage Access Framework.
-     * @param activityResultData the intent received in onActivityResult after the file
+    * @param activityResultData the intent received by the activity result callback after the file
      *                           is selected in the picker.
      */
     public DatabaseMetadata selectDatabase(Intent activityResultData) {
         Uri docUri = getDatabaseUriFromProvider(activityResultData);
+        if (docUri == null) return null;
         DocFileMetadata fileMetadata = DocFileMetadata.fromUri(_host, docUri);
         DatabaseMetadata metadata = DatabaseMetadata.fromDocFileMetadata(_host, fileMetadata);
 
@@ -100,7 +83,22 @@ public class FileStorageHelper {
 
     public DatabaseMetadata createDatabase(Intent activityResultData) {
         Uri docUri = getDatabaseUriFromProvider(activityResultData);
+        if (docUri == null) return null;
         DocFileMetadata fileMetadata = DocFileMetadata.fromUri(_host, docUri);
+
+        // During creation if user select a file that already exists file name will be in form
+        // fileMetadata.Name = "<existing file name with extention> (1)"
+        // this cause subsequent issue becouse filename has no .mmb or emb extension
+        // see https://issuetracker.google.com/issues/37136466
+        if (fileMetadata.Name == null || !(fileMetadata.Name.endsWith(".mmb") || fileMetadata.Name.endsWith(".emb"))) {
+            AlertDialog.Builder alertDialog = new AlertDialog.Builder(_host);
+            alertDialog.setTitle("Invalid file name")
+                    .setMessage("Please select unique filename or use Open")
+                    .setPositiveButton(android.R.string.ok, null);
+            alertDialog.show();
+            return null;
+        }
+
         DatabaseMetadata metadata = DatabaseMetadata.fromDocFileMetadata(_host, fileMetadata);
 
         pullDatabase(metadata);
@@ -140,12 +138,26 @@ public class FileStorageHelper {
             try {
                 Toast.makeText(getContext(), "Unable to open DB. Not a .mmb file.", Toast.LENGTH_SHORT).show();
             } catch (Exception ignored) {}
-            return;
         }
-        MmexApplication.getAmplitude().track("synchronize", new HashMap<String, String>() {{
-            put("authority", uri.getAuthority());
-            put("result", "pullDatabase");
-        }});
+    }
+
+    /**
+     * Downloads the remote file into a temporary file.
+     *
+     * @param metadata Database file metadata.
+     * @return true if downloaded successfully, false otherwise.
+     */
+    public boolean pullDatabaseToTmpFile(DatabaseMetadata metadata) {
+        // copy the contents into a local database file.
+        Uri uri = Uri.parse(metadata.remotePath);
+        try {
+            // fix localTmpPtah null after first run
+            this.downloadDatabase(uri, metadata.getTmpFilePath());
+            return true;
+        } catch (Exception e) {
+            Timber.e(e);
+            return false;
+        }
     }
 
     /**
@@ -154,7 +166,9 @@ public class FileStorageHelper {
      */
     public void pushDatabase(DatabaseMetadata metadata) {
         // upload local file
-        uploadDatabase(metadata);
+        if (!uploadDatabase(metadata)) {
+            return;
+        }
 
         // Update the modification timestamps, both local and remote.
         MmxDate localLastModifiedMmxDate = metadata.getLocalFileModifiedDate();
@@ -163,21 +177,16 @@ public class FileStorageHelper {
         Uri remoteUri = Uri.parse(metadata.remotePath);
         DocFileMetadata remote = DocFileMetadata.fromUri(_host, remoteUri);
 
-        if (remote.lastModified.toDate().before(localLastModified)) {
+        if (remote.lastModified != null && remote.lastModified.getMillis() > 0 && remote.lastModified.toDate().before(localLastModified)) {
             // The metadata has not been updated yet!
             // Solve this problem by polling until new value fetched. (doh!)
             pollNewRemoteTimestamp(metadata);
-        } else {
+        } else if (remote.lastModified != null && remote.lastModified.getMillis() > 0) {
             metadata.remoteLastChangedDate = remote.lastModified.toIsoString();
         }
         metadata.localSnapshotTimestamp = localLastModifiedMmxDate.toIsoString();
 
         saveMetadata(metadata);
-
-        MmexApplication.getAmplitude().track("synchronize", new HashMap<String, String>() {{
-            put("authority", remoteUri.getAuthority());
-            put("result", "pushDatabase");
-        }});
     }
 
     /**
@@ -210,31 +219,58 @@ public class FileStorageHelper {
     /**
      * Just pushes the given local file to the document provider, using a temporary name.
      */
-    private void uploadDatabase(DatabaseMetadata metadata) {
+    private boolean uploadDatabase(DatabaseMetadata metadata) {
         ContentResolver resolver = getContext().getContentResolver();
+        MmxDatabaseUtils utils = new MmxDatabaseUtils(getContext());
+        MmxDate lastSyncDateBackup = null;
+        try {
+            lastSyncDateBackup = utils.getLastSyncDate(); // in case the sync fails
+            utils.setLastSyncDate(new MmxDate(new Date()));
+        } catch (Exception e) {
+            Timber.e(e, "Failed to update last sync date in database during upload");
+        }
+        boolean successfullySynced = false;
         Uri remoteUri = Uri.parse(metadata.remotePath);
 
         File localFile = new File(metadata.localPath);
 
-        try (ParcelFileDescriptor pfd = resolver.openFileDescriptor(remoteUri, "w")) {
-            if (pfd == null) {
-                throw new FileNotFoundException("Failed to obtain ParcelFileDescriptor for URI: " + remoteUri);
+        try (OutputStream outputStream = resolver.openOutputStream(remoteUri, "rwt")) {
+            if (outputStream == null) {
+                throw new FileNotFoundException("Failed to obtain OutputStream for URI: " + remoteUri);
             }
 
             // Use Files.copy() for direct file-to-stream copy
-            try (OutputStream outputStream = new FileOutputStream(pfd.getFileDescriptor())) {
-                long bytesCopied = Files.copy(localFile.toPath(), outputStream);
-                // Notify resolver to ensure synchronization
-                resolver.notifyChange(remoteUri, null);
-                Timber.d("Database stored %d bytes to %s",bytesCopied, remoteUri);
+            long bytesCopied = Files.copy(localFile.toPath(), outputStream);
+            outputStream.flush();
+            
+            if (bytesCopied != localFile.length()) {
+                throw new IOException("Partial copy detected. Expected " + localFile.length() + " bytes, but copied " + bytesCopied);
             }
+            
+            // Output stream is closed automatically here by try-with-resources.
+            // Notify resolver only after successful closure to ensure synchronization.
+            resolver.notifyChange(remoteUri, null);
+            Timber.d("Database stored %d bytes to %s", bytesCopied, remoteUri);
+            successfullySynced = true;
         } catch (FileNotFoundException e) {
-            Timber.e(e, "File not found during upload: %s, URI: %s", metadata.localPath, remoteUri);
+            Timber.e(e, "File not found or OutputStream unavailable during upload: %s, URI: %s", metadata.localPath, remoteUri);
+        } catch (SecurityException e) {
+            Timber.e(e, "SecurityException: Missing or revoked permissions for URI: %s", remoteUri);
         } catch (IOException e) {
             Timber.e(e, "IO error during upload: %s", metadata.localPath);
         } catch (Exception e) {
-            Timber.e(e, "Error during upload: %s", remoteUri);
+            Timber.e(e, "Unexpected error during upload: %s", remoteUri);
+        } finally {
+            if (!successfullySynced && lastSyncDateBackup != null) {
+                try {
+                    // reset lastSync Date
+                    utils.setLastSyncDate(lastSyncDateBackup);
+                } catch (Exception e) {
+                    Timber.e(e, "Failed to restore last sync date backup");
+                }
+            }
         }
+        return successfullySynced;
     }
 
     /**
@@ -256,15 +292,20 @@ public class FileStorageHelper {
                     throw new IOException("InputStream is null for URI: " + uri);
                 }
                 long bytesCopied = ByteStreams.copy(is, os);
-                Timber.i("Copied %d bytes", bytesCopied);
+                Timber.d("Copied %d bytes", bytesCopied);
             } catch (Exception e) {
                 Timber.e(e, "Error downloading database");
                 throw new RuntimeException(e); // Wrap exception for CompletableFuture
             }
         });
 
-        // Wait for the async task to complete
-        downloadTask.get(); // Propagates exceptions if any
+        // Wait for the async task to complete, byt try to handle timeout
+        try {
+            downloadTask.get(); // Propagates exceptions if any
+        } catch ( Exception e ) {
+            Timber.e(e, "Error downloading database");
+            throw new RuntimeException(e); // propagate
+        }
 
         // Replace the local database with the downloaded version
         File localDatabaseFile = new File(localPath);
@@ -275,12 +316,16 @@ public class FileStorageHelper {
     private void pollNewRemoteTimestamp(DatabaseMetadata metadata) {
         // poll every n seconds.
         long milliseconds = 2 * 1000;
+        final int maxAttempts = 5;
 
         // Param is optional, to run task on UI thread.
         Handler handler = new Handler(Looper.getMainLooper());
         Runnable runnable = new Runnable() {
+            private int attempts = 0;
+
             @Override
             public void run() {
+                attempts++;
                 // Fetch the remote metadata until it has reflected the upload.
                 Uri uri = Uri.parse(metadata.remotePath);
                 DocFileMetadata remote;
@@ -290,12 +335,22 @@ public class FileStorageHelper {
                     Timber.e(e, "Error fetching remote metadata");
                     return;
                 }
-                Date storedLastChange = MmxDate.fromIso8601(metadata.remoteLastChangedDate).toDate();
+                if (remote.lastModified == null || remote.lastModified.getMillis() <= 0) {
+                    Timber.w("Remote metadata unavailable or permission denied, stopping poll.");
+                    return;
+                }
+                Date storedLastChange = metadata.remoteLastChangedDate != null
+                        ? MmxDate.fromIso8601(metadata.remoteLastChangedDate).toDate()
+                        : null;
 
                 if (remote.lastModified.toDate().equals(storedLastChange)) {
-                    // repeat
-                    Timber.d("fetching the actual remote metadata...");
-                    handler.postDelayed(this, milliseconds); // Optional, to repeat the task.
+                    if (attempts < maxAttempts) {
+                        // repeat
+                        Timber.d("fetching the actual remote metadata...");
+                        handler.postDelayed(this, milliseconds); // Optional, to repeat the task.
+                    } else {
+                        Timber.w("Max polling attempts reached for remote metadata.");
+                    }
                 } else {
                     // got an update. store the latest metadata.
                     metadata.remoteLastChangedDate = remote.lastModified.toIsoString();
