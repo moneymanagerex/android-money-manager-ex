@@ -22,7 +22,6 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
-import android.database.DatabaseUtils;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -79,7 +78,11 @@ import com.money.manager.ex.transactions.CheckingTransactionEditActivity;
 import com.money.manager.ex.transactions.EditTransactionActivityConstants;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import info.javaperformance.money.Money;
 import info.javaperformance.money.MoneyFactory;
@@ -671,107 +674,199 @@ public class AllDataListFragment
         listView.addFooterView(footer);
     }
 
-    private void updateFooter(Cursor data) {
-        if (data == null) return;
+    public static class TotalsSummary {
+        public final Money baseTotal;
+        public final Map<Long, Money> totalsByCurrency;
 
-        String display;
-
-        // number of records
-        display = data.getCount() + " " + getString(R.string.records) + ", ";
-
-        // sum
-
-        Money total = MoneyFactory.fromString("0");
-
-        if (data.getCount() != 0) {
-            total = getTotalFromCursor(data);
+        public TotalsSummary(Money baseTotal, Map<Long, Money> totalsByCurrency) {
+            this.baseTotal = baseTotal != null ? baseTotal : MoneyFactory.fromString("0");
+            this.totalsByCurrency = totalsByCurrency != null
+                    ? Collections.unmodifiableMap(new LinkedHashMap<>(totalsByCurrency))
+                    : Collections.emptyMap();
         }
-
-        TextView txtColumn2 = this.footer.findViewById(R.id.textViewColumn2);
-
-        CurrencyService currencyService = new CurrencyService(getContext());
-        display += currencyService.getBaseCurrencyFormatted(total);
-
-        txtColumn2.setText(display);
     }
 
-    private Money getTotalFromCursor(Cursor cursor) {
-        Money total = MoneyFactory.fromString("0");
-        int originalPosition = cursor.getPosition();
-        AllDataAdapter adapter = getAllDataAdapter();
-        CurrencyService currencyService = new CurrencyService(getContext());
-        long baseCurrencyId = currencyService.getBaseCurrencyId();
-        ContentValues values = new ContentValues();
+    private static final class CurrencyAmount {
+        final long currencyId;
+        final Money amount;
 
-        long searchForAccount = accountId;
+        CurrencyAmount(long currencyId, Money amount) {
+            this.currencyId = currencyId;
+            this.amount = amount;
+        }
+    }
 
-        long currencyId;
-        Money amount;
-        Money converted;
-        String transType;
-        TransactionTypes transactionType;
+    public static TotalsSummary calculateTotalsFromCursor(Cursor cursor, long searchForAccount,
+                                                          CurrencyService currencyService) {
+        Money baseTotal = MoneyFactory.fromString("0");
+        Map<Long, Money> totalsByCurrency = new LinkedHashMap<>();
 
-        cursor.moveToPosition(Constants.NOT_SET_INT);
-
-        while (cursor.moveToNext()) {
-            values.clear();
-
-            // Read needed data.
-            DatabaseUtils.cursorStringToContentValues(cursor, adapter.TRANSACTIONTYPE, values);
-            DatabaseUtils.cursorLongToContentValues(cursor, adapter.CURRENCYID, values);
-            DatabaseUtils.cursorLongToContentValues(cursor, adapter.TOCURRENCYID, values);
-            DatabaseUtils.cursorDoubleToCursorValues(cursor, adapter.AMOUNT, values);
-            DatabaseUtils.cursorDoubleToCursorValues(cursor, adapter.TOAMOUNT, values);
-            DatabaseUtils.cursorLongToContentValues(cursor, adapter.ISSTOCKLINKED, values);
-            DatabaseUtils.cursorLongToContentValues(cursor, adapter.TXTOACCOUNTID, values);
-
-            DatabaseUtils.cursorStringToContentValues(cursor, adapter.STATUS, values);
-            if (values.getAsString(adapter.STATUS).equalsIgnoreCase("V")) {
-                // void. skip
-                continue;
-            }
-            DatabaseUtils.cursorLongToContentValues(cursor, adapter.ACCOUNTID, values);
-
-            transType = values.getAsString(adapter.TRANSACTIONTYPE);
-            transactionType = TransactionTypes.valueOf(transType);
-
-            Long isStockLinked = values.getAsLong(adapter.ISSTOCKLINKED);
-                Long toAccountId = values.getAsLong(adapter.TXTOACCOUNTID);
-            boolean isStockTransfer = isStockLinked != null
-                    && isStockLinked == 1L
-                    && toAccountId != null
-                    && toAccountId != Constants.NOT_SET;
-            if (isStockTransfer) {
-                // Treat only transfer-marked stock cash movements as transfer-like in list totals.
-                continue;
-            }
-
-            if (transactionType.equals(TransactionTypes.Transfer)) {
-                currencyId = values.getAsLong(adapter.TOCURRENCYID);
-                // Issue 2054 adapt sign based on current account and direction
-                // check mArguments(Account)
-                if (searchForAccount == Constants.NOT_SET) {
-                    // ignore transaction since this as + and -
-                    continue;
-                } else if (searchForAccount == values.getAsLong(adapter.ACCOUNTID)) {
-                    // source
-                    amount = MoneyFactory.fromString(values.getAsString(adapter.AMOUNT));
-                } else {
-                    // Dest
-                    amount = MoneyFactory.fromString(values.getAsString(adapter.TOAMOUNT));
-                }
-            } else {
-                currencyId = values.getAsLong(adapter.CURRENCYID);
-                amount = MoneyFactory.fromString(values.getAsString(adapter.AMOUNT));
-            }
-
-            converted = currencyService.doCurrencyExchange(baseCurrencyId, amount, currencyId);
-            total = total.add(converted);
+        if (cursor == null || cursor.getCount() == 0) {
+            return new TotalsSummary(baseTotal, totalsByCurrency);
         }
 
-        cursor.moveToPosition(originalPosition);
+        int originalPosition = cursor.getPosition();
+        long baseCurrencyId = currencyService.getBaseCurrencyId();
 
-        return total;
+        try {
+            cursor.moveToPosition(Constants.NOT_SET_INT);
+
+            while (cursor.moveToNext()) {
+                CurrencyAmount rowAmount = extractRowCurrencyAmount(cursor, searchForAccount);
+                if (rowAmount == null) {
+                    continue;
+                }
+
+                addCurrencyTotal(totalsByCurrency, rowAmount.currencyId, rowAmount.amount);
+
+                Money converted = currencyService.doCurrencyExchange(
+                        baseCurrencyId, rowAmount.amount, rowAmount.currencyId);
+                baseTotal = baseTotal.add(converted);
+            }
+        } finally {
+            cursor.moveToPosition(originalPosition);
+        }
+
+        return new TotalsSummary(baseTotal, totalsByCurrency);
+    }
+
+    private static CurrencyAmount extractRowCurrencyAmount(Cursor cursor, long searchForAccount) {
+        if (isVoidTransaction(cursor)) {
+            return null;
+        }
+
+        String transType = getStringColumn(cursor, QueryAllData.TransactionType);
+        if (transType == null || transType.isEmpty()) {
+            return null;
+        }
+        TransactionTypes transactionType = TransactionTypes.valueOf(transType);
+
+        if (isStockTransfer(cursor)) {
+            // Treat only transfer-marked stock cash movements as transfer-like in list totals.
+            return null;
+        }
+
+        if (transactionType.equals(TransactionTypes.Transfer)) {
+            return extractTransferCurrencyAmount(cursor, searchForAccount);
+        }
+
+        return new CurrencyAmount(
+                getLongColumn(cursor, QueryAllData.CURRENCYID, Constants.NOT_SET),
+                getMoneyColumn(cursor, QueryAllData.AMOUNT));
+    }
+
+    private static boolean isVoidTransaction(Cursor cursor) {
+        String status = getStringColumn(cursor, QueryAllData.STATUS);
+        return "V".equalsIgnoreCase(status);
+    }
+
+    private static boolean isStockTransfer(Cursor cursor) {
+        long isStockLinked = getLongColumn(cursor, QueryAllData.ISSTOCKLINKED, 0L);
+        long toAccountId = getLongColumn(cursor, QueryAllData.TXTOACCOUNTID, Constants.NOT_SET);
+        return isStockLinked == 1L && toAccountId != Constants.NOT_SET;
+    }
+
+    private static CurrencyAmount extractTransferCurrencyAmount(Cursor cursor, long searchForAccount) {
+        // Issue 2054 adapt sign based on current account and direction
+        if (searchForAccount == Constants.NOT_SET) {
+            // ignore transaction since this has + and -
+            return null;
+        }
+
+        long rowAccountId = getLongColumn(cursor, QueryAllData.ACCOUNTID, Constants.NOT_SET);
+        if (searchForAccount == rowAccountId) {
+            // source
+            return new CurrencyAmount(
+                    getLongColumn(cursor, QueryAllData.CURRENCYID, Constants.NOT_SET),
+                    getMoneyColumn(cursor, QueryAllData.AMOUNT));
+        }
+
+        // destination
+        return new CurrencyAmount(
+                getLongColumn(cursor, QueryAllData.ToCurrencyId, Constants.NOT_SET),
+                getMoneyColumn(cursor, QueryAllData.ToAmount));
+    }
+
+    private static void addCurrencyTotal(Map<Long, Money> totalsByCurrency, long currencyId, Money amount) {
+        if (currencyId == Constants.NOT_SET) {
+            return;
+        }
+        Money existing = totalsByCurrency.get(currencyId);
+        totalsByCurrency.put(currencyId, existing == null ? amount : existing.add(amount));
+    }
+
+    public static String formatFooterTotals(int recordCount, String recordsLabel,
+                                            TotalsSummary totals, CurrencyService currencyService) {
+        Money baseTotal = totals != null ? totals.baseTotal : MoneyFactory.fromString("0");
+        StringBuilder display = new StringBuilder();
+        display.append(recordCount)
+                .append(" ")
+                .append(recordsLabel)
+                .append(", ")
+                .append(currencyService.getBaseCurrencyFormatted(baseTotal));
+
+        if (totals == null || totals.totalsByCurrency == null || totals.totalsByCurrency.isEmpty()) {
+            return display.toString();
+        }
+
+        long baseCurrencyId = currencyService.getBaseCurrencyId();
+        List<Long> secondaryCurrencyIds = getSortedSecondaryCurrencyIds(
+                totals.totalsByCurrency, baseCurrencyId);
+        if (secondaryCurrencyIds.isEmpty()) {
+            return display.toString();
+        }
+
+        appendNativeCurrencyTotals(display, totals.totalsByCurrency, baseCurrencyId,
+                secondaryCurrencyIds, currencyService);
+        return display.toString();
+    }
+
+    private static List<Long> getSortedSecondaryCurrencyIds(Map<Long, Money> totalsByCurrency,
+                                                            long baseCurrencyId) {
+        List<Long> secondaryCurrencyIds = new ArrayList<>();
+        for (Long currencyId : totalsByCurrency.keySet()) {
+            if (currencyId != null && currencyId != baseCurrencyId) {
+                secondaryCurrencyIds.add(currencyId);
+            }
+        }
+        Collections.sort(secondaryCurrencyIds);
+        return secondaryCurrencyIds;
+    }
+
+    private static void appendNativeCurrencyTotals(StringBuilder display,
+                                                   Map<Long, Money> totalsByCurrency,
+                                                   long baseCurrencyId,
+                                                   List<Long> secondaryCurrencyIds,
+                                                   CurrencyService currencyService) {
+        if (totalsByCurrency.containsKey(baseCurrencyId)) {
+            appendFormattedCurrencyLine(display, baseCurrencyId,
+                    totalsByCurrency.get(baseCurrencyId), currencyService);
+        }
+
+        for (Long currencyId : secondaryCurrencyIds) {
+            appendFormattedCurrencyLine(display, currencyId,
+                    totalsByCurrency.get(currencyId), currencyService);
+        }
+    }
+
+    private static void appendFormattedCurrencyLine(StringBuilder display, long currencyId,
+                                                    Money amount, CurrencyService currencyService) {
+        display.append("\n(")
+                .append(currencyService.getCurrencyFormatted(currencyId, amount))
+                .append(")");
+    }
+
+    private void updateFooter(Cursor data) {
+        if (data == null || this.footer == null) return;
+
+        TextView txtColumn2 = this.footer.findViewById(R.id.textViewColumn2);
+        if (txtColumn2 == null) return;
+
+        CurrencyService currencyService = new CurrencyService(getContext());
+        TotalsSummary totals = calculateTotalsFromCursor(data, this.accountId, currencyService);
+        String display = formatFooterTotals(data.getCount(), getString(R.string.records), totals, currencyService);
+
+        txtColumn2.setText(display);
     }
 
     private boolean setStatusCheckingAccount(long[] transId, String status) {
@@ -912,12 +1007,28 @@ public class AllDataListFragment
         return getLongColumn(cursor, QueryAllData.ISSTOCKLINKED, 0L) == 1L;
     }
 
-    private long getLongColumn(Cursor cursor, String columnName, long defaultValue) {
+    private static long getLongColumn(Cursor cursor, String columnName, long defaultValue) {
         int index = cursor.getColumnIndex(columnName);
         if (index < 0 || cursor.isNull(index)) {
             return defaultValue;
         }
         return cursor.getLong(index);
+    }
+
+    private static String getStringColumn(Cursor cursor, String columnName) {
+        int index = cursor.getColumnIndex(columnName);
+        if (index < 0 || cursor.isNull(index)) {
+            return null;
+        }
+        return cursor.getString(index);
+    }
+
+    private static Money getMoneyColumn(Cursor cursor, String columnName) {
+        int index = cursor.getColumnIndex(columnName);
+        if (index < 0 || cursor.isNull(index)) {
+            return MoneyFactory.fromString("0");
+        }
+        return MoneyFactory.fromString(Double.toString(cursor.getDouble(index)));
     }
 
     private AllDataAdapter getAllDataAdapter() {
