@@ -73,8 +73,7 @@
         android:layout_height="wrap_content"
         android:text="@string/pocketbase_connect_and_sync_btn" />
 
-    <com.google.android.material.button.MaterialButton
-        style="@style/Widget.MaterialComponents.Button.TextButton"
+    <Button
         android:id="@+id/buttonMoreInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
