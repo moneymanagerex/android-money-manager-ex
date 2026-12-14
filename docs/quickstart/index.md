@@ -36,3 +36,10 @@ Detailed instructions [here](start_standalone.md)
 {: .notice--warning}
 
 Detailed instructions [here](start_companion.md)
+
+### Quickstart with Pocketbase (Cloud Sync)
+* Use the fully integrated Cloud Sync feature based on Pocketbase.
+* Synchronize data securely across devices.
+* Requires setting up your own Pocketbase server (mmex-sync).
+
+Detailed instructions [here](start_pocketbase.md)
