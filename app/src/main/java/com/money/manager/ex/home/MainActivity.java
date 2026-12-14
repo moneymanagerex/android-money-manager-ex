@@ -74,7 +74,6 @@ import com.money.manager.ex.reports.cashflow.CashFlowReportActivity;
 import com.money.manager.ex.scheduled.ScheduledTransactionForecastListServices;
 import com.money.manager.ex.settings.DatabaseSettingsFragment;
 import com.money.manager.ex.settings.SecuritySettingsFragment;
-import com.money.manager.ex.sync.PocketBaseClient;
 import com.money.manager.ex.sync.PocketBaseSyncEngine;
 import com.money.manager.ex.tag.TagListFragment;
 import com.money.manager.ex.nestedcategory.NestedCategoryListFragment;
@@ -147,8 +146,6 @@ import dagger.Lazy;
 import rx.Single;
 import rx.android.schedulers.AndroidSchedulers;
 import timber.log.Timber;
-
-import com.money.manager.ex.BuildConfig;
 
 /**
  * Main activity of the application.
@@ -1218,15 +1215,13 @@ public class MainActivity
                 .withText(getString(R.string.other));
         childDatabases.add(item);
 
-        if (BuildConfig.IS_SYNC_ENABLED) {
-            // Menu item 'Open from Cloud'
-            DrawerMenuItem cloudItem = new DrawerMenuItem()
-                    .withId(R.id.menu_open_cloud_database)
-                    .withIconDrawable(getUiHelper().getIcon(GoogleMaterial.Icon.gmd_cloud_download)
-                            .color(iconColor))
-                    .withText(getString(R.string.menu_open_from_cloud));
-            childDatabases.add(cloudItem);
-        }
+        // Menu item 'Open from Cloud'
+        DrawerMenuItem cloudItem = new DrawerMenuItem()
+                .withId(R.id.menu_open_cloud_database)
+                .withIconDrawable(getUiHelper().getIcon(GoogleMaterial.Icon.gmd_cloud_download)
+                        .color(iconColor))
+                .withText(getString(R.string.menu_open_from_cloud));
+        childDatabases.add(cloudItem);
 
         return childDatabases;
     }

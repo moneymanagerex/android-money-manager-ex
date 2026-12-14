@@ -32,9 +32,11 @@ We provide several build variants depending on the distribution platform and des
 
 * **`*-foss.apk`**: The standard application version, which is also available on F-Droid.
 * **`*-restrict.aab`**: The version optimized for the Google Play Store, compiled without the SMS receiver.
-* **`*-sync.apk`**: A beta variant that utilizes a remote server for synchronization. For more details, see the [mmex-sync repository](https://github.com/moneymanagerex/mmex-sync).
 
 **Note on Releases:** New releases are generated automatically via Pull Requests that target branches following the `release/V*` naming convention.
+
+#### Cloud Sync (PocketBase)
+Starting from recent versions, the Cloud Sync feature based on PocketBase is fully integrated into all build variants. For technical details on the sync mechanism and to set up your own server, see the [mmex-sync repository](https://github.com/moneymanagerex/mmex-sync).
 
 
 #### Documentation

@@ -757,6 +757,14 @@
     <string name="intro_text">Per iniziare a utilizzare Money Manager Ex, è necessario avere un file di database per memorizzare i dati. Si prega di selezionare una delle opzioni disponibili qui sotto.</string>
     <string name="intro_create_db">Puoi creare un nuovo file e impostare le preferenze iniziali.</string>
     <string name="intro_open_db">O puoi selezionare un file esistente dal tuo dispositivo.</string>
+
+    <!-- PocketBase setup -->
+    <string name="pocketbase_more_info_button">Maggiori info sul server mmex-sync</string>
+    <string name="pocketbase_sync_setup_title">Configurazione Sync PocketBase</string>
+    <string name="pocketbase_server_url_hint">URL Server</string>
+    <string name="pocketbase_email_hint">Email</string>
+    <string name="pocketbase_password_hint">Password</string>
+    <string name="pocketbase_connect_and_sync_btn">Connetti e Sincronizza</string>
     <string name="intro_sync">Per utilizzare i servizi cloud, apri il file da un provider preferito di documenti.</string>
     <!-- Create Database screen -->
     <string name="select_language">Seleziona lingua</string>
@@ -834,6 +842,7 @@
     <!-- changelog -->
     <string name="changelog">Modifiche di Versione</string>
     <string name="changelog_title">Novità importanti!!</string>
+    <string name="changelog_2002">Nuova versione 5.6\n- Sincronizzazione Cloud PocketBase inclusa in tutte le versioni!\n- Scopri come configurare il tuo server su moneymanagerex.org/mmex-sync</string>
     <string name="changelog_1086">Nuova versione 5.4\n- Aggiunta la nuova funzionalità Beta per effettuare l\'unione di database. Prova a unire i file quando entrambi vengono modificati. Abilitala in Impostazioni -&gt; Sincronizzazione -&gt; Unisci</string>
     <string name="changelog_1104">Nuova versione 5.5\n-Compatibilità completa con Android 16 e modalità edge-to-edge</string>
     <string name="currency_save_error">Errore durante l\'inserimento della valuta. Probabilmente la valuta %s è già definita.</string>
