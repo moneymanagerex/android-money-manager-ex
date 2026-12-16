@@ -17,9 +17,11 @@
 package org.moneymanagerex.android.tests;
 
 import android.database.MatrixCursor;
+import android.util.SparseBooleanArray;
 
 import com.money.manager.ex.Constants;
 import com.money.manager.ex.common.AllDataListFragment;
+import com.money.manager.ex.common.AllDataListFragment.SelectionSummary;
 import com.money.manager.ex.common.AllDataListFragment.TotalsSummary;
 import com.money.manager.ex.core.FormatUtilities;
 import com.money.manager.ex.currency.CurrencyService;
@@ -260,6 +262,76 @@ public class AllDataListTotalsTest {
         assertEquals(1, eurAccountTotals.totalsByCurrency.size());
         assertEquals(MoneyFactory.fromString("45.00"), eurAccountTotals.totalsByCurrency.get(EUR_ID));
         assertEquals("2 records, 45,00 €", eurFormatted);
+    }
+
+    private static SparseBooleanArray checked(int... positions) {
+        SparseBooleanArray checked = new SparseBooleanArray();
+        for (int position : positions) checked.put(position, true);
+        return checked;
+    }
+
+    @Test
+    public void selectionSkipsUncheckedAndInvalidPositionsAndRestoresCursor() {
+        MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
+        AllDataRow.deposit(USD_ID, 20.25, 10L).addTo(cursor);
+        AllDataRow.deposit(USD_ID, 100, 10L).addTo(cursor);
+        AllDataRow.withdrawal(USD_ID, -7.50, 10L).addTo(cursor);
+        AllDataRow.deposit(USD_ID, 200, 10L).addTo(cursor);
+        cursor.moveToPosition(1);
+        SparseBooleanArray positions = checked(-1, 0, 2, cursor.getCount());
+        positions.put(1, false);
+
+        SelectionSummary summary = AllDataListFragment.calculateSelectedTotalsFromCursor(
+                cursor, positions, 10L, currencyService);
+
+        assertEquals(1, cursor.getPosition());
+        assertEquals(2, summary.selectedCount);
+        assertEquals(MoneyFactory.fromString("12.75"), summary.totals.totalsByCurrency.get(USD_ID));
+        assertEquals("12,75 $", AllDataListFragment.formatSelectedAmount(summary, USD_ID, currencyService));
+    }
+
+    @Test
+    public void selectedTransfersCountInBothViewsButOnlyAffectAccountAmounts() {
+        MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
+        AllDataRow.transfer(USD_ID, -100, 10L).to(EUR_ID, 90, 20L).addTo(cursor);
+        AllDataRow.transfer(EUR_ID, -45, 20L).to(USD_ID, 50, 10L).addTo(cursor);
+
+        SelectionSummary account = AllDataListFragment.calculateSelectedTotalsFromCursor(
+                cursor, checked(0, 1), 10L, currencyService);
+        assertEquals(2, account.selectedCount);
+        assertEquals(MoneyFactory.fromString("-50"), account.totals.totalsByCurrency.get(USD_ID));
+
+        SelectionSummary all = AllDataListFragment.calculateSelectedTotalsFromCursor(
+                cursor, checked(0, 1), Constants.NOT_SET, currencyService);
+        assertEquals(2, all.selectedCount);
+        assertTrue(all.totals.totalsByCurrency.isEmpty());
+        assertTrue(all.totals.baseTotal.isZero());
+    }
+
+    @Test
+    public void voidSelectionShowsZeroInAccountCurrency() {
+        MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
+        AllDataRow.withdrawal(USD_ID, -25, 10L).status("V").addTo(cursor);
+        SelectionSummary summary = AllDataListFragment.calculateSelectedTotalsFromCursor(
+                cursor, checked(0), 10L, currencyService);
+        assertEquals(1, summary.selectedCount);
+        assertTrue(summary.totals.baseTotal.isZero());
+        assertTrue(summary.totals.totalsByCurrency.isEmpty());
+        assertEquals("0,00 $", AllDataListFragment.formatSelectedAmount(summary, USD_ID, currencyService));
+    }
+
+    @Test
+    public void allAccountsSelectionUsesNativeCurrencyUntilCurrenciesAreMixed() {
+        MatrixCursor cursor = new MatrixCursor(ALL_DATA_COLUMNS);
+        AllDataRow.deposit(USD_ID, 100, 10L).addTo(cursor);
+        AllDataRow.withdrawal(EUR_ID, -20, 20L).addTo(cursor);
+        SelectionSummary single = AllDataListFragment.calculateSelectedTotalsFromCursor(
+                cursor, checked(0), Constants.NOT_SET, currencyService);
+        assertEquals("100,00 $", AllDataListFragment.formatSelectedAmount(single, null, currencyService));
+
+        SelectionSummary mixed = AllDataListFragment.calculateSelectedTotalsFromCursor(
+                cursor, checked(0, 1), Constants.NOT_SET, currencyService);
+        assertEquals("70,00 €", AllDataListFragment.formatSelectedAmount(mixed, Constants.NOT_SET, currencyService));
     }
 
     private static final class AllDataRow {
