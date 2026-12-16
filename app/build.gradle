@@ -36,9 +36,9 @@ android {
     defaultConfig {
         manifestPlaceholders = [appName: "Money Manager Ex"]
         applicationId "com.money.manager.ex"
-        versionCode 2003
+        versionCode 2004
         //versionName getVersionAsDate() + "." + versionCode
-        versionName "5.6.0"
+        versionName "5.6.1"
         // versionName getVersionAsDate()
 
         minSdkVersion rootProject.ext.minSdkVersion
