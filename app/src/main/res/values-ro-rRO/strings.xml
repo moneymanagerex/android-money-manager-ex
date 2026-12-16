@@ -598,6 +598,7 @@
     <!-- Warnings -->
     <!-- Errors -->
     <!-- Select database screen -->
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <!-- Settings -->
     <string name="per_database_settings">Per-Baza de date</string>

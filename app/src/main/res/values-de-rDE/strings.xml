@@ -787,6 +787,7 @@
     <string name="intro_text">Um MoneyManager Ex verwenden zu können, müssen Sie eine Datenbank haben, um Ihre Daten zu speichern. Bitte wählen Sie eine der verfügbaren Optionen.</string>
     <string name="intro_create_db">Sie können eine neue Datei erstellen und die ersten Einstellungen vornehmen.</string>
     <string name="intro_open_db">Oder Sie können eine existierende Datei von Ihrem Gerät wählen.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Um Cloud-Dienste nutzen zu können, öffnen Sie die Datei von einem bevorzugten Dokumentenanbieter.</string>
     <!-- Create Database screen -->
     <string name="select_language">Sprache wählen</string>

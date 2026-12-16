@@ -649,6 +649,7 @@
     <string name="intro_text">Abyste mohli začít Money Manager Ex používat, potřebujete databázový soubor pro záznam svých dat. Prosím zvolte jednu z následujících možností.</string>
     <string name="intro_create_db">Můžete vytvořit nový soubor a nastavit prvotní předvolby.</string>
     <string name="intro_open_db">Nebo můžete vybrat již existující soubor na Vašem zařízení.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Zvolit jazyk</string>
     <string name="run">Spustit Money Manager Ex</string>

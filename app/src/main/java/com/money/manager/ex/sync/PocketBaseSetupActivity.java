@@ -1,6 +1,7 @@
 package com.money.manager.ex.sync;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -90,6 +91,14 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         loadSavedCredentials();
 
         mButtonConnect.setOnClickListener(v -> startSetup());
+        
+        View moreInfoButton = findViewById(R.id.buttonMoreInfo);
+        if (moreInfoButton != null) {
+            moreInfoButton.setOnClickListener(v -> {
+                Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://moneymanagerex.org/mmex-sync/"));
+                startActivity(browserIntent);
+            });
+        }
 
         // Se abbiamo già URL ed Email, proviamo un refresh silenzioso del token
         attemptSilentLogin();

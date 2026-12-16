@@ -657,6 +657,7 @@
     <string name="intro_text">כדי להתחיל להשתמש ב Money Manager Ex, אתה צריך קובץ מסד נתונים לאחסון הנתונים. אנא בחר באחת האפשרויות הזמינות להלן.</string>
     <string name="intro_create_db">אתה יכול ליצור קובץ חדש ולהגדיר את העדפות הראשונית.</string>
     <string name="intro_open_db">לחלופין, באפשרותך לבחור קובץ קיים מהמכשיר שלך.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">בחר שפה</string>
     <string name="run">הרץ את Money Manager Ex</string>

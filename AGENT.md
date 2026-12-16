@@ -24,6 +24,25 @@ The project strictly adopts the **Spec-Driven Development (SDD)** paradigm.
    - **Step 3**: Implement the atomic tasks one at a time, verifying compilation and absence of regressions.
    - **Step 4**: Upon completion and closure of the CR, promptly update the `baseline/` to reflect the new factual state.
 
+
+## Lifecycle & State Rules for Change Requests (`spec/cr/CR-XXX.md`)
+Every CR must include an explicit `Status` field with one of the following states:
+- `DRAFT`: Specification and task plan are being drafted or refined before execution. No production code changes are finalized yet.
+- `IN_PROGRESS` (`in corso`): Execution has started upon user approval/command.
+- `COMPLETED` (`completato`): Work is accepted, closed, and archived/consolidated. The specification is frozen.
+
+### Rules by State
+1. **From `DRAFT` to `IN_PROGRESS` (`in corso`)**:
+    - When the user approves the CR and gives the command to execute, update the CR status to `IN_PROGRESS` (`in corso`) before starting implementation.
+2. **While `IN_PROGRESS` (`in corso`) — In-Place Updates**:
+    - If the user spots a minor error, bug, clarification, or adjustment during execution, **do NOT create a new CR**.
+    - Update the active `CR-XXX` specification/tasks in place and apply the corresponding changes directly within the ongoing CR.
+    - Only suggest splitting into a separate CR if the request introduces a clearly distinct feature/scope that would bloat or derail the current CR.
+3. **From `IN_PROGRESS` to `COMPLETED` (`completato`) — Closure & Freeze**:
+    - When the user gives explicit confirmation to close/archive (e.g., *"ok, archivia"* or *"chiudi CR-XXX"*), set the CR status to `COMPLETED` (`completato`), update `spec/baseline/` and archive CR doc into `spec/cr/archive/`, and treat the CR as closed.
+4. **After `COMPLETED` (`completato`) — New Document Required**:
+    - Once a CR is `COMPLETED`, any subsequent change, fix, or follow-up **must open a new CR document** (`CR-YYY-...`) rather than modifying the completed CR.
+
 ---
 
 ## 3. Non-Negotiable Architectural and Engineering Constraints

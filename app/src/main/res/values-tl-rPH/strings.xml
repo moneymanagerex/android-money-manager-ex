@@ -657,6 +657,7 @@
     <string name="intro_text">Upang maumpisahan ang paggamit ng Money Manager Ex, kailangan mo ng database na dokumento upang mailaan ang iyong datos. Mangyari lamang na piliin ang isa sa mga pwedeng pagpipilian sa ibaba.</string>
     <string name="intro_create_db">Pwede kang makagawa ng bagong dokumento at magset-up ng mga panimulang preperensya.</string>
     <string name="intro_open_db">O pumili ka ng dokumentong umiiral na galing sa iyong device.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Pumili nng lingwahe</string>
     <string name="run">Simulan ang Money Manager Ex</string>

@@ -748,6 +748,7 @@
     <string name="intro_text">Za korištenje Money Manager Ex, moraš imati datoteku baze podataka za spremanje podataka. Odaberi jednu od dostupnih opcija.</string>
     <string name="intro_create_db">Možeš stvoriti novu datoteku i urediti izvorne postavke.</string>
     <string name="intro_open_db">Ili odaberi postojeću datoteku s tvojeg uređaja.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Za korištenje usluga u oblaku otvori datoteku od preferiranog pružatelja usluga za dokumente.</string>
     <!-- Create Database screen -->
     <string name="select_language">Odaberi jezik</string>

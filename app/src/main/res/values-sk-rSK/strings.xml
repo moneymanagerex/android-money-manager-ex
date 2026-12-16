@@ -627,6 +627,7 @@
     <!-- Errors -->
     <string name="remote_file_not_found">Vzdialený súbor nebol nájdený</string>
     <!-- Select database screen -->
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Vybrať jazyk</string>
     <string name="run">Spustiť Money Manager Ex</string>

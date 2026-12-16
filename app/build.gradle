@@ -36,9 +36,9 @@ android {
     defaultConfig {
         manifestPlaceholders = [appName: "Money Manager Ex"]
         applicationId "com.money.manager.ex"
-        versionCode 2001
+        versionCode 2003
         //versionName getVersionAsDate() + "." + versionCode
-        versionName "5.5.15"
+        versionName "5.6.0"
         // versionName getVersionAsDate()
 
         minSdkVersion rootProject.ext.minSdkVersion
@@ -47,8 +47,6 @@ android {
         multiDexEnabled true
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-
-        buildConfigField "boolean", "IS_SYNC_ENABLED", "false"
     }
 
     base {
@@ -121,13 +119,6 @@ android {
         gplay {
             dimension "distribution"
             applicationIdSuffix ".android"
-        }
-        sync {
-            dimension "distribution"
-            applicationIdSuffix ".synccloud"
-            versionNameSuffix "-synccloud"
-            manifestPlaceholders = [appName: "Money Manager Ex (Cloud version)"]
-            buildConfigField "boolean", "IS_SYNC_ENABLED", "true"
         }
         // beta {
         //     applicationId "com.money.manager.ex.beta"

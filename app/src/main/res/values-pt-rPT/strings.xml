@@ -666,6 +666,7 @@ Toque para marcar a transação como atrasada</string>
     <string name="intro_text">Para utilizar o Money Manager Ex, deve existir um banco de dados para armazenar os  dados. Selecione uma das opções disponíveis abaixo.</string>
     <string name="intro_create_db">Pode criar um novo arquivo e configurar as preferências iniciais.</string>
     <string name="intro_open_db">Ou pode seleccionar um arquivo existente no seu dispositivo.</string>
+    <!-- PocketBase setup -->
     <!-- Create Database screen -->
     <string name="select_language">Selecionar Idioma</string>
     <string name="run">Executar o Money Manager Ex</string>

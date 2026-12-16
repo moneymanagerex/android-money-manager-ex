@@ -780,6 +780,7 @@
     <string name="intro_text">Чтобы начать использовать деньги Менеджер Ex, нужно иметь файл базы данных для хранения данных. Выберите один из вариантов ниже.</string>
     <string name="intro_create_db">Можно создать новый файл и начальные настройки.</string>
     <string name="intro_open_db">Или вы можете выбрать существующий файл с вашего устройства.</string>
+    <!-- PocketBase setup -->
     <string name="intro_sync">Чтобы использовать облачные сервисы, откройте файл из выбранного хранилища.</string>
     <!-- Create Database screen -->
     <string name="select_language">Выбрать язык</string>
