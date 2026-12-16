@@ -204,6 +204,13 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         String alias = mEditTextAlias != null && mEditTextAlias.getText() != null
                 ? mEditTextAlias.getText().toString().trim() : "";
 
+        // remove https:// or http:// from url
+        if (url.startsWith("https://")) {
+            url = url.substring(8);
+        } else if (url.startsWith("http://")) {
+            url = url.substring(7);
+        }
+
         if (TextUtils.isEmpty(url) || TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
             Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show();
             return;
@@ -215,10 +222,11 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         boolean isReLogin = getIntent().getBooleanExtra(EXTRA_RE_LOGIN, false);
 
         if (!isReLogin && dbFile.exists()) {
+            String finalUrl = url;
             new androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle(R.string.confirm_overwrite_title)
                     .setMessage(getString(R.string.confirm_overwrite_message, dbFile.getName()))
-                    .setPositiveButton(android.R.string.yes, (dialog, which) -> authenticateAndSync(url, email, password, dbPath, true))
+                    .setPositiveButton(android.R.string.yes, (dialog, which) -> authenticateAndSync(finalUrl, email, password, dbPath, true))
                     .setNegativeButton(android.R.string.no, null)
                     .show();
         } else {
