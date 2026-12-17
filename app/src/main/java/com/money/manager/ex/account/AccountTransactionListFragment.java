@@ -603,6 +603,9 @@ public class AccountTransactionListFragment
         this.viewHolder.txtAccountBalance = this.viewHolder.listHeader.findViewById(R.id.textViewAccountBalance);
         this.viewHolder.txtAccountReconciled = this.viewHolder.listHeader.findViewById(R.id.textViewAccountReconciled);
         this.viewHolder.txtAccountReconciledTitle = this.viewHolder.listHeader.findViewById(R.id.textViewAccountReconciledTitle);
+        viewHolder.tableRowSelected = viewHolder.listHeader.findViewById(R.id.tableRowSelected);
+        viewHolder.txtSelectedTitle = viewHolder.listHeader.findViewById(R.id.textViewSelectedTitle);
+        viewHolder.txtSelectedAmount = viewHolder.listHeader.findViewById(R.id.textViewSelectedAmount);
         this.viewHolder.txtAccountDifference = this.viewHolder.listHeader.findViewById(R.id.textViewDifference);
 
         // investment header rows
@@ -788,6 +791,9 @@ public class AccountTransactionListFragment
     private void reloadAccountInfo() {
         AccountRepository repo = new AccountRepository(getActivity());
         mAccount = repo.load(mAccountId);
+        if (mAllDataListFragment != null) {
+            mAllDataListFragment.setSelectionCurrencyId(mAccount == null ? null : mAccount.getCurrencyId());
+        }
     }
 
     private void restoreInstanceState(Bundle savedInstanceState) {
@@ -997,6 +1003,7 @@ public class AccountTransactionListFragment
     private void switchAccount(long accountId) {
         if (accountId == mAccountId) return;
 
+        mAllDataListFragment.finishSelectionMode();
         // switch account. Reload transactions.
         mAccountId = accountId;
         reloadAccountInfo();
@@ -1025,10 +1032,23 @@ public class AccountTransactionListFragment
         dialog.show(getActivity().getSupportFragmentManager(), TAG_FILTER_DIALOG);
     }
 
+    private void updateSelectionHeader(AllDataListFragment.SelectionSummary summary) {
+        if (summary.selectedCount == 0 || mAccount == null) {
+            viewHolder.tableRowSelected.setVisibility(View.GONE);
+            return;
+        }
+        viewHolder.txtSelectedTitle.setText(getString(R.string.selected_transactions_count, summary.selectedCount));
+        viewHolder.txtSelectedAmount.setText(AllDataListFragment.formatSelectedAmount(
+                summary, mAccount.getCurrencyId(), new CurrencyService(requireContext())));
+        viewHolder.tableRowSelected.setVisibility(View.VISIBLE);
+    }
+
     private void showTransactionsFragment(ViewGroup header) {
         FragmentTransaction transaction = getChildFragmentManager().beginTransaction();
 
         mAllDataListFragment = AllDataListFragment.newInstance(mAccountId);
+        mAllDataListFragment.setSelectionCurrencyId(mAccount == null ? null : mAccount.getCurrencyId());
+        mAllDataListFragment.setOnSelectionChangedListener(this::updateSelectionHeader);
 
         // append search arguments
 //        mAllDataListFragment.setArguments(prepareQuery());
