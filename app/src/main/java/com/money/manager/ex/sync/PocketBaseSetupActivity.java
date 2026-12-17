@@ -124,7 +124,7 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         if (current == null) return;
 
         mEditTextEmail.setText(current.getRemoteUser());
-        mEditTextUrl.setText(current.getRemoteURL());
+        mEditTextUrl.setText(sanitizeUrl(current.getRemoteURL()));
 
         if (mEditTextAlias != null && !TextUtils.isEmpty(current.getFileName())) {
             String name = current.getFileName();
@@ -147,7 +147,7 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         DatabaseMetadata current = mDatabasesLazy.get().getCurrent();
         if (current == null) return;
 
-        String url = current.getRemoteURL();
+        String url = sanitizeUrl(current.getRemoteURL());
         String email = current.getRemoteUser();
 
         if (TextUtils.isEmpty(url) || TextUtils.isEmpty(email)) return;
@@ -168,7 +168,7 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         .subscribe(success -> {
             if (success) {
                 mTextViewStatus.setText(R.string.session_restored_initializing_database);
-                performInitialPull(current.localPath, false);
+                performInitialPull(current.localPath, false, url, email);
             } else {
                 setLoading(false);
                 mTextViewStatus.setText(R.string.please_enter_your_password_to_continue);
@@ -195,6 +195,17 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         return dir + File.separator + name;
     }
 
+    private String sanitizeUrl(String url) {
+        if (url == null) return "";
+        url = url.trim();
+        if (url.startsWith("https://")) {
+            url = url.substring(8);
+        } else if (url.startsWith("http://")) {
+            url = url.substring(7);
+        }
+        return url;
+    }
+
     private void startSetup() {
         SyncManager.setIsInCloudCreationMode(true);
 
@@ -205,11 +216,7 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
                 ? mEditTextAlias.getText().toString().trim() : "";
 
         // remove https:// or http:// from url
-        if (url.startsWith("https://")) {
-            url = url.substring(8);
-        } else if (url.startsWith("http://")) {
-            url = url.substring(7);
-        }
+        url = sanitizeUrl(url);
 
         if (TextUtils.isEmpty(url) || TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
             Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show();
@@ -265,7 +272,7 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
                     finish();
                 } else {
                     mTextViewStatus.setText(R.string.authentication_successful_initializing_database);
-                    performInitialPull(dbPath, overwriteExisting);
+                    performInitialPull(dbPath, overwriteExisting, url, email);
                 }
             } else {
                 setLoading(false);
@@ -278,11 +285,8 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         }));
     }
 
-    private void performInitialPull(String dbPath, boolean overwriteExisting) {
+    private void performInitialPull(String dbPath, boolean overwriteExisting, String url, String email) {
         mTextViewStatus.setText(R.string.performing_initial_pull_this_may_take_a_while);
-
-        String url = Objects.requireNonNull(mEditTextUrl.getText()).toString().trim();
-        String email = Objects.requireNonNull(mEditTextEmail.getText()).toString().trim();
 
         mDisposables.add(Observable.fromCallable(() -> {
             SyncManager.setIsInCloudCreationMode(true);
