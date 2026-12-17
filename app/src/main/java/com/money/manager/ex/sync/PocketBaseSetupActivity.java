@@ -195,7 +195,8 @@ public class PocketBaseSetupActivity extends AppCompatActivity {
         return dir + File.separator + name;
     }
 
-    private String sanitizeUrl(String url) {
+    private String sanitizeUrl(String url_in) {
+        String url = url_in;
         if (url == null) return "";
         url = url.trim();
         if (url.startsWith("https://")) {
