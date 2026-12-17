@@ -186,7 +186,7 @@ public class MmexApplication
         // Job Manager initialization.
         initializeJobManager();
 
-        mAmplitude = AmplitudeKt.Amplitude("1e1fbc10354400d9c3392a89558d693d"
+        mAmplitude = AmplitudeKt.Amplitude("0bdd30334ebdaf02862f33d75a242718"
                 , getApplicationContext()
                 , configuration -> {
                     configuration.setTrackingOptions(new TrackingOptions());
