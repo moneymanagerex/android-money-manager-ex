@@ -10,6 +10,7 @@ This document describes the flow of MMEX's main features, mapping the user entry
 
 ## 2. Checking Accounts Flow (`account/`)
 - The list is served by `AbsRecyclerFragment` hooked to `AccountRepository`.
+- **Account header (`AccountTransactionListFragment`)**: shows balance and reconciled balance. When transactions are selected (multi-choice mode of `AllDataListFragment`), a row shows the number of selected rows and the sum of their amounts (`AllDataListFragment.OnSelectionChangedListener`, `calculateTotalsForPositions()`; same rules as the list footer totals). Selected positions are kept in `AllDataAdapter` (only checked positions are stored). See CR-006.
 - **Balance Recalculation (`CalculateRunningBalanceTask2`)**: A crucial asynchronous task (historically `AsyncTask` or worker) that recomputes an account's current balance by iterating over its entire transaction ledger from the "Initial Balance". It does not rely on SQL triggers but on Java application logic, in order to recalculate progressive balances row by row (Running Balance).
 
 ## 3. Transactions Flow (`transactions/`)
@@ -25,3 +26,4 @@ This document describes the flow of MMEX's main features, mapping the user entry
 A single grocery expense can be categorized into multiple branches (Food, Detergents).
 - It is mapped via the `SPLITTRANSACTIONS_V1` table.
 - The `SplitCategoriesActivity` handles a special adapter where the user adds N rows. The sum of the Split rows must match the total amount of the parent `AccountTransaction`, otherwise an imbalance warning is shown and saving is blocked.
+- A bar under the toolbar shows the number of splits and the sum of their amounts, refreshed on every change of the list (`RecyclerView.AdapterDataObserver`). See CR-006.
