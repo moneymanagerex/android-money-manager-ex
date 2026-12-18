@@ -841,4 +841,6 @@
     <string name="menu_cashflow_24_months">Vista 24 mesi</string>
     <!-- PocketBse Sync -->
     <!-- Show & Hide Balance -->
+    <!-- Selection and split totals -->
+    <string name="selected_transactions_count">Selezionate (%1$d)</string>
 </resources>

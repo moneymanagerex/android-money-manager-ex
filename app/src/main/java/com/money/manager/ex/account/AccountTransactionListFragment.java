@@ -38,6 +38,7 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.SimpleCursorAdapter;
 import android.widget.Spinner;
+import android.widget.TableRow;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -77,6 +78,7 @@ import com.money.manager.ex.utils.MmxDateTimeUtils;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -615,6 +617,11 @@ public class AccountTransactionListFragment
         this.viewHolder.tableRowGainLoss = this.viewHolder.listHeader.findViewById(R.id.tableRowGainLoss);
         this.viewHolder.txtGainLoss = this.viewHolder.listHeader.findViewById(R.id.textViewGainLoss);
 
+        // multi-selection summary (hidden until at least one transaction is selected)
+        this.viewHolder.txtSelectionTitle = this.viewHolder.listHeader.findViewById(R.id.textViewSelectionTitle);
+        this.viewHolder.txtSelectionTotal = this.viewHolder.listHeader.findViewById(R.id.textViewSelectionTotal);
+        showSelectionSummary(0, null);
+
         // favorite icon
         this.viewHolder.imgAccountFav = this.viewHolder.listHeader.findViewById(R.id.imageViewAccountFav);
 
@@ -913,6 +920,49 @@ public class AccountTransactionListFragment
         executor.shutdown();
     }
 
+    /**
+     * Show, in the account header, how many transactions are selected and the sum of their
+     * amounts. Hidden when nothing is selected.
+     */
+    private void showSelectionSummary(int selectedCount, AllDataListFragment.TotalsSummary totals) {
+        if (this.viewHolder == null
+                || this.viewHolder.txtSelectionTitle == null
+                || this.viewHolder.txtSelectionTotal == null) return;
+
+        View selectionRow = (View) this.viewHolder.txtSelectionTitle.getParent();
+        boolean isRow = selectionRow instanceof TableRow;
+
+        if (selectedCount <= 0 || getActivity() == null) {
+            setGone(this.viewHolder.txtSelectionTitle);
+            setGone(this.viewHolder.txtSelectionTotal);
+            if (isRow) setGone(selectionRow);
+            return;
+        }
+
+        CurrencyService currencyService = new CurrencyService(getActivity().getApplicationContext());
+        String amountText;
+        if (totals != null && totals.totalsByCurrency.size() == 1) {
+            // all selected amounts are in one currency (the usual case): show it as is
+            Map.Entry<Long, Money> entry = totals.totalsByCurrency.entrySet().iterator().next();
+            amountText = currencyService.getCurrencyFormatted(entry.getKey(), entry.getValue());
+        } else if (totals != null && !totals.totalsByCurrency.isEmpty()) {
+            // mixed currencies (e.g. transfers between currencies): show the base-currency total
+            amountText = currencyService.getBaseCurrencyFormatted(totals.baseTotal);
+        } else {
+            // e.g. only void transactions selected
+            Money zero = MoneyFactory.fromString("0");
+            amountText = mAccount != null
+                    ? currencyService.getCurrencyFormatted(mAccount.getCurrencyId(), zero)
+                    : currencyService.getBaseCurrencyFormatted(zero);
+        }
+
+        this.viewHolder.txtSelectionTitle.setText(getString(R.string.selected_transactions_count, selectedCount));
+        this.viewHolder.txtSelectionTotal.setText(amountText);
+        if (isRow) setVisible(selectionRow);
+        setVisible(this.viewHolder.txtSelectionTitle);
+        setVisible(this.viewHolder.txtSelectionTotal);
+    }
+
     private void setVisible(View view) {
         if (view != null) view.setVisibility(View.VISIBLE);
     }
@@ -1039,6 +1089,7 @@ public class AccountTransactionListFragment
         updateAllDataListFragmentShowBalance();
         mAllDataListFragment.setAutoStarLoader(false);
         mAllDataListFragment.setSearResultFragmentLoaderCallbacks(this);
+        mAllDataListFragment.setOnSelectionChangedListener(this::showSelectionSummary);
 
         // add fragment
         transaction.replace(R.id.fragmentMain, mAllDataListFragment, getFragmentName());
