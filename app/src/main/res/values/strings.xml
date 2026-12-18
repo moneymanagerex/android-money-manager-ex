@@ -1017,4 +1017,7 @@
     <string name="pocketbase_email_hint">Email</string>
     <string name="pocketbase_password_hint">Password</string>
     <string name="pocketbase_connect_and_sync_btn">Connect and Sync</string>
+    <!-- Selection and split totals -->
+    <string name="selected_transactions_count">Selected (%1$d)</string>
+    <string name="split_total">Split total (%1$d)</string>
 </resources>

@@ -22,6 +22,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -36,6 +37,7 @@ import com.money.manager.ex.common.MmxBaseFragmentActivity;
 import com.money.manager.ex.core.Core;
 import com.money.manager.ex.core.MenuHelper;
 import com.money.manager.ex.core.TransactionTypes;
+import com.money.manager.ex.currency.CurrencyService;
 import com.money.manager.ex.database.ISplitTransaction;
 import com.money.manager.ex.transactions.events.AmountEntryRequestedEvent;
 import com.money.manager.ex.transactions.events.CategoryRequestedEvent;
@@ -100,6 +102,7 @@ public class SplitCategoriesActivity
         setDisplayHomeAsUpEnabled(true);
 
         initRecyclerView();
+        initSplitTotalBar();
 
         findViewById(R.id.fab).setOnClickListener(view -> addSplitTransaction());
     }
@@ -257,6 +260,63 @@ public class SplitCategoriesActivity
         ItemTouchHelper.Callback swipeCallback = new SplitItemTouchCallback(mAdapter);
         ItemTouchHelper touchHelper = new ItemTouchHelper(swipeCallback);
         touchHelper.attachToRecyclerView(mRecyclerView);
+    }
+
+    /**
+     * Keep the top bar with the sum of the splits up to date: any change in the list
+     * (amount entered, split added or removed, withdrawal/deposit switched) refreshes it.
+     */
+    private void initSplitTotalBar() {
+        mAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onChanged() {
+                updateSplitTotal();
+            }
+
+            @Override
+            public void onItemRangeChanged(int positionStart, int itemCount) {
+                updateSplitTotal();
+            }
+
+            @Override
+            public void onItemRangeInserted(int positionStart, int itemCount) {
+                updateSplitTotal();
+            }
+
+            @Override
+            public void onItemRangeRemoved(int positionStart, int itemCount) {
+                updateSplitTotal();
+            }
+        });
+
+        updateSplitTotal();
+    }
+
+    private void updateSplitTotal() {
+        TextView titleView = findViewById(R.id.textViewSplitTotalTitle);
+        TextView totalView = findViewById(R.id.textViewSplitTotal);
+        if (titleView == null || totalView == null) return;
+
+        // Same sum used when saving (see onActionDoneClick): amounts are stored with the sign
+        // relative to the main transaction, so this is the resulting transaction amount.
+        Money total = MoneyFactory.fromString("0");
+        int count = 0;
+        if (mAdapter.splitTransactions != null) {
+            for (ISplitTransaction split : mAdapter.splitTransactions) {
+                count++;
+                if (split.getAmount() != null) {
+                    total = total.add(split.getAmount());
+                }
+            }
+        }
+
+        CurrencyService currencyService = new CurrencyService(getApplicationContext());
+        String totalText = mAdapter.currencyId != Constants.NOT_SET
+                ? currencyService.getCurrencyFormatted(mAdapter.currencyId, total)
+                : currencyService.getBaseCurrencyFormatted(total);
+
+        titleView.setText(getString(R.string.split_total, count));
+        totalView.setText(totalText);
     }
 
     private void onAmountEntered(int requestId, Money amount) {

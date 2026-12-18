@@ -43,4 +43,8 @@ public class AccountTransactionsListViewHolder {
     public TextView txtInvested;
     public View tableRowGainLoss;
     public TextView txtGainLoss;
+
+    // Multi-selection summary (number of selected transactions and sum of their amounts)
+    public TextView txtSelectionTitle;
+    public TextView txtSelectionTotal;
 }

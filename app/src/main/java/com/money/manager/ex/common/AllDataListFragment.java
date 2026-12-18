@@ -143,6 +143,19 @@ public class AllDataListFragment
     private View mListHeader = null;
     private Bundle mArguments;
     private boolean mShowFooter = false;
+    private OnSelectionChangedListener mSelectionChangedListener;
+
+    /**
+     * Notified when the multi-selection of transactions changes, with the number of
+     * selected rows and the sum of their amounts.
+     */
+    public interface OnSelectionChangedListener {
+        void onSelectionChanged(int selectedCount, TotalsSummary selectedTotals);
+    }
+
+    public void setOnSelectionChangedListener(OnSelectionChangedListener listener) {
+        mSelectionChangedListener = listener;
+    }
 
     @Override
     public void onActivityCreated(Bundle savedInstanceState) {
@@ -382,6 +395,9 @@ public class AllDataListFragment
                 setListShownNoAnimation(true);
             }
 
+            // refresh the selection summary against the new data
+            notifySelectionChanged();
+
             // reset the transaction groups (account name collection)
             adapter.resetAccountHeaderIndexes();
 
@@ -484,6 +500,7 @@ public class AllDataListFragment
             adapter.clearPositionChecked();
             adapter.notifyDataSetChanged();
         }
+        notifySelectionChanged();
     }
 
     @Override
@@ -531,6 +548,31 @@ public class AllDataListFragment
             adapter.setPositionChecked(position, checked);
             adapter.notifyDataSetChanged();
         }
+        notifySelectionChanged();
+    }
+
+    /**
+     * Compute the number and the sum of the selected transactions and send them to the
+     * registered listener (if any).
+     */
+    private void notifySelectionChanged() {
+        if (mSelectionChangedListener == null) return;
+
+        AllDataAdapter adapter = getAllDataAdapter();
+        if (adapter == null || getContext() == null) {
+            mSelectionChangedListener.onSelectionChanged(0, new TotalsSummary(null, null));
+            return;
+        }
+
+        SparseBooleanArray positions = adapter.getPositionsChecked();
+        int count = 0;
+        for (int i = 0; i < positions.size(); i++) {
+            if (positions.valueAt(i)) count++;
+        }
+
+        TotalsSummary totals = calculateTotalsForPositions(adapter.getCursor(), positions,
+                this.accountId, new CurrencyService(getContext()));
+        mSelectionChangedListener.onSelectionChanged(count, totals);
     }
 
     // Methods
@@ -712,6 +754,46 @@ public class AllDataListFragment
             cursor.moveToPosition(Constants.NOT_SET_INT);
 
             while (cursor.moveToNext()) {
+                CurrencyAmount rowAmount = extractRowCurrencyAmount(cursor, searchForAccount);
+                if (rowAmount == null) {
+                    continue;
+                }
+
+                addCurrencyTotal(totalsByCurrency, rowAmount.currencyId, rowAmount.amount);
+
+                Money converted = currencyService.doCurrencyExchange(
+                        baseCurrencyId, rowAmount.amount, rowAmount.currencyId);
+                baseTotal = baseTotal.add(converted);
+            }
+        } finally {
+            cursor.moveToPosition(originalPosition);
+        }
+
+        return new TotalsSummary(baseTotal, totalsByCurrency);
+    }
+
+    /**
+     * Same rules as {@link #calculateTotalsFromCursor}, but only for the rows at the given
+     * (checked) cursor positions. Used for the multi-selection summary.
+     */
+    public static TotalsSummary calculateTotalsForPositions(Cursor cursor, SparseBooleanArray positions,
+                                                            long searchForAccount,
+                                                            CurrencyService currencyService) {
+        Money baseTotal = MoneyFactory.fromString("0");
+        Map<Long, Money> totalsByCurrency = new LinkedHashMap<>();
+
+        if (cursor == null || cursor.isClosed() || positions == null || positions.size() == 0) {
+            return new TotalsSummary(baseTotal, totalsByCurrency);
+        }
+
+        int originalPosition = cursor.getPosition();
+        long baseCurrencyId = currencyService.getBaseCurrencyId();
+
+        try {
+            for (int i = 0; i < positions.size(); i++) {
+                if (!positions.valueAt(i)) continue;
+                if (!cursor.moveToPosition(positions.keyAt(i))) continue;
+
                 CurrencyAmount rowAmount = extractRowCurrencyAmount(cursor, searchForAccount);
                 if (rowAmount == null) {
                     continue;
@@ -1055,6 +1137,7 @@ public class AllDataListFragment
         }
 
         adapter.notifyDataSetChanged();
+        notifySelectionChanged();
     }
 
     private ArrayList<Long> getTransactionIds() {
