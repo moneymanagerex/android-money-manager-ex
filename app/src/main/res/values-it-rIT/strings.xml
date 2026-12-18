@@ -843,4 +843,5 @@
     <!-- Show & Hide Balance -->
     <!-- Selection and split totals -->
     <string name="selected_transactions_count">Selezionate (%1$d)</string>
+    <string name="split_total">Totale split (%1$d)</string>
 </resources>
