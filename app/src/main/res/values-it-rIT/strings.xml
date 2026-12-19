@@ -790,9 +790,9 @@
     <string name="notification_channel_remotefile__description">Notifica Operazione su File Remota</string>
     <string name="notification_channel_fileoperation_downloadin">Download Mmex</string>
     <string name="notification_channel_fileoperation_uploadin">Caricamento MMEX</string>
-    <string name="notification_channel_fileoperation_complete">Caricamento Mmex completato
-</string>
+    <string name="notification_channel_fileoperation_complete">Caricamento Mmex completato</string>
     <string name="notification_channel_fileoperation_conflict">Conflitto Di Sincronizzazione Mmex</string>
+    <string name="notification_channel_fileoperation_conflict__description">Notifiche relative ai conflitti di sincronizzazione dei file</string>
     <string name="notification_channel_syncing">Sincronizza Canale</string>
     <string name="notification_channel_syncing__description">Sincronizza in corso canale di notifica</string>
     <string name="show">Mostra</string>

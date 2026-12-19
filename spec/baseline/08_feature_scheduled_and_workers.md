@@ -16,3 +16,4 @@ The app uses Android background services to wake up and check if a recurring exp
 
 ## 3. Automatic Analysis (SMS/Notifications - `notifications/`)
 - **`SmsReceiverTransactions`**: Historical `BroadcastReceiver` listening to incoming SMS. Attempts to parse the text (via regex defined in user settings) to recognize amount, payee, and account (based on the last 4 digits of the CC). If it recognizes a banking transaction, it generates an `AccountTransaction` in "Draft" status or notifies the user to approve it.
+- **`NotificationUtils`**: Manages Android notification channels, dynamically resolving localized names and descriptions using Android resource identifiers (`getIdentifier`) to ensure proper channel configuration without throwing reflection-related exceptions.
