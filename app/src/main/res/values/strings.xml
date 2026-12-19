@@ -921,6 +921,7 @@
     <string name="notification_channel_fileoperation_uploadin">Mmex Uploading</string>
     <string name="notification_channel_fileoperation_complete">Mmex Upload Complete</string>
     <string name="notification_channel_fileoperation_conflict">Mmex Sync Conflict</string>
+    <string name="notification_channel_fileoperation_conflict__description">Notifications regarding file synchronization conflicts</string>
     <string name="notification_channel_syncing">Sync Channel</string>
     <string name="notification_channel_syncing__description">Sync in progress notification channel</string>
 
