@@ -72,15 +72,17 @@ public class CommonSplitCategoryLogic {
         }
     }
 
-    public static boolean validateSumSign(List<ISplitTransaction> splits) {
-        if (splits == null || splits.isEmpty()) return true;
-
-        Money sum = MoneyFactory.fromDouble(0);
+    public static Money calculateSum(List<ISplitTransaction> splits) {
+        Money sum = MoneyFactory.fromString("0");
+        if (splits == null) return sum;
 
         for (ISplitTransaction tx : splits) {
-            sum = sum.add(tx.getAmount());
+            if (tx != null) sum = sum.add(tx.getAmount());
         }
+        return sum;
+    }
 
-        return sum.toDouble() >= 0;
+    public static boolean validateSumSign(List<ISplitTransaction> splits) {
+        return calculateSum(splits).toDouble() >= 0;
     }
 }

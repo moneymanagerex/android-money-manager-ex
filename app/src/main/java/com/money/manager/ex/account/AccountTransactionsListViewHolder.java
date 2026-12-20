@@ -30,6 +30,9 @@ public class AccountTransactionsListViewHolder {
     public TextView txtAccountReconciled;
     public TextView txtAccountReconciledTitle;
     public TextView txtAccountDifference;
+    public View tableRowSelected;
+    public TextView txtSelectedTitle;
+    public TextView txtSelectedAmount;
     public ImageView imgAccountFav;
     public ImageView imgGotoAccount;
     public ViewGroup listHeader;
