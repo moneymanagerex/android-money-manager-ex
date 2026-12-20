@@ -102,6 +102,24 @@ public class AllDataListFragment
     private static final int SORT_BY_DATE_DESC = 0;
     private static final int SORT_BY_DATE_ASC = 1;
 
+    public static final int ID_LOADER_ALL_DATA_DETAIL = 1;
+
+    public static final String KEY_ARGUMENTS_WHERE = "SearchResultFragment:ArgumentsWhere";
+    public static final String KEY_ARGUMENTS_SORT = "SearchResultFragment:ArgumentsSort";
+
+    public long accountId = Constants.NOT_SET;
+    private LinearLayout footer;
+    private LoaderManager.LoaderCallbacks<Cursor> mSearResultFragmentLoaderCallbacks;
+    private boolean mAutoStarLoader = true;
+    private boolean mShowHeader = false;
+    private boolean mShowBalance = false;
+    private AllDataMultiChoiceModeListener mMultiChoiceModeListener;
+    private OnSelectionChangedListener mSelectionChangedListener;
+    private Long mSelectionCurrencyId;
+    private View mListHeader = null;
+    private Bundle mArguments;
+    private boolean mShowFooter = false;
+
     public static AllDataListFragment newInstance(long accountId) {
         return newInstance(accountId, true, false);
     }
@@ -127,24 +145,6 @@ public class AllDataListFragment
 
         return fragment;
     }
-
-    public static final int ID_LOADER_ALL_DATA_DETAIL = 1;
-
-    public static final String KEY_ARGUMENTS_WHERE = "SearchResultFragment:ArgumentsWhere";
-    public static final String KEY_ARGUMENTS_SORT = "SearchResultFragment:ArgumentsSort";
-
-    public long accountId = Constants.NOT_SET;
-    private LinearLayout footer;
-    private LoaderManager.LoaderCallbacks<Cursor> mSearResultFragmentLoaderCallbacks;
-    private boolean mAutoStarLoader = true;
-    private boolean mShowHeader = false;
-    private boolean mShowBalance = false;
-    private AllDataMultiChoiceModeListener mMultiChoiceModeListener;
-    private OnSelectionChangedListener mSelectionChangedListener;
-    private Long mSelectionCurrencyId;
-    private View mListHeader = null;
-    private Bundle mArguments;
-    private boolean mShowFooter = false;
 
     @Override
     public void onActivityCreated(Bundle savedInstanceState) {
@@ -776,37 +776,56 @@ public class AllDataListFragment
             long searchForAccount, CurrencyService currencyService) {
         if (cursor == null || cursor.isClosed() || cursor.getCount() == 0) return SelectionSummary.EMPTY;
 
-        Money baseTotal = MoneyFactory.fromString("0");
-        Map<Long, Money> totalsByCurrency = new LinkedHashMap<>();
+        RowTotals rowTotals = new RowTotals(currencyService);
         int originalPosition = cursor.getPosition();
-        long baseCurrencyId = currencyService.getBaseCurrencyId();
-        int rowCount = cursor.getCount();
-        int limit = positions == null ? rowCount : positions.size();
-        int selectedCount = 0;
+        int limit = positions == null ? cursor.getCount() : positions.size();
         try {
             for (int i = 0; i < limit; i++) {
-                if (positions != null && !positions.valueAt(i)) continue;
-                int position = positions == null ? i : positions.keyAt(i);
-                if (position < 0 || position >= rowCount || !cursor.moveToPosition(position)) continue;
-
-                // Void rows and excluded transfers still count towards the selection.
-                selectedCount++;
-                CurrencyAmount rowAmount = extractRowCurrencyAmount(cursor, searchForAccount);
-                if (rowAmount == null) {
-                    continue;
+                if (moveToRow(cursor, positions, i)) {
+                    rowTotals.add(cursor, searchForAccount);
                 }
-
-                addCurrencyTotal(totalsByCurrency, rowAmount.currencyId, rowAmount.amount);
-
-                Money converted = currencyService.doCurrencyExchange(
-                        baseCurrencyId, rowAmount.amount, rowAmount.currencyId);
-                baseTotal = baseTotal.add(converted);
             }
         } finally {
             cursor.moveToPosition(originalPosition);
         }
 
-        return new SelectionSummary(selectedCount, new TotalsSummary(baseTotal, totalsByCurrency));
+        return rowTotals.toSummary();
+    }
+
+    private static boolean moveToRow(Cursor cursor, SparseBooleanArray positions, int index) {
+        if (positions == null) return cursor.moveToPosition(index);
+        if (!positions.valueAt(index)) return false;
+        int position = positions.keyAt(index);
+        return position >= 0 && position < cursor.getCount() && cursor.moveToPosition(position);
+    }
+
+    private static final class RowTotals {
+        private final CurrencyService currencyService;
+        private final long baseCurrencyId;
+        private final Map<Long, Money> totalsByCurrency = new LinkedHashMap<>();
+        private Money baseTotal = MoneyFactory.fromString("0");
+        private int selectedCount = 0;
+
+        RowTotals(CurrencyService currencyService) {
+            this.currencyService = currencyService;
+            this.baseCurrencyId = currencyService.getBaseCurrencyId();
+        }
+
+        void add(Cursor cursor, long searchForAccount) {
+            // Void rows and excluded transfers still count towards the selection.
+            selectedCount++;
+            CurrencyAmount rowAmount = extractRowCurrencyAmount(cursor, searchForAccount);
+            if (rowAmount == null) return;
+
+            addCurrencyTotal(totalsByCurrency, rowAmount.currencyId, rowAmount.amount);
+            Money converted = currencyService.doCurrencyExchange(
+                    baseCurrencyId, rowAmount.amount, rowAmount.currencyId);
+            baseTotal = baseTotal.add(converted);
+        }
+
+        SelectionSummary toSummary() {
+            return new SelectionSummary(selectedCount, new TotalsSummary(baseTotal, totalsByCurrency));
+        }
     }
 
     private static CurrencyAmount extractRowCurrencyAmount(Cursor cursor, long searchForAccount) {

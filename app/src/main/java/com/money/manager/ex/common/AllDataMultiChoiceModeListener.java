@@ -27,12 +27,12 @@ import com.money.manager.ex.R;
 public class AllDataMultiChoiceModeListener
         implements AbsListView.MultiChoiceModeListener {
 
+    private IAllDataMultiChoiceModeListenerCallbacks mCallbacks;
+    private ActionMode mActionMode;
+
     public void setListener(IAllDataMultiChoiceModeListenerCallbacks callbacks) {
         mCallbacks = callbacks;
     }
-
-    private IAllDataMultiChoiceModeListenerCallbacks mCallbacks;
-    private ActionMode mActionMode;
 
     public void updateActionModeTitle(CharSequence title, CharSequence subtitle) {
         if (mActionMode == null) return;
