@@ -102,7 +102,7 @@ public class AllDataListFragment
     private static final int SORT_BY_DATE_DESC = 0;
     private static final int SORT_BY_DATE_ASC = 1;
     private OnSelectionChangedListener mSelectionChangedListener;
-    
+
 
     public static AllDataListFragment newInstance(long accountId) {
         return newInstance(accountId, true, false);
