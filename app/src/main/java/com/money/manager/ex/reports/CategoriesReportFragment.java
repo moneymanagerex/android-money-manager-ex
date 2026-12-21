@@ -232,15 +232,7 @@ public class CategoriesReportFragment
             "SUM(" + QueryMobileData.AmountBaseConvRate + ") AS TOTAL"
         };
 
-        String selection = QueryMobileData.Status + "<>'V' AND " +
-            QueryMobileData.TransactionType + " IN ('Withdrawal', 'Deposit')" +
-// ignore Stock Movement
-                " AND " +
-                QueryMobileData.ACCOUNTTYPE + "<>'"+ AccountTypes.SHARES.toString()  +"' AND " +
-                QueryMobileData.TOACCOUNTTYPE + "<>'"+ AccountTypes.SHARES.toString() +"'" +
-                " AND " + QueryMobileData.ID + " NOT IN (" +
-                "SELECT CHECKINGACCOUNTID FROM TRANSLINK_V1 WHERE LOWER(LINKTYPE)='stock' " +
-                "UNION SELECT CHECKINGACCOUNTID FROM SHAREINFO_V1)";
+        String selection = buildCategoryReportSelection();
         String accountFilterSelection = getAccountFilterSelection(QueryMobileData.ACCOUNTID);
         if (!TextUtils.isEmpty(accountFilterSelection)) {
             selection += " AND " + accountFilterSelection;
@@ -364,6 +356,22 @@ public class CategoriesReportFragment
             }
             fragmentTransaction.commit();
         }
+    }
+
+    /**
+     * Base selection shared by the category reports: no void transactions, only
+     * withdrawals and deposits, no stock movements.
+     */
+    static String buildCategoryReportSelection() {
+        return QueryMobileData.Status + "<>'V' AND " +
+            QueryMobileData.TransactionType + " IN ('Withdrawal', 'Deposit')" +
+            // ignore Stock Movement
+            " AND " +
+            QueryMobileData.ACCOUNTTYPE + "<>'" + AccountTypes.SHARES.toString() + "' AND " +
+            QueryMobileData.TOACCOUNTTYPE + "<>'" + AccountTypes.SHARES.toString() + "'" +
+            " AND " + QueryMobileData.ID + " NOT IN (" +
+            "SELECT CHECKINGACCOUNTID FROM TRANSLINK_V1 WHERE LOWER(LINKTYPE)='stock' " +
+            "UNION SELECT CHECKINGACCOUNTID FROM SHAREINFO_V1)";
     }
 
     // Private
