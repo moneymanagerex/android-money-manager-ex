@@ -101,6 +101,8 @@ public class AllDataListFragment
 
     private static final int SORT_BY_DATE_DESC = 0;
     private static final int SORT_BY_DATE_ASC = 1;
+    private OnSelectionChangedListener mSelectionChangedListener;
+    
 
     public static AllDataListFragment newInstance(long accountId) {
         return newInstance(accountId, true, false);
@@ -143,7 +145,6 @@ public class AllDataListFragment
     private View mListHeader = null;
     private Bundle mArguments;
     private boolean mShowFooter = false;
-    private OnSelectionChangedListener mSelectionChangedListener;
 
     /**
      * Notified when the multi-selection of transactions changes, with the number of
