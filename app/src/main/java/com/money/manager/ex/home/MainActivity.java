@@ -105,6 +105,7 @@ import com.money.manager.ex.home.events.UsernameLoadedEvent;
 import com.money.manager.ex.investment.PortfolioFragment;
 import com.money.manager.ex.notifications.RecurringTransactionProcess;
 import com.money.manager.ex.scheduled.ScheduledTransactionListFragment;
+import com.money.manager.ex.reports.CategoriesOverTimeReportActivity;
 import com.money.manager.ex.reports.CategoriesReportActivity;
 import com.money.manager.ex.reports.GeneralReportActivity;
 import com.money.manager.ex.reports.IncomeVsExpensesActivity;
@@ -683,6 +684,8 @@ public class MainActivity
             intent.putExtra(CategoriesReportActivity.REPORT_FILTERS, TransactionTypes.Deposit.name());
             intent.putExtra(CategoriesReportActivity.REPORT_TITLE, getString(R.string.menu_report_where_money_comes_from));
             startActivity(intent);
+        } else if (itemId == R.id.menu_report_category_over_time) {
+            startActivity(new Intent(this, CategoriesOverTimeReportActivity.class));
         } else if (itemId == R.id.menu_report_income_vs_expenses) {
             startActivity(new Intent(this, IncomeVsExpensesActivity.class));
         } else if (itemId == R.id.menu_report_cashflow) {
@@ -947,6 +950,11 @@ public class MainActivity
         childReports.add(new DrawerMenuItem().withId(R.id.menu_report_where_money_comes_from)
                 .withText(getString(R.string.menu_report_where_money_comes_from))
                 .withIconDrawable(uiHelper.getIcon(GoogleMaterial.Icon.gmd_donut_large)
+                        .color(iconColor)));
+        // spending by category over time
+        childReports.add(new DrawerMenuItem().withId(R.id.menu_report_category_over_time)
+                .withText(getString(R.string.menu_report_category_over_time))
+                .withIconDrawable(uiHelper.getIcon(MMXIconFont.Icon.mmx_reports)
                         .color(iconColor)));
         // where money comes from
         childReports.add(new DrawerMenuItem().withId(R.id.menu_report_categories)
