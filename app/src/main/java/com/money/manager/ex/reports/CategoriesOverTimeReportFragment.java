@@ -16,7 +16,6 @@
  */
 package com.money.manager.ex.reports;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteQueryBuilder;
@@ -63,7 +62,6 @@ public class CategoriesOverTimeReportFragment
 
     private static final String TYPE_BOTH = "";
 
-    private SyncedHorizontalScrollView.Group mScrollGroup;
     private CategoryOverTimeAdapter mAdapter;
     private CategoryOverTimeTable mTable = new CategoryOverTimeTable(null);
     private View mHeaderView;
@@ -81,8 +79,8 @@ public class CategoriesOverTimeReportFragment
 
         mTypeFilter = getSettings().get(getTypeFilterPrefKey(), TransactionTypes.Withdrawal.name());
 
-        mScrollGroup = new SyncedHorizontalScrollView.Group();
-        mAdapter = new CategoryOverTimeAdapter(getActivity(), mScrollGroup, this::onCellClick);
+        SyncedHorizontalScrollView.Group scrollGroup = new SyncedHorizontalScrollView.Group();
+        mAdapter = new CategoryOverTimeAdapter(getActivity(), scrollGroup, this::onCellClick);
 
         mHeaderView = mAdapter.createRowView(getListView());
         getListView().addHeaderView(mHeaderView, null, false);
@@ -293,31 +291,8 @@ public class CategoriesOverTimeReportFragment
     private void showCategorySelectionDialog() {
         List<NestedCategoryEntity> categories = new QueryNestedCategory(requireContext())
                 .getNestedCategoryEntities(null, QueryNestedCategory.CATEGNAME);
-        List<Long> selectedIds = getSelectedCategoryIds();
-
-        final long[] ids = new long[categories.size()];
-        final CharSequence[] names = new CharSequence[categories.size()];
-        final boolean[] checked = new boolean[categories.size()];
-        for (int i = 0; i < categories.size(); i++) {
-            ids[i] = categories.get(i).getCategoryId();
-            names[i] = categories.get(i).getCategoryName();
-            checked[i] = selectedIds.contains(ids[i]);
-        }
-
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.categories)
-                .setMultiChoiceItems(names, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    List<Long> chosen = new ArrayList<>();
-                    for (int i = 0; i < ids.length; i++) {
-                        if (checked[i]) chosen.add(ids[i]);
-                    }
-                    saveSelectedCategoryIds(chosen);
-                })
-                .setNeutralButton(R.string.category_over_time_all_categories,
-                        (dialog, which) -> saveSelectedCategoryIds(new ArrayList<>()))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        CategoryMultiSelectDialog.show(requireContext(), categories, getSelectedCategoryIds(),
+                this::saveSelectedCategoryIds);
     }
 
     private List<Long> getSelectedCategoryIds() {

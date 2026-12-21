@@ -33,18 +33,6 @@ public final class CategoryOverTimeTable {
     /** SQL alias of the row total. */
     public static final String TOTAL_COLUMN = "TOTAL";
 
-    /** One month of the report period. */
-    public static final class YearMonth {
-        public final int year;
-        /** 1 = January ... 12 = December */
-        public final int month;
-
-        public YearMonth(int year, int month) {
-            this.year = year;
-            this.month = month;
-        }
-    }
-
     private final List<YearMonth> months;
     private final double[] monthTotals;
     private double grandTotal;
@@ -189,5 +177,17 @@ public final class CategoryOverTimeTable {
 
     public double getAverage(double total) {
         return average(total, getMonthCount());
+    }
+
+    /** One month of the report period. */
+    public static final class YearMonth {
+        public final int year;
+        /** 1 = January ... 12 = December */
+        public final int month;
+
+        public YearMonth(int year, int month) {
+            this.year = year;
+            this.month = month;
+        }
     }
 }

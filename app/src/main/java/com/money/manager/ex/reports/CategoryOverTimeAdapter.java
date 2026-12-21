@@ -47,11 +47,6 @@ import info.javaperformance.money.MoneyFactory;
 public class CategoryOverTimeAdapter
         extends CursorAdapter {
 
-    /** Called when the user taps a category (monthIndex = -1) or one of its month cells. */
-    public interface OnCellClickListener {
-        void onCellClick(long categoryId, String categoryName, int monthIndex);
-    }
-
     private final LayoutInflater mInflater;
     private final SyncedHorizontalScrollView.Group mScrollGroup;
     private final OnCellClickListener mClickListener;
@@ -218,5 +213,10 @@ public class CategoryOverTimeAdapter
     private void setLabel(TextView cell, String text) {
         cell.setTypeface(null, Typeface.BOLD);
         cell.setText(text);
+    }
+
+    /** Called when the user taps a category (monthIndex = -1) or one of its month cells. */
+    public interface OnCellClickListener {
+        void onCellClick(long categoryId, String categoryName, int monthIndex);
     }
 }

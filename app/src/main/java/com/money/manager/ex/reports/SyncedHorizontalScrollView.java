@@ -32,11 +32,11 @@ import java.util.List;
 public class SyncedHorizontalScrollView
         extends HorizontalScrollView {
 
+    private OnScrollXChangedListener mListener;
+
     public interface OnScrollXChangedListener {
         void onScrollXChanged(SyncedHorizontalScrollView view, int scrollX);
     }
-
-    private OnScrollXChangedListener mListener;
 
     public SyncedHorizontalScrollView(Context context) {
         super(context);
