@@ -388,10 +388,6 @@
     <string name="large">Grande</string>
     <string name="menu_report_where_money_goes">Dove va il denaro</string>
     <string name="menu_report_where_money_comes_from">Da dove arriva il denaro</string>
-    <string name="menu_report_category_over_time">Spese per categoria nel tempo</string>
-    <string name="report_monthly_average">Media mensile</string>
-    <string name="category_over_time_expenses_and_income">Uscite ed entrate</string>
-    <string name="category_over_time_all_categories">Tutte le categorie</string>
     <string name="title_check_repeating_transaction">Ora di notifica</string>
     <string name="summary_check_repeating_transaction">A che ora controllare se ci sono transazioni programmate in ritardo? ( predefinito 08:00)</string>
     <string name="credits">Ringraziamenti</string>
