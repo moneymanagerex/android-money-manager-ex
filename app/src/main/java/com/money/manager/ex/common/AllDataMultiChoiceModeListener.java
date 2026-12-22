@@ -27,11 +27,22 @@ import com.money.manager.ex.R;
 public class AllDataMultiChoiceModeListener
         implements AbsListView.MultiChoiceModeListener {
 
+    private IAllDataMultiChoiceModeListenerCallbacks mCallbacks;
+    private ActionMode mActionMode;
+
     public void setListener(IAllDataMultiChoiceModeListenerCallbacks callbacks) {
         mCallbacks = callbacks;
     }
 
-    private IAllDataMultiChoiceModeListenerCallbacks mCallbacks;
+    public void updateActionModeTitle(CharSequence title, CharSequence subtitle) {
+        if (mActionMode == null) return;
+        mActionMode.setTitle(title);
+        mActionMode.setSubtitle(subtitle);
+    }
+
+    public void finishActionMode() {
+        if (mActionMode != null) mActionMode.finish();
+    }
 
     @Override
     public boolean onPrepareActionMode(ActionMode mode, android.view.Menu menu) {
@@ -41,11 +52,13 @@ public class AllDataMultiChoiceModeListener
 
     @Override
     public void onDestroyActionMode(ActionMode mode) {
+        mActionMode = null;
         mCallbacks.onDestroyActionMode();
     }
 
     @Override
     public boolean onCreateActionMode(ActionMode mode, android.view.Menu menu) {
+        mActionMode = mode;
         mCallbacks.onMultiChoiceCreated(menu);
         return true;
     }

@@ -19,9 +19,13 @@ package com.money.manager.ex.transactions;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -36,6 +40,7 @@ import com.money.manager.ex.common.MmxBaseFragmentActivity;
 import com.money.manager.ex.core.Core;
 import com.money.manager.ex.core.MenuHelper;
 import com.money.manager.ex.core.TransactionTypes;
+import com.money.manager.ex.currency.CurrencyService;
 import com.money.manager.ex.database.ISplitTransaction;
 import com.money.manager.ex.transactions.events.AmountEntryRequestedEvent;
 import com.money.manager.ex.transactions.events.CategoryRequestedEvent;
@@ -48,7 +53,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import info.javaperformance.money.Money;
-import info.javaperformance.money.MoneyFactory;
 
 public class SplitCategoriesActivity
     extends MmxBaseFragmentActivity {
@@ -71,6 +75,30 @@ public class SplitCategoriesActivity
     private String entityTypeName = null;
     private ArrayList<ISplitTransaction> mSplitDeleted = null;
     private SplitCategoriesAdapter mAdapter;
+    private TextView mSplitTotalTextView;
+    private ColorStateList mDefaultTotalColors;
+    private CurrencyService mCurrencyService;
+    private final RecyclerView.AdapterDataObserver mTotalObserver = new RecyclerView.AdapterDataObserver() {
+        @Override
+        public void onChanged() {
+            updateSplitTotal();
+        }
+
+        @Override
+        public void onItemRangeChanged(int positionStart, int itemCount) {
+            updateSplitTotal();
+        }
+
+        @Override
+        public void onItemRangeInserted(int positionStart, int itemCount) {
+            updateSplitTotal();
+        }
+
+        @Override
+        public void onItemRangeRemoved(int positionStart, int itemCount) {
+            updateSplitTotal();
+        }
+    };
     private RecyclerView mRecyclerView;
     private final int amountRequestOffset = 1000; // used to offset the request number for Amounts.
 
@@ -99,9 +127,40 @@ public class SplitCategoriesActivity
 
         setDisplayHomeAsUpEnabled(true);
 
+        mCurrencyService = new CurrencyService(this);
+        mSplitTotalTextView = findViewById(R.id.textViewSplitTotal);
+        mDefaultTotalColors = mSplitTotalTextView.getTextColors();
         initRecyclerView();
+        updateSplitTotal();
 
         findViewById(R.id.fab).setOnClickListener(view -> addSplitTransaction());
+    }
+
+    @Override
+    protected void onDestroy() {
+        mAdapter.unregisterAdapterDataObserver(mTotalObserver);
+        super.onDestroy();
+    }
+
+    public static String formatSplitTotal(List<ISplitTransaction> splits, long currencyId,
+                                          CurrencyService currencyService) {
+        return formatAmount(CommonSplitCategoryLogic.calculateSum(splits), currencyId, currencyService);
+    }
+
+    private static String formatAmount(Money total, long currencyId, CurrencyService currencyService) {
+        return currencyId != Constants.NOT_SET
+                ? currencyService.getCurrencyFormatted(currencyId, total)
+                : currencyService.getBaseCurrencyFormatted(total);
+    }
+
+    private void updateSplitTotal() {
+        Money total = CommonSplitCategoryLogic.calculateSum(mAdapter.splitTransactions);
+        mSplitTotalTextView.setText(formatAmount(total, mAdapter.currencyId, mCurrencyService));
+        if (total.toDouble() < 0) {
+            mSplitTotalTextView.setTextColor(ContextCompat.getColor(this, R.color.material_red_700));
+        } else {
+            mSplitTotalTextView.setTextColor(mDefaultTotalColors);
+        }
     }
 
     @Override
@@ -146,7 +205,6 @@ public class SplitCategoriesActivity
     public boolean onActionDoneClick() {
         List<ISplitTransaction> allSplitTransactions = mAdapter.splitTransactions;
         Core core = new Core(this);
-        Money total = MoneyFactory.fromString("0");
 
         // Validate Category.
         for (int i = 0; i < allSplitTransactions.size(); i++) {
@@ -155,12 +213,10 @@ public class SplitCategoriesActivity
                 core.alert(R.string.error_category_not_selected);
                 return false;
             }
-
-            total = total.add(splitTransaction.getAmount());
         }
 
         // total amount must not be negative.
-        if (total.toDouble() < 0) {
+        if (CommonSplitCategoryLogic.calculateSum(allSplitTransactions).toDouble() < 0) {
             core.alert(R.string.split_amount_negative);
             return false;
         }
@@ -249,6 +305,7 @@ public class SplitCategoriesActivity
 
         // adapter
         mRecyclerView.setAdapter(mAdapter);
+        mAdapter.registerAdapterDataObserver(mTotalObserver);
 
         // layout manager - LinearLayoutManager
         mRecyclerView.setLayoutManager(new LinearLayoutManager(this));

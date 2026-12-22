@@ -292,6 +292,9 @@
             android:name=".reports.CategoriesReportActivity"
             android:label="@string/category" />
         <activity
+            android:name=".reports.CategoriesOverTimeReportActivity"
+            android:label="@string/menu_report_category_over_time" />
+        <activity
             android:name=".reports.SummaryOfAccountsReportActivity"
             android:label="@string/menu_report_summary_of_accounts" />
         <activity

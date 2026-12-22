@@ -333,7 +333,12 @@ public class AllDataAdapter
      * Set checked in position
      */
     public void setPositionChecked(int position, boolean checked) {
-        mCheckedPosition.put(position, checked);
+        if (checked) {
+            mCheckedPosition.put(position, true);
+        } else {
+            // Remove the entry so that getPositionsChecked() holds only the selected rows.
+            mCheckedPosition.delete(position);
+        }
     }
 
     /**

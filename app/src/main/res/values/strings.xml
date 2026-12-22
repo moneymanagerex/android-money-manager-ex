@@ -357,6 +357,7 @@
     <string name="asset_rate_percent">Rate %</string>	
     <string name="report_subtotal">Subtotal</string>
     <string name="report_grand_total">Grand total</string>
+    <string name="selected_transactions_count">Selected (%d)</string>
     <string name="total">Total</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">All Time</string>
@@ -430,6 +431,10 @@
     <string name="large">Large</string>
     <string name="menu_report_where_money_goes">Where the Money Goes</string>
     <string name="menu_report_where_money_comes_from">Where the Money Comes From</string>
+    <string name="menu_report_category_over_time">Spending by Category over Time</string>
+    <string name="report_monthly_average">Monthly average</string>
+    <string name="category_over_time_expenses_and_income">Expenses and income</string>
+    <string name="category_over_time_all_categories">All categories</string>
     <string name="title_check_repeating_transaction">Notification time</string>
     <string name="summary_check_repeating_transaction">What time would you check if there are scheduled transactions overdue? (default 08:00)</string>
 
@@ -921,6 +926,7 @@
     <string name="notification_channel_fileoperation_uploadin">Mmex Uploading</string>
     <string name="notification_channel_fileoperation_complete">Mmex Upload Complete</string>
     <string name="notification_channel_fileoperation_conflict">Mmex Sync Conflict</string>
+    <string name="notification_channel_fileoperation_conflict__description">Notifications regarding file synchronization conflicts</string>
     <string name="notification_channel_syncing">Sync Channel</string>
     <string name="notification_channel_syncing__description">Sync in progress notification channel</string>
 

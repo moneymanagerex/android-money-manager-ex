@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spending by category over time report -->
+    <dimen name="report_category_over_time_category_width">140dp</dimen>
+    <dimen name="report_category_over_time_cell_width">100dp</dimen>
+</resources>

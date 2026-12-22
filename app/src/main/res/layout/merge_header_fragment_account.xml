@@ -78,6 +78,34 @@
     </TableRow>
 
     <TableRow
+        android:id="@+id/tableRowSelected"
+        android:visibility="gone">
+
+        <com.money.manager.ex.view.RobotoTextView
+            android:id="@+id/textViewSelectedTitle"
+            style="@style/Money.TextView.Body2.Inverse"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_column="0"
+            android:layout_marginRight="2dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:paddingLeft="6dp"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:layout_marginEnd="2dp" />
+
+        <com.money.manager.ex.view.RobotoTextView
+            android:id="@+id/textViewSelectedAmount"
+            style="@style/Money.TextView.Body2.Inverse"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_column="1"
+            android:layout_weight="1"
+            android:textStyle="bold"/>
+    </TableRow>
+
+    <TableRow
         android:visibility="gone">
 
         <com.money.manager.ex.view.RobotoTextView
