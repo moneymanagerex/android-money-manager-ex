@@ -1,0 +1,5 @@
+## What's Changed
+* feat: display split total and selected transaction summary
+* fix(transactions): deselected rows stay in the multi-selection
+* feat(reports): add Spending by Category over Time report
+* New Crowdin Translations

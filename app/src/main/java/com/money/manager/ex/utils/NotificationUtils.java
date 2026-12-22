@@ -22,12 +22,6 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.graphics.Color;
 
-import com.money.manager.ex.R;
-
-import java.lang.reflect.Field;
-
-import timber.log.Timber;
-
 /**
  * Assisting the creation of notifications on and after Android 8.
  */
@@ -57,25 +51,18 @@ public class NotificationUtils {
         // Retrive dynamic cluster for notification
         String channelName;
         String channelDesc;
-        Field resourceField;
-        int resourceId;
-        try {
-            //Get the Name
-            resourceField = R.string.class.getDeclaredField(channelId);
-            resourceId = resourceField.getInt(resourceField);
-            channelName = context.getString(resourceId);
-        } catch (Exception e) {
-            Timber.e(e, "Unable to found resourceId: ["+channelId+"]");
+
+        int nameResId = context.getResources().getIdentifier(channelId, "string", context.getPackageName());
+        if (nameResId != 0) {
+            channelName = context.getString(nameResId);
+        } else {
             channelName = channelId;
         }
 
-        try {
-            resourceField = R.string.class.getDeclaredField(channelId+"__description");
-            resourceId = resourceField.getInt(resourceField);
-            channelDesc = context.getString(resourceId);
-
-        } catch (Exception e) {
-            Timber.e(e, "Unable to found resourceId: ["+channelId+"__description]");
+        int descResId = context.getResources().getIdentifier(channelId + "__description", "string", context.getPackageName());
+        if (descResId != 0) {
+            channelDesc = context.getString(descResId);
+        } else {
             channelDesc = channelName;
         }
 

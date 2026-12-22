@@ -951,15 +951,15 @@ public class MainActivity
                 .withText(getString(R.string.menu_report_where_money_comes_from))
                 .withIconDrawable(uiHelper.getIcon(GoogleMaterial.Icon.gmd_donut_large)
                         .color(iconColor)));
-        // spending by category over time
-        childReports.add(new DrawerMenuItem().withId(R.id.menu_report_category_over_time)
-                .withText(getString(R.string.menu_report_category_over_time))
-                .withIconDrawable(uiHelper.getIcon(MMXIconFont.Icon.mmx_reports)
-                        .color(iconColor)));
         // where money comes from
         childReports.add(new DrawerMenuItem().withId(R.id.menu_report_categories)
                 .withText(getString(R.string.categories))
                 .withIconDrawable(uiHelper.getIcon(GoogleMaterial.Icon.gmd_donut_large)
+                        .color(iconColor)));
+        // spending by category over time
+        childReports.add(new DrawerMenuItem().withId(R.id.menu_report_category_over_time)
+                .withText(getString(R.string.menu_report_category_over_time))
+                .withIconDrawable(uiHelper.getIcon(MMXIconFont.Icon.mmx_reports)
                         .color(iconColor)));
         // income vs. expenses
         childReports.add(new DrawerMenuItem().withId(R.id.menu_report_income_vs_expenses)
