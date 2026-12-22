@@ -431,6 +431,10 @@
     <string name="large">Large</string>
     <string name="menu_report_where_money_goes">Where the Money Goes</string>
     <string name="menu_report_where_money_comes_from">Where the Money Comes From</string>
+    <string name="menu_report_category_over_time">Spending by Category over Time</string>
+    <string name="report_monthly_average">Monthly average</string>
+    <string name="category_over_time_expenses_and_income">Expenses and income</string>
+    <string name="category_over_time_all_categories">All categories</string>
     <string name="title_check_repeating_transaction">Notification time</string>
     <string name="summary_check_repeating_transaction">What time would you check if there are scheduled transactions overdue? (default 08:00)</string>
 

@@ -12,4 +12,12 @@
     <item name="menu_void" type="id"/>
     <!-- Nuova voce per il Cloud -->
     <item name="menu_open_cloud_database" type="id"/>
+    <!-- Spending by category over time report -->
+    <item name="menu_report_category_over_time" type="id"/>
+    <item name="menu_category_over_time_type_group" type="id"/>
+    <item name="menu_category_over_time_expenses" type="id"/>
+    <item name="menu_category_over_time_income" type="id"/>
+    <item name="menu_category_over_time_both" type="id"/>
+    <item name="menu_category_over_time_categories" type="id"/>
+    <item name="menu_category_over_time_categories_group" type="id"/>
 </resources>
