@@ -16,7 +16,6 @@
  */
 package com.money.manager.ex.common;
 
-import android.animation.LayoutTransition;
 import android.os.Bundle;
 
 import androidx.core.view.MenuHost;
@@ -66,9 +65,6 @@ public abstract class BaseListFragment
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        // set animation
-        getListView().setLayoutTransition(new LayoutTransition());
 
         setupMenuProviders();
 
