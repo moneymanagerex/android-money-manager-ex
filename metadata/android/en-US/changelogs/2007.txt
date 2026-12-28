@@ -1,0 +1,1 @@
+* fix(accounts): apply the favourite filter only to Home, not to account selectors
