@@ -1,1 +1,3 @@
 * fix(accounts): apply the favourite filter only to Home, not to account selectors
+* feat(transactions): optional grouping by date with pinned date heading
+* fix(lists): remove the layout transition that made rows overlap
