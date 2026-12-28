@@ -22,6 +22,8 @@ This document describes the flow of MMEX's main features, mapping the user entry
   - MMEX does not have separate tables for sub-categories; it uses ParentID. `NestedCategoryEntity` and `QueryNestedCategory` complete the tree (Parent > Child), displaying it in the UI spinner.
 - **Tag Flow (`tag/`)**:
   - M2M (Many-To-Many) implementation. An interface (`TagLinkUtils`) allows displaying a text field with Tags (comma-separated), which are parsed and translated into queries on the `TAGLINK_V1` join table during transaction saving.
+- **Transactions List (`AllDataListFragment`, `AllDataAdapter`)**:
+  - Used by account transactions, search results and transactions of a stock. With the option "Group Transactions by Date" the first row of each date (`AllDataAdapter.isFirstOfDate()`) also contains a heading with the full date, and `PinnedDateHeader` keeps the current date at the top while scrolling. The heading is part of the row, so list positions always match cursor positions.
 
 ## 4. Split Transactions (`SplitCategoriesActivity`)
 A single grocery expense can be categorized into multiple branches (Food, Detergents).

@@ -43,6 +43,8 @@ https://developer.android.com/guide/practices/screens_support.html#qualifiers
     <!-- default padding and margin -->
     <dimen name="mmx_padding">4dp</dimen>
     <dimen name="mmx_margin">6dp</dimen>
+    <dimen name="transaction_date_width">52dp</dimen>
+    <dimen name="transaction_status_stripe_width">6dp</dimen>
     <dimen name="mmx_margin_bottom_top">3dp</dimen>
     <dimen name="mmx_margin_top_textview_widget_edittext">-8dp</dimen>
 

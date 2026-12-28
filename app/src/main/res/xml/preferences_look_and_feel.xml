@@ -58,6 +58,13 @@
         android:title="@string/pref_transaction_hide_reconciled_amounts_title"/>
 
     <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:icon="@null"
+        android:key="@string/pref_transaction_group_by_date"
+        android:summary="@string/pref_transaction_group_by_date_summary"
+        android:title="@string/pref_transaction_group_by_date_title"/>
+
+    <SwitchPreferenceCompat
         android:defaultValue="true"
         android:icon="@null"
         android:key="@string/pref_transaction_sort_by_type"

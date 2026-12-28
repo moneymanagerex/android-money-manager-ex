@@ -90,6 +90,7 @@ public abstract class BaseListFragment
                         isFabVisible = true;
                     }
                     setFabVisible(isFabVisible);
+                    onListScrolled();
                 }
             });
         } else {
@@ -304,6 +305,13 @@ public abstract class BaseListFragment
                 }
             });
         }
+    }
+
+    /**
+     * Called when the list has been scrolled or laid out again.
+     */
+    protected void onListScrolled() {
+        // Nothing to do by default, subclasses override it when they need it.
     }
 
     protected boolean isFabAutoToggleEnabled() {
