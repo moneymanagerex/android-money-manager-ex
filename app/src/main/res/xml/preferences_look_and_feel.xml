@@ -25,7 +25,7 @@
     <CheckBoxPreference
         android:icon="@null"
         android:key="@string/pref_account_fav_visible"
-        android:summary="@string/if_not_selected_willShowAllAccounts"
+        android:summary="@string/pref_account_fav_visible_summary"
         android:title="@string/view_accounts_favorites"/>
 
     <ListPreference

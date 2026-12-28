@@ -60,6 +60,7 @@
     <string name="view_accounts_opened">View open accounts</string>
     <string name="if_not_selected_willShowAllAccounts">If not selected will show all accounts</string>
     <string name="view_accounts_favorites">View favourite accounts</string>
+    <string name="pref_account_fav_visible_summary">The Home screen and its widgets show only favourite accounts. The other accounts can still be used in transactions.</string>
     <string name="version">Version</string>
     <string name="build">Build</string>
     <string name="path">Database path</string>

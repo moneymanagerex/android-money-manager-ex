@@ -56,6 +56,7 @@
     <string name="view_accounts_opened">Visualizza conti aperti</string>
     <string name="if_not_selected_willShowAllAccounts">Se non selezionato visualizza tutti i conti</string>
     <string name="view_accounts_favorites">Visualizza i conti preferiti</string>
+    <string name="pref_account_fav_visible_summary">La schermata Home e i widget mostrano solo i conti preferiti. Gli altri conti restano utilizzabili nelle transazioni.</string>
     <string name="version">Versione</string>
     <string name="build">Build</string>
     <string name="path">Percorso del database</string>

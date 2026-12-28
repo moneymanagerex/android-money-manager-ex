@@ -5,6 +5,8 @@ This document describes the flow of MMEX's main features, mapping the user entry
 ## 1. App Entry and Dashboard (`home/`, `search/`)
 - **`MainActivity`**: The main container host with the Navigation Drawer.
 - **`HomeFragment` / `DashboardFragment`**: Landing points. They summarize the net worth by aggregating checking accounts (Assets) net of liabilities.
+- **Accounts shown on Home**: `QueryAccountBills.getFilterAccountSelection()` is the single source of the filter for the Home list, its total and the accounts widgets. It combines with AND the preferences "View open accounts" and "View favourite accounts".
+- **Account selectors** (transaction and scheduled transaction editor, account switcher, search, single account widget configuration): they apply only "View open accounts". Non-favourite accounts stay selectable.
 - **Search (`search/`)**:
   - **`SearchParameters`**: Model collecting user filters (amount, date, tag, note, status, payee). Passed to the `Dataset` which dynamically generates the `WhereStatementGenerator`.
 
