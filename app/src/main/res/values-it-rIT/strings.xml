@@ -503,8 +503,6 @@
     <string name="custom_dates">Date personalizzate</string>
     <string name="pref_transaction_hide_reconciled_amounts_summary">Nascondi gli importi riconciliati dai conti nel cruscotto.</string>
     <string name="pref_transaction_hide_reconciled_amounts_title">Nascondi importi riconciliati</string>
-    <string name="pref_transaction_group_by_date_summary">Mostra la data completa sopra le transazioni di ogni giorno. La data resta in alto durante lo scorrimento.</string>
-    <string name="pref_transaction_group_by_date_title">Raggruppa transazioni per data</string>
     <string name="pref_transaction_sort_by_type_summary">Ordina le transazioni giornaliere per tipo di transazione (deposito, trasferimento, prelievo).</string>
     <string name="pref_transaction_sort_by_type_title">Ordina Transazioni per Tipo</string>
     <string name="warning">Avvertenza</string>

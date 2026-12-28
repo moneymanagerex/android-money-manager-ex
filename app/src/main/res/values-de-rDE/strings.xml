@@ -55,6 +55,7 @@
     <string name="view_accounts_opened">Offene Konten anzeigen</string>
     <string name="if_not_selected_willShowAllAccounts">Zeigt alle Konten an, wenn nicht ausgewählt</string>
     <string name="view_accounts_favorites">Favorisierte Konten anzeigen</string>
+    <string name="pref_account_fav_visible_summary">Der Startbildschirm und seine Widgets zeigen nur Lieblingskonten. Die anderen Konten können weiterhin für Transaktionen verwendet werden.</string>
     <string name="version">Version</string>
     <string name="build">Build</string>
     <string name="path">Datenbank-Pfad</string>
@@ -337,6 +338,7 @@
     <string name="asset_rate_percent">Rate %</string>
     <string name="report_subtotal">Zwischensumme</string>
     <string name="report_grand_total">Gesamtsumme</string>
+    <string name="selected_transactions_count">Ausgewählt (%d)  </string>
     <string name="total">Gesamt</string>
     <!--<string name="option">Option</string>-->
     <string name="all_time">Gesamter Zeitraum</string>
@@ -406,6 +408,10 @@
     <string name="large">Groß</string>
     <string name="menu_report_where_money_goes">Wohin das Geld geht</string>
     <string name="menu_report_where_money_comes_from">Wo das Geld herkommt</string>
+    <string name="menu_report_category_over_time">Ausgaben nach Kategorie über die Zeit</string>
+    <string name="report_monthly_average">Monatlicher Durchschnitt</string>
+    <string name="category_over_time_expenses_and_income">Ausgaben und Einnahmen</string>
+    <string name="category_over_time_all_categories">Alle Kategorien</string>
     <string name="title_check_repeating_transaction">Erinnerungszeitpunkt</string>
     <string name="summary_check_repeating_transaction">Zu welcher Zeit wollen Sie prüfen, ob geplante Transaktionen überfällig sind? (Standard 08:00)</string>
     <string name="pref_use_time_in_transaction">benutzt_Zeit_in_Transaktionen</string>
@@ -823,6 +829,7 @@
     <string name="notification_channel_fileoperation_uploadin">MMEX hochladen</string>
     <string name="notification_channel_fileoperation_complete">MMEX hochladen abgeschlossen</string>
     <string name="notification_channel_fileoperation_conflict">MMEX Sync Konflikt</string>
+    <string name="notification_channel_fileoperation_conflict__description">Benachrichtigungen in Bezug auf Dateisynchronisierungskonflikte</string>
     <string name="notification_channel_syncing">Sync-Kanal</string>
     <string name="notification_channel_syncing__description">Synchronisation im laufenden Benachrichtigungskanal</string>
     <string name="show">Anzeigen</string>
@@ -868,6 +875,7 @@
     <!-- changelog -->
     <string name="changelog">Changelog</string>
     <string name="changelog_title">Wichtig! Was ist neu!!</string>
+    <string name="changelog_2003">Neue Version 5.6\n- Cloud-Sync über PocketBase ist jetzt global aktiviert!\n- Lernen Sie, Ihren Server unter moneymanagerex.org/mmex-sync einzurichten</string>
     <string name="changelog_1086">Neue Version 5.4\n- Neue Beta-Funktion für die Merge-Engine hinzugefügt. Versucht die Dateien zusammenzuführen, wenn beide geändert wurden. Aktivieren Sie diese Funktion unter „Einstellungen“ > „Synchronisieren“ > „Zusammenführen“.</string>
     <string name="changelog_1104">Neue Version 5.5\n- Aktiviere Android 16 volle Kompatibilität mit Edge-To-Edge</string>
     <string name="changelog_1119">Neue Version 5.5\n- Inaktive Zahlungsempfänger sind nun standardmäßig versteckt und für Transaktionen deaktiviert. Sie können diese in den Zahlungen-Einstellungen freischalten und reaktivieren.\n- Zeitunterstützung für Transaktionen hinzugefügt. Diese Option kann in den Verhaltenseinstellungen aktiviert werden.</string>
@@ -899,4 +907,10 @@
     <string name="hide_balances">Kontostände ausblenden</string>
     <string name="pref_hide_balances_title">Kontostände standardmäßig ausblenden</string>
     <string name="pref_hide_balances_summary">Kontostände standardmäßig auf den Hauptbildschirmen ein-/ausblenden.</string>
+    <string name="pocketbase_more_info_button">Weitere Informationen zum mmex-sync-Server</string>
+    <string name="pocketbase_sync_setup_title">PocketBase Sync Setup</string>
+    <string name="pocketbase_server_url_hint">Server-URL</string>
+    <string name="pocketbase_email_hint">Email</string>
+    <string name="pocketbase_password_hint">Passwort</string>
+    <string name="pocketbase_connect_and_sync_btn">Verbinden und synchronisieren</string>
 </resources>
