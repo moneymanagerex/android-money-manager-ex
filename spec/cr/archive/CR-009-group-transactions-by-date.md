@@ -3,7 +3,7 @@
 ## Metadata
 - **CR ID**: CR-009-group-transactions-by-date
 - **Title**: Optional grouping by date in the transactions list, with pinned date heading
-- **Status**: IN_PROGRESS
+- **Status**: COMPLETED
 - **Author**: morpheus2891
 
 ---
@@ -54,7 +54,7 @@ The option applies to all the lists based on `AllDataListFragment`: account tran
 - [x] Task 2: heading layout and grouping in `AllDataAdapter`.
 - [x] Task 3: pinned heading in `AllDataListFragment`.
 - [x] Task 4: unit tests.
-- [ ] Task 5: test in the app, then update `spec/baseline/07` and `11` and archive.
+- [x] Task 5: test in the app, then update `spec/baseline/07` and `11` and archive.
 
 ---
 
