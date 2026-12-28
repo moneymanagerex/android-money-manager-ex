@@ -13,6 +13,8 @@ import androidx.appcompat.app.AlertDialog;
 
 import java.nio.file.Files;
 
+import com.google.common.hash.Hashing;
+import com.google.common.hash.HashingOutputStream;
 import com.google.common.io.ByteStreams;
 import com.money.manager.ex.home.DatabaseMetadata;
 import com.money.manager.ex.utils.MmxDatabaseUtils;
@@ -117,12 +119,23 @@ public class FileStorageHelper {
         // copy the contents into a local database file.
         Uri uri = Uri.parse(metadata.remotePath);
         try {
-            this.downloadDatabase(uri, metadata.localPath);
+            metadata.syncedFileHash = this.downloadDatabase(uri, metadata.localPath);
         } catch (Exception e) {
             Timber.e(e);
             return;
         }
 
+        recordDownload(metadata);
+    }
+
+    public void applyStagedDownload(DatabaseMetadata metadata, String remoteHash) throws IOException {
+        Files.move(new File(metadata.getTmpFilePath()).toPath(), new File(metadata.localPath).toPath(),
+                StandardCopyOption.REPLACE_EXISTING);
+        metadata.syncedFileHash = remoteHash;
+        recordDownload(metadata);
+    }
+
+    private void recordDownload(DatabaseMetadata metadata) {
         metadata.remoteLastChangedDate = metadata.getRemoteFileModifiedDate(_host).toIsoString();
         // Store the local snapshot timestamp, the time when the file was downloaded.
         metadata.localSnapshotTimestamp = metadata.getLocalFileModifiedDate().toIsoString();
@@ -145,18 +158,14 @@ public class FileStorageHelper {
      * Downloads the remote file into a temporary file.
      *
      * @param metadata Database file metadata.
-     * @return true if downloaded successfully, false otherwise.
+     * @return Hash of the downloaded bytes, or null on failure.
      */
-    public boolean pullDatabaseToTmpFile(DatabaseMetadata metadata) {
-        // copy the contents into a local database file.
-        Uri uri = Uri.parse(metadata.remotePath);
+    public String pullDatabaseToTmpFile(DatabaseMetadata metadata) {
         try {
-            // fix localTmpPtah null after first run
-            this.downloadDatabase(uri, metadata.getTmpFilePath());
-            return true;
+            return downloadDatabase(Uri.parse(metadata.remotePath), metadata.getTmpFilePath());
         } catch (Exception e) {
             Timber.e(e);
-            return false;
+            return null;
         }
     }
 
@@ -164,10 +173,9 @@ public class FileStorageHelper {
      * Pushes the local file to the document provider and updates the metadata.
      * @param metadata Database file metadata.
      */
-    public void pushDatabase(DatabaseMetadata metadata) {
-        // upload local file
+    public boolean pushDatabase(DatabaseMetadata metadata) {
         if (!uploadDatabase(metadata)) {
-            return;
+            return false;
         }
 
         // Update the modification timestamps, both local and remote.
@@ -187,6 +195,7 @@ public class FileStorageHelper {
         metadata.localSnapshotTimestamp = localLastModifiedMmxDate.toIsoString();
 
         saveMetadata(metadata);
+        return true;
     }
 
     /**
@@ -234,24 +243,24 @@ public class FileStorageHelper {
 
         File localFile = new File(metadata.localPath);
 
-        try (OutputStream outputStream = resolver.openOutputStream(remoteUri, "rwt")) {
-            if (outputStream == null) {
-                throw new FileNotFoundException("Failed to obtain OutputStream for URI: " + remoteUri);
+        try {
+            String uploadedHash;
+            try (OutputStream outputStream = resolver.openOutputStream(remoteUri, "rwt")) {
+                if (outputStream == null) {
+                    throw new FileNotFoundException("Failed to obtain OutputStream for URI: " + remoteUri);
+                }
+                HashingOutputStream checked = new HashingOutputStream(Hashing.sha256(), outputStream);
+                long bytesCopied = Files.copy(localFile.toPath(), checked);
+                checked.flush();
+                if (bytesCopied != localFile.length()) {
+                    throw new IOException("Partial database upload");
+                }
+                uploadedHash = checked.hash().toString();
             }
-
-            // Use Files.copy() for direct file-to-stream copy
-            long bytesCopied = Files.copy(localFile.toPath(), outputStream);
-            outputStream.flush();
-            
-            if (bytesCopied != localFile.length()) {
-                throw new IOException("Partial copy detected. Expected " + localFile.length() + " bytes, but copied " + bytesCopied);
-            }
-            
-            // Output stream is closed automatically here by try-with-resources.
-            // Notify resolver only after successful closure to ensure synchronization.
-            resolver.notifyChange(remoteUri, null);
-            Timber.d("Database stored %d bytes to %s", bytesCopied, remoteUri);
+            // The provider can still report a write error on close.
+            metadata.syncedFileHash = uploadedHash;
             successfullySynced = true;
+            resolver.notifyChange(remoteUri, null);
         } catch (FileNotFoundException e) {
             Timber.e(e, "File not found or OutputStream unavailable during upload: %s, URI: %s", metadata.localPath, remoteUri);
         } catch (SecurityException e) {
@@ -278,30 +287,32 @@ public class FileStorageHelper {
      * @param uri Remote Uri
      * @throws IOException boom
      */
-    private void downloadDatabase(Uri uri, String localPath) throws Exception {
+    private String downloadDatabase(Uri uri, String localPath) throws Exception {
         ContentResolver resolver = getContext().getContentResolver();
 
         // Temporary database file creation
         File tempDatabaseFile = File.createTempFile("database", ".db", getContext().getFilesDir());
 
         // Use CompletableFuture for async operations
-        CompletableFuture<Void> downloadTask = CompletableFuture.runAsync(() -> {
+        CompletableFuture<String> downloadTask = CompletableFuture.supplyAsync(() -> {
             try (InputStream is = resolver.openInputStream(uri);
                  OutputStream os = Files.newOutputStream(tempDatabaseFile.toPath())) {
                 if (is == null) {
                     throw new IOException("InputStream is null for URI: " + uri);
                 }
-                long bytesCopied = ByteStreams.copy(is, os);
+                HashingOutputStream checked = new HashingOutputStream(Hashing.sha256(), os);
+                long bytesCopied = ByteStreams.copy(is, checked);
                 Timber.d("Copied %d bytes", bytesCopied);
+                return checked.hash().toString();
             } catch (Exception e) {
                 Timber.e(e, "Error downloading database");
                 throw new RuntimeException(e); // Wrap exception for CompletableFuture
             }
         });
 
-        // Wait for the async task to complete, byt try to handle timeout
+        String downloadedHash;
         try {
-            downloadTask.get(); // Propagates exceptions if any
+            downloadedHash = downloadTask.get();
         } catch ( Exception e ) {
             Timber.e(e, "Error downloading database");
             throw new RuntimeException(e); // propagate
@@ -311,6 +322,7 @@ public class FileStorageHelper {
         File localDatabaseFile = new File(localPath);
         Timber.d("Moving temp file %s to %s", tempDatabaseFile.toPath(), localDatabaseFile.toPath());
         Files.move(tempDatabaseFile.toPath(), localDatabaseFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        return downloadedHash;
     }
 
     private void pollNewRemoteTimestamp(DatabaseMetadata metadata) {
