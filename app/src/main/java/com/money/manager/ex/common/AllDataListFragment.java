@@ -119,6 +119,7 @@ public class AllDataListFragment
     private View mListHeader = null;
     private Bundle mArguments;
     private boolean mShowFooter = false;
+    private PinnedDateHeader mPinnedDateHeader;
 
     public static AllDataListFragment newInstance(long accountId) {
         return newInstance(accountId, true, false);
@@ -169,6 +170,7 @@ public class AllDataListFragment
         adapter.setAccountId(this.accountId);
         adapter.setShowAccountName(isShownHeader());
         adapter.setShowBalanceAmount(isShownBalance());
+        adapter.setGroupByDate(isGroupByDateEnabled());
 
         // set multi-choice mode in the list view.
         mMultiChoiceModeListener = new AllDataMultiChoiceModeListener();
@@ -234,6 +236,9 @@ public class AllDataListFragment
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        mPinnedDateHeader = new PinnedDateHeader(getListView(), view.findViewById(R.id.listContainer));
+
         // Get the MenuHost from the parent Activity
         MenuHost menuHost = requireActivity();
         // Add the MenuProvider to the MenuHost
@@ -412,6 +417,23 @@ public class AllDataListFragment
     public void onResume() {
         super.onResume();
 
+        // The setting may have been changed in the meantime.
+        AllDataAdapter adapter = getAllDataAdapter();
+        if (adapter != null && adapter.isGroupByDate() != isGroupByDateEnabled()) {
+            adapter.setGroupByDate(!adapter.isGroupByDate());
+            adapter.notifyDataSetChanged();
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        mPinnedDateHeader = null;
+        super.onDestroyView();
+    }
+
+    @Override
+    protected void onListScrolled() {
+        if (mPinnedDateHeader != null) mPinnedDateHeader.update(getAllDataAdapter());
     }
 
     @Override
@@ -1127,6 +1149,10 @@ public class AllDataListFragment
             return MoneyFactory.fromString("0");
         }
         return MoneyFactory.fromString(Double.toString(cursor.getDouble(index)));
+    }
+
+    private boolean isGroupByDateEnabled() {
+        return new AppSettings(requireContext()).getLookAndFeelSettings().getGroupTransactionsByDate();
     }
 
     private AllDataAdapter getAllDataAdapter() {

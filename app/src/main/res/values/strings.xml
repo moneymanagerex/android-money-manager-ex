@@ -599,6 +599,8 @@
     <string name="custom_dates">Custom Dates</string>
     <string name="pref_transaction_hide_reconciled_amounts_summary">Hide the reconciled amounts from the accounts on dashboard.</string>
     <string name="pref_transaction_hide_reconciled_amounts_title">Hide Reconciled Amounts</string>
+    <string name="pref_transaction_group_by_date_summary">Show the full date above the transactions of each day. The date stays at the top while scrolling.</string>
+    <string name="pref_transaction_group_by_date_title">Group Transactions by Date</string>
     <string name="pref_transaction_sort_by_type_summary">Arrange daily transactions by transaction type (deposit, transfer, withdrawal)</string>
     <string name="pref_transaction_sort_by_type_title">Sort Transactions by Type</string>
     <string name="pref_search_results_group_by_account_title">Group Search Results by Account</string>

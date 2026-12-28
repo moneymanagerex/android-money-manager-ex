@@ -160,6 +160,11 @@ public class LookAndFeelSettings
         set(key, value);
     }
 
+    public boolean getGroupTransactionsByDate() {
+        String key = getSettingsKey(R.string.pref_transaction_group_by_date);
+        return getBooleanSetting(key, false);
+    }
+
     public boolean getSortTransactionsByType() {
         String key = getSettingsKey(R.string.pref_transaction_sort_by_type);
         return getBooleanSetting(key, true);
