@@ -48,7 +48,6 @@ import com.money.manager.ex.log.ScreenTree;
 import com.money.manager.ex.log.SysLogTree;
 import com.money.manager.ex.servicelayer.InfoService;
 import com.money.manager.ex.settings.AppSettings;
-import com.money.manager.ex.settings.LookAndFeelSettings;
 import com.money.manager.ex.settings.PreferenceConstants;
 import com.money.manager.ex.view.RobotoView;
 import com.shamanland.fonticon.FontIconTypefaceHolder;
@@ -377,19 +376,8 @@ public class MmexApplication
     private double getSummaryAccountsInternal(Context context) {
         double curTotal = 0;
 
-        LookAndFeelSettings settings = new AppSettings(context)
-                .getLookAndFeelSettings();
-        // compose whereClause
-        String where = "";
-        // check if show only open accounts
-        if (settings.getViewOpenAccounts()) {
-            where = "LOWER(STATUS)='open'";
-        }
-        // check if show fav accounts
-        if (settings.getViewFavouriteAccounts()) {
-            where = "LOWER(FAVORITEACCT)='true'";
-        }
         QueryAccountBills accountBills = new QueryAccountBills(context);
+        String where = accountBills.getFilterAccountSelection();
         try (Cursor cursor = context.getContentResolver().query(accountBills.getUri(),
                 null,
                 where,

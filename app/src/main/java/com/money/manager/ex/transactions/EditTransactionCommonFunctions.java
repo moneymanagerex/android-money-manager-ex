@@ -344,11 +344,12 @@ public class EditTransactionCommonFunctions {
         AppSettings settings = new AppSettings(getContext());
 
         // Account list as the data source to populate the drop-downs.
+        // Non-favourite accounts must stay selectable.
 
         AccountService accountService = new AccountService(getContext());
         this.AccountList = accountService.getTransactionAccounts(
                 settings.getLookAndFeelSettings().getViewOpenAccounts(),
-                settings.getLookAndFeelSettings().getViewFavouriteAccounts());
+                false);
         if (this.AccountList == null) return;
 
         for(Account account : this.AccountList) {

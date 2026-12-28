@@ -81,7 +81,6 @@ import com.money.manager.ex.search.SearchActivity;
 import com.money.manager.ex.servicelayer.AccountService;
 import com.money.manager.ex.servicelayer.InfoService;
 import com.money.manager.ex.settings.AppSettings;
-import com.money.manager.ex.settings.LookAndFeelSettings;
 import com.money.manager.ex.settings.PreferenceConstants;
 import com.money.manager.ex.settings.SettingsActivity;
 import com.money.manager.ex.transactions.CheckingTransactionEditActivity;
@@ -292,21 +291,9 @@ public class HomeFragment
             case LOADER_ACCOUNT_BILLS:
                 setListViewAccountBillsVisible(false);
 
-                LookAndFeelSettings settings = new AppSettings(getContext()).getLookAndFeelSettings();
-                // compose whereClause
-                String where = "";
-                // check if show only open accounts
-                if (settings.getViewOpenAccounts()) {
-                    where = "LOWER(" + QueryAccountBills.STATUS + ")='open'";
-                }
-                // check if show fav accounts
-                if (settings.getViewFavouriteAccounts()) {
-                    where = "LOWER(" + QueryAccountBills.FAVORITEACCT + ")='true'";
-                }
-
                 QueryAccountBills queryAccountBills = new QueryAccountBills(getActivity());
                 query = new Select(queryAccountBills.getAllColumns())
-                    .where(where)
+                    .where(queryAccountBills.getFilterAccountSelection())
                     .orderBy(QueryAccountBills.ACCOUNTTYPE + ", upper(" + QueryAccountBills.ACCOUNTNAME + ")");
 
                 result = new MmxCursorLoader(getActivity(), queryAccountBills.getUri(), query);
