@@ -249,6 +249,10 @@ public class SyncService
             return;
         }
 
+        syncDocument(outMessenger, localFile, prefMergeOnSync);
+    }
+
+    private void syncDocument(Messenger outMessenger, File localFile, boolean prefMergeOnSync) throws IOException {
         DatabaseMetadata currentDb = this.recentDatabasesProvider.get(localFile.getAbsolutePath());
         FileStorageHelper storage = new FileStorageHelper(getApplicationContext());
         // A document provider can return a stale modification time even after a successful read.
@@ -278,6 +282,8 @@ public class SyncService
                 sendMessage(outMessenger, storage.pushDatabase(currentDb)
                         ? SyncServiceMessage.UPLOAD_COMPLETE : SyncServiceMessage.ERROR);
                 break;
+            default:
+                throw new IllegalStateException("Unexpected document sync state: " + state);
         }
     }
 
