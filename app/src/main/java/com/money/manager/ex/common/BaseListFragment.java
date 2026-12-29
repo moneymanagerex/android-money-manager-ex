@@ -16,7 +16,6 @@
  */
 package com.money.manager.ex.common;
 
-import android.animation.LayoutTransition;
 import android.os.Bundle;
 
 import androidx.core.view.MenuHost;
@@ -67,9 +66,6 @@ public abstract class BaseListFragment
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        // set animation
-        getListView().setLayoutTransition(new LayoutTransition());
-
         setupMenuProviders();
 
         setupFloatingActionButton(view);
@@ -90,6 +86,7 @@ public abstract class BaseListFragment
                         isFabVisible = true;
                     }
                     setFabVisible(isFabVisible);
+                    onListScrolled();
                 }
             });
         } else {
@@ -304,6 +301,13 @@ public abstract class BaseListFragment
                 }
             });
         }
+    }
+
+    /**
+     * Called when the list has been scrolled or laid out again.
+     */
+    protected void onListScrolled() {
+        // Nothing to do by default, subclasses override it when they need it.
     }
 
     protected boolean isFabAutoToggleEnabled() {

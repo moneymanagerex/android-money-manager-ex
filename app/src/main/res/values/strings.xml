@@ -60,6 +60,7 @@
     <string name="view_accounts_opened">View open accounts</string>
     <string name="if_not_selected_willShowAllAccounts">If not selected will show all accounts</string>
     <string name="view_accounts_favorites">View favourite accounts</string>
+    <string name="pref_account_fav_visible_summary">The Home screen and its widgets show only favourite accounts. The other accounts can still be used in transactions.</string>
     <string name="version">Version</string>
     <string name="build">Build</string>
     <string name="path">Database path</string>
@@ -599,6 +600,8 @@
     <string name="custom_dates">Custom Dates</string>
     <string name="pref_transaction_hide_reconciled_amounts_summary">Hide the reconciled amounts from the accounts on dashboard.</string>
     <string name="pref_transaction_hide_reconciled_amounts_title">Hide Reconciled Amounts</string>
+    <string name="pref_transaction_group_by_date_summary">Show the full date above the transactions of each day. The date stays at the top while scrolling.</string>
+    <string name="pref_transaction_group_by_date_title">Group Transactions by Date</string>
     <string name="pref_transaction_sort_by_type_summary">Arrange daily transactions by transaction type (deposit, transfer, withdrawal)</string>
     <string name="pref_transaction_sort_by_type_title">Sort Transactions by Type</string>
     <string name="pref_search_results_group_by_account_title">Group Search Results by Account</string>

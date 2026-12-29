@@ -62,8 +62,6 @@ import com.money.manager.ex.database.WhereStatementGenerator;
 import com.money.manager.ex.domainmodel.Account;
 import com.money.manager.ex.domainmodel.Currency;
 import com.money.manager.ex.servicelayer.AccountService;
-import com.money.manager.ex.settings.AppSettings;
-import com.money.manager.ex.settings.LookAndFeelSettings;
 import com.money.manager.ex.tag.TagActivity;
 import com.money.manager.ex.utils.MmxDate;
 import com.money.manager.ex.utils.MmxDateTimeUtils;
@@ -188,11 +186,8 @@ public class SearchParametersFragment
 
         // Account
         if (mAccountList == null) {
-            LookAndFeelSettings settings = new AppSettings(getContext()).getLookAndFeelSettings();
             AccountService accountService = new AccountService(getContext());
-            mAccountList = accountService.getAccountList(
-                    settings.getViewOpenAccounts(),
-                    settings.getViewFavouriteAccounts());
+            mAccountList = accountService.getAccountList();
             mAccountList.add(0, null);
             for (int i = 0; i <= mAccountList.size() - 1; i++) {
                 if (mAccountList.get(i) != null) {

@@ -22,6 +22,7 @@ import android.graphics.Color;
 import androidx.core.content.ContextCompat;
 import android.text.Html;
 import android.text.TextUtils;
+import android.text.format.DateFormat;
 import android.util.SparseBooleanArray;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -46,6 +47,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import androidx.cursoradapter.widget.CursorAdapter;
 import info.javaperformance.money.Money;
@@ -79,6 +81,10 @@ public class AllDataAdapter
     // show account name and show balance
     private boolean mShowAccountName = false;
     private boolean mShowBalanceAmount = false;
+    // show a heading above the first transaction of each date
+    private boolean mGroupByDate = false;
+    // heading text by ISO date
+    private final Map<String, String> mDateHeaderTexts = new HashMap<>();
     private final Context mContext;
     private HashMap<Long, Money> balances;
     private final ArrayList<TextView> requestingBalanceUpdate;
@@ -110,6 +116,7 @@ public class AllDataAdapter
         // view holder pattern
         AllDataViewHolder holder = new AllDataViewHolder();
         // take a pointer of object UI
+        holder.txtDateHeader = view.findViewById(R.id.textViewDateHeader);
         holder.linDate = view.findViewById(R.id.linearLayoutDate);
         holder.txtDay = view.findViewById(R.id.textViewDay);
         holder.txtMonth = view.findViewById(R.id.textViewMonth);
@@ -157,6 +164,7 @@ public class AllDataAdapter
         holder.txtStatus.setTextColor(Color.GRAY);
 
         // Date
+        displayDateHeader(holder, cursor.getPosition());
 
         String dateString = cursor.getString(cursor.getColumnIndexOrThrow(DATE));
         if (!TextUtils.isEmpty(dateString)) {
@@ -401,6 +409,51 @@ public class AllDataAdapter
         this.mShowBalanceAmount = mShowBalanceAmount;
     }
 
+    public boolean isGroupByDate() {
+        return mGroupByDate;
+    }
+
+    /**
+     * @param groupByDate whether to show a heading above the first transaction of each date
+     */
+    public void setGroupByDate(boolean groupByDate) {
+        this.mGroupByDate = groupByDate;
+    }
+
+    /**
+     * @return true if the previous row has another date, or belongs to another account group.
+     */
+    public boolean isFirstOfDate(int position) {
+        if (position == 0) return true;
+
+        if (!getIsoDate(position).equals(getIsoDate(position - 1))) return true;
+
+        return isShowAccountName()
+                && !getStringAt(position, TOACCOUNTID).equals(getStringAt(position - 1, TOACCOUNTID));
+    }
+
+    /**
+     * @return the full date of the transaction, i.e. "Monday, December 28, 2026".
+     */
+    public String getDateHeaderText(int position) {
+        String isoDate = getIsoDate(position);
+        String text = mDateHeaderTexts.get(isoDate);
+        if (text == null) {
+            text = formatDateHeader(isoDate, MmexApplication.getApp().getAppLocale());
+            mDateHeaderTexts.put(isoDate, text);
+        }
+        return text;
+    }
+
+    public static String formatDateHeader(String isoDate, Locale locale) {
+        if (TextUtils.isEmpty(isoDate)) return "";
+
+        String pattern = DateFormat.getBestDateTimePattern(locale, "EEEEdMMMMyyyy");
+        String text = new MmxDateTimeUtils(locale).format(new MmxDate(isoDate).toDate(), pattern);
+        // Some languages, i.e. Italian, write the day of the week in lowercase.
+        return text.substring(0, 1).toUpperCase(locale) + text.substring(1);
+    }
+
     public void setFieldFromTypeCursor() {
         ID = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.ID : QueryBillDeposits.BDID;
         DATE = mTypeCursor == TypeCursor.ALLDATA ? QueryAllData.Date : QueryBillDeposits.NEXTOCCURRENCEDATE;
@@ -440,6 +493,52 @@ public class AllDataAdapter
         }
 
         this.requestingBalanceUpdate.clear();
+    }
+
+    /**
+     * When grouping by date, the heading replaces the date box of the row. Only a narrow stripe
+     * remains, to show the color of the status.
+     */
+    private void displayDateHeader(AllDataViewHolder holder, int position) {
+        boolean showHeader = mGroupByDate && isFirstOfDate(position);
+        if (showHeader) {
+            holder.txtDateHeader.setText(getDateHeaderText(position));
+        }
+        holder.txtDateHeader.setVisibility(showHeader ? View.VISIBLE : View.GONE);
+
+        int dateVisibility = mGroupByDate ? View.GONE : View.VISIBLE;
+        holder.txtDay.setVisibility(dateVisibility);
+        holder.txtMonth.setVisibility(dateVisibility);
+        holder.txtYear.setVisibility(dateVisibility);
+
+        int width = mContext.getResources().getDimensionPixelSize(
+                mGroupByDate ? R.dimen.transaction_status_stripe_width : R.dimen.transaction_date_width);
+        ViewGroup.LayoutParams params = holder.linDate.getLayoutParams();
+        if (params.width != width) {
+            params.width = width;
+            holder.linDate.setLayoutParams(params);
+        }
+    }
+
+    /**
+     * @return the date without the time, which newer databases also store.
+     */
+    private String getIsoDate(int position) {
+        String date = getStringAt(position, DATE);
+        return date.length() > 10 ? date.substring(0, 10) : date;
+    }
+
+    /**
+     * Read a value from any row, leaving the cursor where it was.
+     */
+    private String getStringAt(int position, String columnName) {
+        Cursor cursor = getCursor();
+        int originalPosition = cursor.getPosition();
+        try {
+            return cursor.moveToPosition(position) ? getOptionalString(cursor, columnName) : "";
+        } finally {
+            cursor.moveToPosition(originalPosition);
+        }
     }
 
     /**

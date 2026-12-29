@@ -76,16 +76,16 @@ public class AccountService
     }
 
     /**
-     * Loads account list, applying the current preferences for Open & Favourite accounts.
+     * Loads account list, applying the current preference for Open accounts.
+     * The Favourite accounts preference only affects the Home screen and its widgets.
      * @return List of accounts
      */
     public List<Account> getAccountList() {
         AppSettings settings = new AppSettings(getContext());
 
-        boolean favourite = settings.getLookAndFeelSettings().getViewFavouriteAccounts();
         boolean open = settings.getLookAndFeelSettings().getViewOpenAccounts();
 
-        return getAccountList(open, favourite);
+        return getAccountList(open, false);
     }
 
     /**
@@ -254,8 +254,9 @@ public class AccountService
 
         LookAndFeelSettings settings = new AppSettings(getContext()).getLookAndFeelSettings();
 
+        // Non-favourite accounts must stay selectable.
         Cursor cursor = this.getCursor(settings.getViewOpenAccounts(),
-            settings.getViewFavouriteAccounts(), this.getTransactionAccountTypeNames());
+            false, this.getTransactionAccountTypeNames());
 
         int[] adapterRowViews = new int[] { android.R.id.text1 };
 

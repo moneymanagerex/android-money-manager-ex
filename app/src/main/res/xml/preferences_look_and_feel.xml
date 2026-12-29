@@ -25,7 +25,7 @@
     <CheckBoxPreference
         android:icon="@null"
         android:key="@string/pref_account_fav_visible"
-        android:summary="@string/if_not_selected_willShowAllAccounts"
+        android:summary="@string/pref_account_fav_visible_summary"
         android:title="@string/view_accounts_favorites"/>
 
     <ListPreference
@@ -56,6 +56,13 @@
         android:key="@string/pref_transaction_hide_reconciled_amounts"
         android:summary="@string/pref_transaction_hide_reconciled_amounts_summary"
         android:title="@string/pref_transaction_hide_reconciled_amounts_title"/>
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:icon="@null"
+        android:key="@string/pref_transaction_group_by_date"
+        android:summary="@string/pref_transaction_group_by_date_summary"
+        android:title="@string/pref_transaction_group_by_date_title"/>
 
     <SwitchPreferenceCompat
         android:defaultValue="true"
