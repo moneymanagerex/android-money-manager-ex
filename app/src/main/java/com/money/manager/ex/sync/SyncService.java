@@ -259,55 +259,52 @@ public class SyncService
         }
         String localHash = DatabaseSyncState.fingerprint(localFile);
         DatabaseSyncState state = DatabaseSyncState.compare(localHash, remoteHash, currentDb.syncedFileHash);
-        if (state == DatabaseSyncState.UNCHANGED) {
-            if (!localHash.equals(currentDb.syncedFileHash)) {
-                currentDb.syncedFileHash = localHash;
-                recentDatabasesProvider.add(currentDb);
-            }
-            sendMessage(outMessenger, SyncServiceMessage.FILE_NOT_CHANGED);
+        switch (state) {
+            case UNCHANGED:
+                if (!localHash.equals(currentDb.syncedFileHash)) {
+                    currentDb.syncedFileHash = localHash;
+                    recentDatabasesProvider.add(currentDb);
+                }
+                sendMessage(outMessenger, SyncServiceMessage.FILE_NOT_CHANGED);
+                break;
+            case CONFLICT:
+                handleDocumentConflict(outMessenger, currentDb, storage, prefMergeOnSync);
+                break;
+            case DOWNLOAD:
+                storage.applyStagedDownload(currentDb, remoteHash);
+                sendMessage(outMessenger, SyncServiceMessage.DOWNLOAD_COMPLETE);
+                break;
+            case UPLOAD:
+                sendMessage(outMessenger, storage.pushDatabase(currentDb)
+                        ? SyncServiceMessage.UPLOAD_COMPLETE : SyncServiceMessage.ERROR);
+                break;
+        }
+    }
+
+    private void handleDocumentConflict(Messenger outMessenger, DatabaseMetadata currentDb,
+                                        FileStorageHelper storage, boolean prefMergeOnSync) {
+        // Never auto-merge two different copies without a known common version.
+        if (!prefMergeOnSync || currentDb.syncedFileHash == null) {
+            sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
+            showNotificationForConflict();
             return;
         }
 
-        if (state == DatabaseSyncState.CONFLICT) {
-            // EXPERIMENTAL setting to merge on sync
-            if (prefMergeOnSync && currentDb.syncedFileHash != null) {
-                // TODO duplicate local database in case the user aborts merge and want to resume
-                // start merge changes from remote to local
-                DataMerger merger = new DataMerger(outMessenger, getApplicationContext());
-                try {
-                    getContentResolver();
-                    merger.merge(currentDb, storage);
-                    Timber.d("Local file %s, Remote file %s merged. Triggering upload.", localFile.getPath(), currentDb.remotePath);
-                    // upload file
-                    if (!storage.pushDatabase(currentDb)) {
-                        sendMessage(outMessenger, SyncServiceMessage.ERROR);
-                        return;
-                    }
-                    sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
-                    // reload app
-                    Intent intent = IntentFactory.getMainActivityNew(getApplicationContext());
-                    // Send info to not check for updates as it is redundant in this case.
-                    intent.putExtra(MainActivity.EXTRA_SKIP_REMOTE_CHECK, true);
-                    getApplicationContext().startActivity(intent);
-                } catch (Exception e) {
-                    Timber.e(e, "Could not complete sync");
-                    sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
-                    showNotificationForConflict();
-                }
-            } else {
-                sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
-                showNotificationForConflict();
+        try {
+            DataMerger merger = new DataMerger(outMessenger, getApplicationContext());
+            merger.merge(currentDb, storage);
+            if (!storage.pushDatabase(currentDb)) {
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
+                return;
             }
-            return;
-        }
-        if (state == DatabaseSyncState.DOWNLOAD) {
-            storage.applyStagedDownload(currentDb, remoteHash);
-            sendMessage(outMessenger, SyncServiceMessage.DOWNLOAD_COMPLETE);
-            return;
-        }
-        if (state == DatabaseSyncState.UPLOAD) {
-            sendMessage(outMessenger, storage.pushDatabase(currentDb)
-                    ? SyncServiceMessage.UPLOAD_COMPLETE : SyncServiceMessage.ERROR);
+            sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
+            Intent intent = IntentFactory.getMainActivityNew(getApplicationContext());
+            intent.putExtra(MainActivity.EXTRA_SKIP_REMOTE_CHECK, true);
+            getApplicationContext().startActivity(intent);
+        } catch (Exception e) {
+            Timber.e(e, "Could not complete sync");
+            sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
+            showNotificationForConflict();
         }
     }
 
