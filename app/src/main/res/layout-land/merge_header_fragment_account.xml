@@ -61,6 +61,33 @@
         android:textStyle="bold"
         android:layout_marginStart="2dp" />
 
+    <!-- Selected Total -->
+    <LinearLayout
+        android:id="@+id/tableRowSelected"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <com.money.manager.ex.view.RobotoTextView
+            android:id="@+id/textViewSelectedTitle"
+            style="@style/Money.TextView.Body2.Inverse"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="12dp"
+            android:layout_marginRight="2dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="2dp" />
+        <com.money.manager.ex.view.RobotoTextView
+            android:id="@+id/textViewSelectedAmount"
+            style="@style/Money.TextView.Body2.Inverse"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dp"
+            android:textStyle="bold"
+            android:layout_marginStart="2dp" />
+    </LinearLayout>
+
     <!-- Difference title -->
     <com.money.manager.ex.view.RobotoTextView
         style="@style/Money.TextView.Body2.Inverse"

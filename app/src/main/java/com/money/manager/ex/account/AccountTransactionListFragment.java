@@ -1033,13 +1033,22 @@ public class AccountTransactionListFragment
     }
 
     private void updateSelectionHeader(AllDataListFragment.SelectionSummary summary) {
+        if (viewHolder == null || viewHolder.tableRowSelected == null) return;
+        
         if (summary.selectedCount == 0 || mAccount == null) {
             viewHolder.tableRowSelected.setVisibility(View.GONE);
             return;
         }
-        viewHolder.txtSelectedTitle.setText(getString(R.string.selected_transactions_count, summary.selectedCount));
-        viewHolder.txtSelectedAmount.setText(AllDataListFragment.formatSelectedAmount(
-                summary, mAccount.getCurrencyId(), new CurrencyService(requireContext())));
+        
+        if (viewHolder.txtSelectedTitle != null) {
+            viewHolder.txtSelectedTitle.setText(getString(R.string.selected_transactions_count, summary.selectedCount));
+        }
+        
+        if (viewHolder.txtSelectedAmount != null) {
+            viewHolder.txtSelectedAmount.setText(AllDataListFragment.formatSelectedAmount(
+                    summary, mAccount.getCurrencyId(), new CurrencyService(requireContext())));
+        }
+        
         viewHolder.tableRowSelected.setVisibility(View.VISIBLE);
     }
 
