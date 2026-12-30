@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2012-2018 The Android Money Manager Ex Project Team
+  ~
+  ~ This program is free software; you can redistribute it and/or
+  ~ modify it under the terms of the GNU General Public License
+  ~ as published by the Free Software Foundation; either version 3
+  ~ of the License, or (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License
+  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+<!-- Date heading of the transactions list, used inside the rows and as the pinned heading. -->
+<com.money.manager.ex.view.RobotoTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/textViewDateHeader"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:accessibilityHeading="true"
+    android:background="?attr/row_light_theme"
+    android:clickable="true"
+    android:ellipsize="end"
+    android:focusable="false"
+    android:paddingStart="@dimen/mmx_margin"
+    android:paddingTop="@dimen/mmx_padding"
+    android:paddingEnd="@dimen/mmx_margin"
+    android:paddingBottom="@dimen/mmx_padding"
+    android:singleLine="true"
+    android:textColor="?android:attr/textColorSecondary"
+    android:textSize="@dimen/mmx_text_view_size_small"
+    android:textStyle="bold" />

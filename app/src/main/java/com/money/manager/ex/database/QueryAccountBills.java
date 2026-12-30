@@ -18,7 +18,7 @@ package com.money.manager.ex.database;
 
 import android.content.Context;
 import android.database.Cursor;
-import android.text.TextUtils;
+import android.database.DatabaseUtils;
 
 import com.money.manager.ex.R;
 import com.money.manager.ex.settings.AppSettings;
@@ -150,7 +150,8 @@ public class QueryAccountBills
     }
 
     /**
-     * @return selection made ​​if it appears only accounts opened and / or favorites
+     * Filter for the Home screen and its widgets, from the Look & Feel preferences.
+     * @return selection for open and / or favourite accounts, null when all accounts are visible
      */
     public String getFilterAccountSelection() {
         LookAndFeelSettings settings = new AppSettings(this.context).getLookAndFeelSettings();
@@ -158,9 +159,11 @@ public class QueryAccountBills
         // check if show only open accounts
         String where = settings.getViewOpenAccounts() ? "LOWER(" + STATUS + ")='open'" : null;
         // check if show fav accounts
-        where = settings.getViewFavouriteAccounts() ? "LOWER(" + FAVORITEACCT + ")='true'" : where;
+        if (settings.getViewFavouriteAccounts()) {
+            where = DatabaseUtils.concatenateWhere(where, "LOWER(" + FAVORITEACCT + ")='true'");
+        }
 
-        return !(TextUtils.isEmpty(where)) ? where : null;
+        return where;
     }
 
     /**

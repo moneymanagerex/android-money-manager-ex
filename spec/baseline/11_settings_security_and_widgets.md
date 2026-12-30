@@ -8,8 +8,10 @@ Configurations are organized in hierarchical and logically divided `SharedPrefer
 - **Configuration Fragments**: Map the `.xml` files found in `res/xml/`.
   - `preferences_general.xml`: Global settings (theme, language).
   - `preferences_sync.xml` and `SyncPreferences`: Synchronization parameters (pocketbase url, google drive tokens, auto-sync enabled).
+  - `preferences_look_and_feel.xml` and `LookAndFeelSettings`: "View open accounts" applies to the Home screen, its widgets and the account selectors; "View favourite accounts" applies only to the Home screen and its widgets.
 - **Per-Database Settings**:
   - `DatabaseSettings` and `PerDatabaseFragment`: Some preferences are not app-global but reside (or are linked) to the currently open `.mmb` database (e.g., default account, base currency). Often data is written to and read from the `INFOTABLE_V1` table.
+- **Transactions List**: "Group Transactions by Date" (`pref_transaction_group_by_date`, off by default) is in `preferences_look_and_feel.xml` and is read through `LookAndFeelSettings.getGroupTransactionsByDate()`.
 
 ## 2. Security and Unlock (`passcode/`)
 UI protection layer upon application opening (independent of SQLCipher encryption).

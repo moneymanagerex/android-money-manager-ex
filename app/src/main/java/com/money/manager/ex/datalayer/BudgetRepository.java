@@ -60,16 +60,28 @@ public class BudgetRepository
      * @return budget for given date
      */
     public Budget loadFromDate(MmxDate date) {
-        String budgetName = date.toString("YYYY-MM");
+        String budgetName = getMonthlyBudgetName(date);
 
         Budget budget = loadByName(budgetName);
 
         if ( budget == null ) {
-            budgetName = date.toString("YYYY");
+            budgetName = getYearlyBudgetName(date);
             budget = loadByName(budgetName);
         }
 
         return budget;
+    }
+
+    /*
+     * "yyyy" is the calendar year. "YYYY" is the week year, which is already the next year
+     * in the last days of December (e.g. 2027 for 2026-12-28).
+     */
+    public static String getMonthlyBudgetName(MmxDate date) {
+        return date.toString("yyyy-MM");
+    }
+
+    public static String getYearlyBudgetName(MmxDate date) {
+        return date.toString("yyyy");
     }
 
 
