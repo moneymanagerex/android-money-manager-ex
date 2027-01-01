@@ -14,7 +14,7 @@ The project uses classic Dagger for dependency injection in a monolithic and tig
 
 ### 2.2 Modules (`core/ioc/`)
 - **`MmxModule`**: Provides the App Context and basic global utilities.
-- **`DbModule`**: Responsible for providing `MmxOpenHelper`, `DatabaseManager` instances, and mapping the `MmxContentProvider` URIs.
+- **`DbModule`**: Responsible for providing `MmxOpenHelper`, `DatabaseManager` instances, and mapping the `MmxContentProvider` URIs. Handles robust lifecycle of the open helper (correctly re-initializes on null value).
 - **`RepositoryModule`**: Provides concrete instances of the various Repositories present in `datalayer/` as singletons (or per-request) (e.g., it provides `AccountRepository` when `IRepository<Account>` is requested).
 
 ## 3. Logging and Exceptions System
