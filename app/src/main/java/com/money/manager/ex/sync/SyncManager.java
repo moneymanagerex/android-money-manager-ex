@@ -338,6 +338,14 @@ public class SyncManager {
     }
 
     public void triggerSynchronization() {
+        triggerSynchronization(SyncConstants.INTENT_ACTION_SYNC);
+    }
+
+    public void triggerStartupSync() {
+        triggerSynchronization(SyncConstants.INTENT_ACTION_STARTUP_SYNC);
+    }
+
+    private void triggerSynchronization(String action) {
         // fix for empty db
         if (mDatabases.get().getCurrent() == null ) {
             return;
@@ -363,7 +371,7 @@ public class SyncManager {
             return;
         }
 
-        invokeSyncService(SyncConstants.INTENT_ACTION_SYNC);
+        invokeSyncService(action);
     }
 
     private void triggerCloudSync() {

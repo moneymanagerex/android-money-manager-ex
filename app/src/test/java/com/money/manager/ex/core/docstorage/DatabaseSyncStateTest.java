@@ -23,25 +23,37 @@ public class DatabaseSyncStateTest {
         String snapshot = fingerprint(local);
         Files.write(remote.toPath(), new byte[] {1, 2, 4});
         assertTrue(remote.setLastModified(local.lastModified() - 60000));
-        assertEquals(DOWNLOAD, compare(fingerprint(local), fingerprint(remote), snapshot));
+        assertEquals(DOWNLOAD, compare(fingerprint(local), fingerprint(remote), snapshot, true));
+    }
+
+    @Test public void startupCannotDistinguishCachedBytesFromAnUnchangedRemote() throws IOException {
+        assertEquals(UPLOAD_DEFERRED, compare("opened", "old", "old", true));
+        assertEquals(CONFLICT, compare("opened", "new", "old", true));
+        assertEquals(CONFLICT, compare("opened", "new", null, true));
+        assertEquals(UNCHANGED, compare("old", "old", "old", true));
+    }
+
+    @Test public void manualSyncCanStillUploadALocalEdit() throws IOException {
+        assertEquals(UPLOAD_DEFERRED, compare("edited", "old", "old", true));
+        assertEquals(UPLOAD, compare("edited", "old", "old", false));
     }
 
     @Test public void unchangedContentDoesNotTriggerAnUpload() throws IOException {
-        assertEquals(UNCHANGED, compare("A", "A", "A"));
-        assertEquals(UNCHANGED, compare("B", "B", "A"));
-        assertEquals(UNCHANGED, compare("B", "B", null));
+        assertEquals(UNCHANGED, compare("A", "A", "A", false));
+        assertEquals(UNCHANGED, compare("B", "B", "A", false));
+        assertEquals(UNCHANGED, compare("B", "B", null, false));
     }
 
     @Test public void uploadOnlyWhenRemoteStillMatchesSnapshot() throws IOException {
-        assertEquals(UPLOAD, compare("B", "A", "A"));
-        assertEquals(CONFLICT, compare("B", "C", "A"));
-        assertEquals(CONFLICT, compare("B", "C", null));
+        assertEquals(CONFLICT, compare("B", "C", "A", false));
+        assertEquals(CONFLICT, compare("B", "C", null, false));
         String empty = Hashing.sha256().hashBytes(new byte[0]).toString();
-        assertEquals(UPLOAD, compare("B", empty, empty));
+        assertEquals(UPLOAD, compare("B", empty, empty, false));
+        assertEquals(UPLOAD_DEFERRED, compare("B", empty, empty, true));
     }
 
     @Test(expected = IOException.class) public void rejectUnexpectedEmptyDownload() throws IOException {
-        compare("A", Hashing.sha256().hashBytes(new byte[0]).toString(), "A");
+        compare("A", Hashing.sha256().hashBytes(new byte[0]).toString(), "A", true);
     }
 
     @Test(expected = IOException.class) public void rejectEmptyCopy() throws IOException {

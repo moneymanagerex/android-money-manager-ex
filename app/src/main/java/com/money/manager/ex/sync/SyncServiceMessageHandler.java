@@ -116,6 +116,11 @@ public class SyncServiceMessageHandler
                 new UIHelper(getContext()).showToast(R.string.sync_uploading, Toast.LENGTH_LONG);
                 break;
 
+            case UPLOAD_DEFERRED:
+                closeDialog();
+                new UIHelper(getContext()).showToast(R.string.sync_upload_deferred, Toast.LENGTH_LONG);
+                break;
+
             case UPLOAD_COMPLETE:
                 // close binaryDialog
                 closeDialog();

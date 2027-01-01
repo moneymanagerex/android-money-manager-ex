@@ -183,8 +183,10 @@ public class SyncService
                         sendMessage(outMessenger, storage.pushDatabase(currentDb)
                                 ? SyncServiceMessage.UPLOAD_COMPLETE : SyncServiceMessage.ERROR);
                         break;
+                    case SyncConstants.INTENT_ACTION_STARTUP_SYNC:
                     case SyncConstants.INTENT_ACTION_SYNC:
-                        triggerSync(outMessenger, localFile, prefMergeOnSync);
+                        triggerSync(outMessenger, localFile, prefMergeOnSync,
+                                SyncConstants.INTENT_ACTION_STARTUP_SYNC.equals(action));
                         break;
                     default:
                         break;
@@ -228,7 +230,8 @@ public class SyncService
         enqueueWork(context, SyncService.class, SyncService.SYNC_JOB_ID, intent);
     }
 
-    private void triggerSync(Messenger outMessenger, File localFile, boolean prefMergeOnSync) throws IOException {
+    private void triggerSync(Messenger outMessenger, File localFile, boolean prefMergeOnSync,
+                             boolean startup) throws IOException {
         if (SyncManager.isCloudSyncEnabled()) {
             Timber.d("Starting PocketBase Synchronization");
             PocketBaseSyncEngine engine = new PocketBaseSyncEngine(getApplicationContext());
@@ -249,10 +252,11 @@ public class SyncService
             return;
         }
 
-        syncDocument(outMessenger, localFile, prefMergeOnSync);
+        syncDocument(outMessenger, localFile, prefMergeOnSync, startup);
     }
 
-    private void syncDocument(Messenger outMessenger, File localFile, boolean prefMergeOnSync) throws IOException {
+    private void syncDocument(Messenger outMessenger, File localFile, boolean prefMergeOnSync,
+                              boolean startup) throws IOException {
         DatabaseMetadata currentDb = this.recentDatabasesProvider.get(localFile.getAbsolutePath());
         FileStorageHelper storage = new FileStorageHelper(getApplicationContext());
         // A document provider can return a stale modification time even after a successful read.
@@ -262,7 +266,7 @@ public class SyncService
             return;
         }
         String localHash = DatabaseSyncState.fingerprint(localFile);
-        DatabaseSyncState state = DatabaseSyncState.compare(localHash, remoteHash, currentDb.syncedFileHash);
+        DatabaseSyncState state = DatabaseSyncState.compare(localHash, remoteHash, currentDb.syncedFileHash, startup);
         switch (state) {
             case UNCHANGED:
                 if (!localHash.equals(currentDb.syncedFileHash)) {
@@ -271,8 +275,12 @@ public class SyncService
                 }
                 sendMessage(outMessenger, SyncServiceMessage.FILE_NOT_CHANGED);
                 break;
+            case UPLOAD_DEFERRED:
+                sendMessage(outMessenger, SyncServiceMessage.UPLOAD_DEFERRED);
+                break;
             case CONFLICT:
-                handleDocumentConflict(outMessenger, currentDb, storage, prefMergeOnSync);
+                // A merge also writes back to the provider.
+                handleDocumentConflict(outMessenger, currentDb, storage, !startup && prefMergeOnSync);
                 break;
             case DOWNLOAD:
                 storage.applyStagedDownload(currentDb, remoteHash);
