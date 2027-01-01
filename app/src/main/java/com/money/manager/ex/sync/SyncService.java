@@ -35,6 +35,7 @@ import androidx.core.app.NotificationCompat;
 import com.money.manager.ex.MmexApplication;
 import com.money.manager.ex.R;
 import com.money.manager.ex.core.IntentFactory;
+import com.money.manager.ex.core.docstorage.DatabaseSyncState;
 import com.money.manager.ex.core.docstorage.FileStorageHelper;
 import com.money.manager.ex.home.DatabaseMetadata;
 import com.money.manager.ex.home.MainActivity;
@@ -48,6 +49,7 @@ import com.money.manager.ex.utils.NotificationUtils;
 import org.greenrobot.eventbus.EventBus;
 
 import java.io.File;
+import java.io.IOException;
 
 import javax.inject.Inject;
 
@@ -178,11 +180,13 @@ public class SyncService
                         sendMessage(outMessenger, SyncServiceMessage.DOWNLOAD_COMPLETE);
                         break;
                     case SyncConstants.INTENT_ACTION_UPLOAD:
-                        storage.pushDatabase(currentDb);
-                        sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
+                        sendMessage(outMessenger, storage.pushDatabase(currentDb)
+                                ? SyncServiceMessage.UPLOAD_COMPLETE : SyncServiceMessage.ERROR);
                         break;
+                    case SyncConstants.INTENT_ACTION_STARTUP_SYNC:
                     case SyncConstants.INTENT_ACTION_SYNC:
-                        triggerSync(outMessenger, localFile, prefMergeOnSync);
+                        triggerSync(outMessenger, localFile, prefMergeOnSync,
+                                SyncConstants.INTENT_ACTION_STARTUP_SYNC.equals(action));
                         break;
                     default:
                         break;
@@ -226,7 +230,8 @@ public class SyncService
         enqueueWork(context, SyncService.class, SyncService.SYNC_JOB_ID, intent);
     }
 
-    private void triggerSync(Messenger outMessenger, File localFile, boolean prefMergeOnSync) {
+    private void triggerSync(Messenger outMessenger, File localFile, boolean prefMergeOnSync,
+                             boolean startup) throws IOException {
         if (SyncManager.isCloudSyncEnabled()) {
             Timber.d("Starting PocketBase Synchronization");
             PocketBaseSyncEngine engine = new PocketBaseSyncEngine(getApplicationContext());
@@ -247,76 +252,73 @@ public class SyncService
             return;
         }
 
+        syncDocument(outMessenger, localFile, prefMergeOnSync, startup);
+    }
+
+    private void syncDocument(Messenger outMessenger, File localFile, boolean prefMergeOnSync,
+                              boolean startup) throws IOException {
         DatabaseMetadata currentDb = this.recentDatabasesProvider.get(localFile.getAbsolutePath());
         FileStorageHelper storage = new FileStorageHelper(getApplicationContext());
-        // download remote file into tmp (this forces also a refresh of the meta data)
-        if (!storage.pullDatabaseToTmpFile(currentDb)) {
-            Timber.w("Failed to pull remote database to temporary file. Aborting sync.");
+        // A document provider can return a stale modification time even after a successful read.
+        String remoteHash = storage.pullDatabaseToTmpFile(currentDb);
+        if (remoteHash == null) {
             sendMessage(outMessenger, SyncServiceMessage.ERROR);
             return;
         }
-        boolean isLocalModified = currentDb.isLocalFileChanged();
-        boolean isRemoteModified = currentDb.isRemoteFileChanged(getApplicationContext());
-        Timber.d("Local file has changed: %b, Remote file has changed: %b", isLocalModified, isRemoteModified);
+        String localHash = DatabaseSyncState.fingerprint(localFile);
+        DatabaseSyncState state = DatabaseSyncState.compare(localHash, remoteHash, currentDb.syncedFileHash, startup);
+        switch (state) {
+            case UNCHANGED:
+                if (!localHash.equals(currentDb.syncedFileHash)) {
+                    currentDb.syncedFileHash = localHash;
+                    recentDatabasesProvider.add(currentDb);
+                }
+                sendMessage(outMessenger, SyncServiceMessage.FILE_NOT_CHANGED);
+                break;
+            case UPLOAD_DEFERRED:
+                sendMessage(outMessenger, SyncServiceMessage.UPLOAD_DEFERRED);
+                break;
+            case CONFLICT:
+                // A merge also writes back to the provider.
+                handleDocumentConflict(outMessenger, currentDb, storage, !startup && prefMergeOnSync);
+                break;
+            case DOWNLOAD:
+                storage.applyStagedDownload(currentDb, remoteHash);
+                sendMessage(outMessenger, SyncServiceMessage.DOWNLOAD_COMPLETE);
+                break;
+            case UPLOAD:
+                sendMessage(outMessenger, storage.pushDatabase(currentDb)
+                        ? SyncServiceMessage.UPLOAD_COMPLETE : SyncServiceMessage.ERROR);
+                break;
+            default:
+                throw new IllegalStateException("Unexpected document sync state: " + state);
+        }
+    }
 
-        // for debug
-//         if (true) {
-//             isLocalModified = true;
-//             isRemoteModified = true;
-//         }
-
-        // possible outcomes:
-        if (!isLocalModified && !isRemoteModified) {
-            sendMessage(outMessenger, SyncServiceMessage.FILE_NOT_CHANGED);
-//            sendStopEvent();
+    private void handleDocumentConflict(Messenger outMessenger, DatabaseMetadata currentDb,
+                                        FileStorageHelper storage, boolean prefMergeOnSync) {
+        // Never auto-merge two different copies without a known common version.
+        if (!prefMergeOnSync || currentDb.syncedFileHash == null) {
+            sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
+            showNotificationForConflict();
             return;
         }
 
-            if (isLocalModified && isRemoteModified) {
-                // EXPERIMENTAL setting to merge on sync
-                if (prefMergeOnSync) {
-                    // TODO duplicate local database in case the user aborts merge and want to resume
-                    // start merge changes from remote to local
-                    DataMerger merger = new DataMerger(outMessenger, getApplicationContext());
-                    try {
-                        getContentResolver();
-                        merger.merge(currentDb, storage);
-                        Timber.d("Local file %s, Remote file %s merged. Triggering upload.", localFile.getPath(), currentDb.remotePath);
-                        // upload file
-                        storage.pushDatabase(currentDb);
-                        sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
-                        // reload app
-                        Intent intent = IntentFactory.getMainActivityNew(getApplicationContext());
-                        // Send info to not check for updates as it is redundant in this case.
-                        intent.putExtra(MainActivity.EXTRA_SKIP_REMOTE_CHECK, true);
-                        getApplicationContext().startActivity(intent);
-                    } catch (Exception e) {
-                        Timber.e(e, "Could not complete sync");
-                        sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
-                        //           sendStopEvent();
-                        showNotificationForConflict();
-                    }
-                } else {
-                    showNotificationForConflict();
-                }
+        try {
+            DataMerger merger = new DataMerger(outMessenger, getApplicationContext());
+            merger.merge(currentDb, storage);
+            if (!storage.pushDatabase(currentDb)) {
+                sendMessage(outMessenger, SyncServiceMessage.ERROR);
                 return;
             }
-        if (isRemoteModified) {
-            Timber.d("Remote file %s changed. Triggering download.", currentDb.remotePath);
-            // download file
-            storage.pullDatabase(currentDb);
-            sendMessage(outMessenger, SyncServiceMessage.DOWNLOAD_COMPLETE);
-            return;
-        }
-        if (isLocalModified) {
-            Timber.d("Local file %s changed. Triggering upload.", localFile.getPath());
-            // upload file
-            try {
-                storage.pushDatabase(currentDb);
-                sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
-            } catch (Exception e) {
-                sendMessage(outMessenger, SyncServiceMessage.ERROR);
-            }
+            sendMessage(outMessenger, SyncServiceMessage.UPLOAD_COMPLETE);
+            Intent intent = IntentFactory.getMainActivityNew(getApplicationContext());
+            intent.putExtra(MainActivity.EXTRA_SKIP_REMOTE_CHECK, true);
+            getApplicationContext().startActivity(intent);
+        } catch (Exception e) {
+            Timber.e(e, "Could not complete sync");
+            sendMessage(outMessenger, SyncServiceMessage.CONFLICT);
+            showNotificationForConflict();
         }
     }
 

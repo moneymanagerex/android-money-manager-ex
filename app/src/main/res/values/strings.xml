@@ -841,6 +841,7 @@
     <string name="syncProgress">Synchronizing file. Please wait…</string>
     <string name="database_is_synchronized">The database is up to date</string>
     <string name="upload_file_complete">Your database has been successfully uploaded</string>
+    <string name="sync_upload_deferred">Startup sync skipped the upload. Check the remote database before syncing manually.</string>
     <string name="every_5_minutes">Every 5 minutes</string>
     <string name="every_10_minutes">Every 10 minutes</string>
     <string name="every_15_minutes">Every 15 minutes</string>

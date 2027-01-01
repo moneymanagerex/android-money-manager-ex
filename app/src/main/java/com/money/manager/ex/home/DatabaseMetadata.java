@@ -46,6 +46,8 @@ public class DatabaseMetadata {
      * The timestamp (ISO date/time) when the file was downloaded.
      */
     public String localSnapshotTimestamp;
+    // Common content of both files at the last successful document sync.
+    public String syncedFileHash;
     // todo sync provider
     // SyncAdapterType
     public String remotePath;

@@ -23,6 +23,7 @@ package com.money.manager.ex.sync;
 public class SyncConstants {
     // intent action
     public static final String INTENT_ACTION_SYNC = "com.money.manager.ex.sync.action.SYNC";
+    public static final String INTENT_ACTION_STARTUP_SYNC = "com.money.manager.ex.sync.action.STARTUP_SYNC";
     public static final String INTENT_ACTION_DOWNLOAD = "com.money.manager.ex.sync.action.DOWNLOAD";
     public static final String INTENT_ACTION_UPLOAD = "com.money.manager.ex.sync.action.UPLOAD";
     // intent extra
