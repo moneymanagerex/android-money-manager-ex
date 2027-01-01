@@ -1,0 +1,48 @@
+name: Manual Build (Unsigned)
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to build (defaults to current)'
+        required: false
+        default: ''
+
+jobs:
+  build-unsigned:
+    name: Build Unsigned APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Build All Release APKs
+        run: ./gradlew assembleRelease
+
+      - name: Prepare Artifacts
+        run: |
+          mkdir -p dist-unsigned
+          
+          # Copia gli APK generati (ignorando gli AAB per i test diretti)
+          find app/build/outputs/apk -name "*.apk" -exec cp {} dist-unsigned/ \;
+          
+          echo "=== UNSIGNED APK PREPARED ==="
+          ls -lh dist-unsigned/
+
+      - name: Upload Unsigned Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mmex-android-unsigned-apks
+          path: dist-unsigned/*.apk
+          retention-days: 7
