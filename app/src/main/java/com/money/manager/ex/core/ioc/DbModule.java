@@ -44,7 +44,7 @@ public final class DbModule {
      */
     @Provides
     MmxOpenHelper provideOpenHelper(MmexApplication app) {
-        if (app.openHelperAtomicReference == null) {
+        if (app.openHelperAtomicReference == null || app.openHelperAtomicReference.get() == null) {
             app.initDb(null);
         }
         return app.openHelperAtomicReference.get();
@@ -52,11 +52,7 @@ public final class DbModule {
 
     @Provides
     SqlBrite provideSqlBrite() {
-        return new SqlBrite.Builder().logger(new SqlBrite.Logger() {
-            @Override public void log(String message) {
-                Timber.tag("Database").v(message);
-            }
-        }).build();
+        return new SqlBrite.Builder().logger(message -> Timber.tag("Database").v(message)).build();
     }
 
     @Provides
